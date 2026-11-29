@@ -51,6 +51,10 @@ Desk 질의에서 깊이 검증을 꺼 RGB만 입력한 실행도 47/48장이 �
 
 *TartanAir V2 `ArchVizTinyHouseNight`의 동일한 시각을 두 방향에서 본 영상이다. 방향별로 지도를 따로 만들었다. CLAHE를 쓰면 우측 기준 통과 수가 0에서 8로 늘었고, 전방은 기준 통과 수가 3에서 11로 늘면서 맵핑 추적 프레임은 38에서 18로 줄었다.*
 
+## 별도로 촬영한 기록에 지도 재사용
+
+같은 책상 네 개를 따로 촬영한 TUM Desk2에서 지도 재사용을 시험했다. Desk2 107장 중 81장에 자세를 반환했고, 모션 캡처 정답이 있는 106장 중 75장이 10cm·10° 이내에 들어왔다. Desk의 지도 제작 구간을 75%에서 전체로 늘려 키프레임을 63개에서 76개로 추가해도 기준을 통과한 수는 75장이었다. 정답은 두 촬영이 공유하는 모션 캡처 좌표계로 평가했다. 지도와 정답 간 정렬은 첫 촬영의 맵핑 구간에서만 계산했다. [TUM 수집 설명](https://webshare.cvg.cit.tum.de/g/rgbd/dataset/), [별도 촬영 재위치추정 GIF](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/media/desk2-relocalization.gif)
+
 ## RealSense로 이어서 검증할 부분
 
 ROS 2에서 D435i를 사용할 때는 RGB와 정렬된 깊이, 카메라 내부 파라미터가 같은 해상도와 시간 기준으로 들어오는지 먼저 확인한다. RTAB-Map으로 한 바퀴 매핑해 DB를 닫고, 카메라를 이미 관측한 다른 위치에 둔 상태에서 동일 DB를 `localization` 모드로 로드한다. 이 단계에서 시각 오도메트리는 `odom → camera_link`, 지도 위치 추정은 `map → odom`을 갱신한다. 위 수치는 공개 기록을 재생해 얻었고, 이 절차의 실기 결과는 별도로 기록해야 한다. [RealSense·ROS 2 절차](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/realsense-ros2.md), [Isaac ROS D435i 지도 생성·재위치추정](https://nvidia-isaac-ros.github.io/v/release-5.1/concepts/visual_global_localization/tutorials/tutorial_map_creation.html)
