@@ -9,7 +9,7 @@ tags:
   - SLAM
   - Localization
   - ROS2
-summary: "Kinect, Asus Xtion, 전방·우측 합성 RGB-D에서 지도를 만들고 저장 지도 재위치추정의 정확도와 후보 검색 속도를 비교했다."
+summary: "RGB-D와 차량 스테레오에서 지도를 만들고, 실내와 말라가 실제 도로에서 저장 지도 재위치추정 결과를 비교했다."
 ---
 
 카메라가 움직이는 동안 얻은 시각 오도메트리로 색상 점군을 만들었다. 기록 후반을 따로 떼어 두고, 앞 구간에서 저장한 지도 파일을 새로 연 다음 각 프레임의 자세를 추정했다. 다음 프레임에 이전 자세를 넘기지 않아, 이 실험의 질의는 매번 지도 전체에서 시작한다. 코드와 재현 명령은 공개 레포에 있다. [RGB-D Map Lab](https://github.com/YooJuno/rgbd-map-lab)
@@ -55,6 +55,18 @@ Desk 질의에서 깊이 검증을 꺼 RGB만 입력한 실행도 47/48장이 �
 
 같은 책상 네 개를 따로 촬영한 TUM Desk2에서 지도 재사용을 시험했다. Desk2 107장 중 81장에 자세를 반환했고, 모션 캡처 정답이 있는 106장 중 75장이 10cm·10° 이내에 들어왔다. Desk의 지도 제작 구간을 75%에서 전체로 늘려 키프레임을 63개에서 76개로 추가해도 기준을 통과한 수는 75장이었다. 정답은 두 촬영이 공유하는 모션 캡처 좌표계로 평가했다. 지도와 정답 간 정렬은 첫 촬영의 맵핑 구간에서만 계산했다. [TUM 수집 설명](https://webshare.cvg.cit.tum.de/g/rgbd/dataset/), [별도 촬영 재위치추정 GIF](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/media/desk2-relocalization.gif)
 
+## 실제 도로 2D 점유지도와 후보 검색 개선
+
+스페인 말라가의 차량 스테레오 영상으로 회전교차로와 접근 도로 약 270m를 재구성했다. 10Hz로 뽑은 412프레임에서 카메라 자세를 추적했다. 좌우 영상으로 깊이를 계산하고, 바닥으로 이어진 광선과 여러 키프레임에서 반복 관측한 장애물을 25cm 셀에 기록했다. GIF에서 흰색은 빈 공간, 짙은 색은 점유, 회색은 미관측이다. [Málaga Urban 원본 기록](https://w3.ual.es/~jlblanco/datasets/malaga-urban-dataset/), [점유지도와 생성 명령](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/road-grid.md)
+
+![실제 도로의 왼쪽 카메라 영상과 2차원 점유지도 위 카메라 경로](./road-occupancy.gif)
+
+기존 인덱스는 스테레오 깊이가 있는 ORB 특징만 검색에 썼다. 스테레오 깊이가 드문 구간에서 가까운 키프레임이 검색 순위에서 밀렸다. 새 지도는 키프레임마다 이미지 전체의 ORB 히스토그램을 따로 저장한다. 후보 순위는 이 히스토그램을 사용하고, 자세 검증은 기존 3D 랜드마크와 PnP를 사용한다. 같은 2D 지도에서 생성에 쓰지 않은 질의는 **21/52 → 52/52장**, 지연 중앙값은 **112 → 19ms**였다. 별도로 뽑은 51장은 **21/51 → 51/51장**이었다. 최초 묶음에서 질의 깊이를 꺼도 52장 모두에 자세를 반환했다. 저장한 오도메트리와 점유지도 PGM은 두 버전에서 바이트 단위로 일치했다. [질의별 결과](https://github.com/YooJuno/rgbd-map-lab/tree/main/docs/results/malaga03/retrieval)
+
+![같은 말라가 2차원 점유지도에서 기존 ORB 검색과 전체 이미지 ORB 검색의 자세 반환 위치](./road-relocalization.png)
+
+두 묶음은 한 번의 주행에서 지도 입력과 겹치지 않는 프레임을 뽑았다. 검색에는 GPS, 프레임 시각, 직전 자세를 넣지 않았다. 이후 프레임 시각으로 보간한 맵핑 궤적과 비교한 위치 차이 중앙값은 3.4cm와 4.4cm다. 이는 한 기록 안에서의 일관성이며, 도로 재방문과 절대 위치 정확도는 별도 검증이 필요하다. 새 검색을 별도 촬영 Desk2에 적용하면 10cm·10° 이내에 들어온 질의는 76장이었다. [Desk2 검색 비교](https://github.com/YooJuno/rgbd-map-lab/tree/main/docs/results/desk2-retrieval)
+
 ## RealSense로 이어서 검증할 부분
 
 ROS 2에서 D435i를 사용할 때는 RGB와 정렬된 깊이, 카메라 내부 파라미터가 같은 해상도와 시간 기준으로 들어오는지 먼저 확인한다. RTAB-Map으로 한 바퀴 매핑해 DB를 닫고, 카메라를 이미 관측한 다른 위치에 둔 상태에서 동일 DB를 `localization` 모드로 로드한다. 이 단계에서 시각 오도메트리는 `odom → camera_link`, 지도 위치 추정은 `map → odom`을 갱신한다. 위 수치는 공개 기록을 재생해 얻었고, 이 절차의 실기 결과는 별도로 기록해야 한다. [RealSense·ROS 2 절차](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/realsense-ros2.md), [Isaac ROS D435i 지도 생성·재위치추정](https://nvidia-isaac-ros.github.io/v/release-5.1/concepts/visual_global_localization/tutorials/tutorial_map_creation.html)
@@ -63,3 +75,4 @@ ROS 2에서 D435i를 사용할 때는 RGB와 정렬된 깊이, 카메라 내부 
 
 - Jürgen Sturm 외, *A Benchmark for the Evaluation of RGB-D SLAM Systems*, IROS 2012. GIF와 점군은 TUM RGB-D 공개 기록과 이 실험의 추정 결과를 합성했다. [TUM RGB-D](https://cvg.cit.tum.de/data/datasets/rgbd-dataset), [논문](https://cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf)
 - Carnegie Mellon AirLab과 공동 제작자의 TartanAir V2. 다방향 비교 그림은 CC BY 4.0 원본을 축소하고 프레임을 표시했다. [TartanAir V2](https://tartanair.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- J. L. Blanco-Claraco 외, *The Málaga Urban Dataset: High-rate Stereo and Lidars in a Realistic Urban Scenario*, IJRR 2014. 도로 GIF는 CC BY 4.0 원본 영상에 카메라 경로와 점유지도를 합성했다. [Málaga Urban](https://w3.ual.es/~jlblanco/datasets/malaga-urban-dataset/), [논문](https://doi.org/10.1177/0278364913507326)
