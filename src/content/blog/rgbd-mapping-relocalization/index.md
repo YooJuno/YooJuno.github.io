@@ -1,0 +1,59 @@
+---
+title: "RGB-D 맵핑과 저장 지도 재위치추정"
+slug: "rgbd-mapping-relocalization"
+date: "2026-11-29"
+category: "Perception"
+tags:
+  - RGB-D
+  - Visual Odometry
+  - SLAM
+  - Localization
+  - ROS2
+summary: "Kinect, Asus Xtion, 전방·우측 합성 RGB-D에서 지도를 만들고 저장 지도 재위치추정의 정확도와 후보 검색 속도를 비교했다."
+---
+
+카메라가 움직이는 동안 얻은 시각 오도메트리로 색상 점군을 만들었다. 기록 후반을 따로 떼어 두고, 앞 구간에서 저장한 지도 파일을 새로 연 다음 각 프레임의 자세를 추정했다. 다음 프레임에 이전 자세를 넘기지 않아, 이 실험의 질의는 매번 지도 전체에서 시작한다. 코드와 재현 명령은 공개 레포에 있다. [RGB-D Map Lab](https://github.com/YooJuno/rgbd-map-lab)
+
+## RGB-D 입력부터 지도까지
+
+RGB와 정합 깊이의 타임스탬프를 20ms 안에서 짝짓는다. 기준 프레임의 ORB 점에 깊이가 있으면 카메라 내부 파라미터로 3D 점을 복원한다. 다음 RGB에서 찾은 2D 대응점과 함께 PnP-RANSAC으로 상대 자세를 계산한다. 인라이어 수와 이미지 내 분포, 재투영 오차, 사용할 수 있는 깊이의 일관성을 확인한 뒤 오도메트리를 갱신한다.
+
+카메라가 10cm 이상 움직이거나 9° 이상 회전하거나 0.9초가 지나면 키프레임을 추가한다. 인접 프레임과 재방문 후보를 다시 맞춰 포즈 그래프를 최적화하고, 보정된 자세로 깊이를 투영해 3.5cm 복셀마다 위치와 색을 평균한다. 키프레임의 3D 특징과 기술자는 `feature_map.npz`, 시각화용 3D 점군은 `map.ply`에 담는다. 지도 좌표계는 첫 RGB 카메라의 optical frame이다.
+
+![TUM Long Office에서 생성한 색상 점군과 저장 지도 재위치추정 결과](./office-map.png)
+
+*TUM Long Office. 왼쪽은 색상 점군, 오른쪽은 초기 카메라의 X–Z 평면에서 본 키프레임과 질의 위치다.*
+
+## 저장 지도에서 다시 위치 찾기
+
+저장 파일을 열면 ORB 기술자의 비트 히스토그램으로 후보 키프레임을 순위화한다. 상위 후보에서 PnP로 자세를 계산한다. 인라이어가 충분하고 재투영 오차가 낮으면 검색을 중단하고, 검증이 약하면 최대 16개까지 확인한다. 끝까지 조건을 만족하지 못한 질의는 실패로 남긴다.
+
+![책상 기록의 질의 영상과 저장 지도에서 추정한 위치의 애니메이션](./desk-relocalization.gif)
+
+*TUM Desk 기록에서 생성한 GIF. 왼쪽은 맵핑에 쓰지 않은 RGB 영상이다. 오른쪽에서 채워진 점은 추정 위치, 빈 원은 모션 캡처 위치다.*
+
+## 정확도와 계산 비용
+
+| 기록 | 지도 추적 | 맵핑 APE RMSE 전 → 후 | 자세 반환 | 10cm·10° 이내 |
+| --- | ---: | ---: | ---: | ---: |
+| TUM Desk, Kinect | 143/143 | 5.54 → 3.00cm | 47/48 | 47/48 |
+| TUM Long Office, Asus Xtion | 510/510 | 19.85 → 9.59cm | 75/75 | 0/75 |
+| TartanAir Night, 전방 | 18/83 | 1.82 → 2.68cm | 11/17 | 11/17 |
+| TartanAir Night, 우측 | 18/83 | 1.04 → 0.72cm | 8/17 | 8/17 |
+
+맵핑 APE는 앞 구간에서 모션 캡처 또는 시뮬레이터 정답에 강체 정렬한 위치 RMSE다. 이 정렬을 그대로 후반부에 적용했다. Long Office에서 지도 보정으로 APE가 줄었고 모든 질의에 자세가 반환됐지만, 반환 위치오차의 중앙값은 12.89cm로 10cm 기준에 미달했다. 야간 APE는 맵핑에 성공한 18프레임만 설명한다. [실험 JSON과 질의 CSV](https://github.com/YooJuno/rgbd-map-lab/tree/main/docs/results)
+
+Desk 지도에서 63개 키프레임을 전부 검색하면 47/48장이 기준을 통과했고 질의 중앙값은 590.6ms였다. 6개 고정 후보는 45/48장과 77.4ms, 최대 16개에 조기 종료를 적용한 구성은 47/48장과 80.8ms였다. Intel N150에서 RGB-D를 메모리에 읽은 뒤 특징 검출, 후보 검색, 기하 검증까지 측정했다.
+
+![TartanAir 야간 기록의 전방과 우측 카메라 동시 프레임](./night-views.png)
+
+*TartanAir V2 `ArchVizTinyHouseNight`의 동일한 시각을 두 방향에서 본 영상이다. 방향별로 지도를 따로 만들었다. CLAHE를 쓰면 우측 기준 통과 수가 0에서 8로 늘었고, 전방은 기준 통과 수가 3에서 11로 늘면서 맵핑 추적 프레임은 38에서 18로 줄었다.*
+
+## RealSense로 이어서 검증할 부분
+
+ROS 2에서 D435i를 사용할 때는 RGB와 정렬된 깊이, 카메라 내부 파라미터가 같은 해상도와 시간 기준으로 들어오는지 먼저 확인한다. RTAB-Map으로 한 바퀴 매핑해 DB를 닫고, 카메라를 이미 관측한 다른 위치에 둔 상태에서 동일 DB를 `localization` 모드로 로드한다. 이 단계에서 시각 오도메트리는 `odom → camera_link`, 지도 위치 추정은 `map → odom`을 갱신한다. 위 수치는 공개 기록을 재생해 얻었고, 이 절차의 실기 결과는 별도로 기록해야 한다. [RealSense·ROS 2 절차](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/realsense-ros2.md), [Isaac ROS D435i 지도 생성·재위치추정](https://nvidia-isaac-ros.github.io/v/release-5.1/concepts/visual_global_localization/tutorials/tutorial_map_creation.html)
+
+## 자료
+
+- Jürgen Sturm 외, *A Benchmark for the Evaluation of RGB-D SLAM Systems*, IROS 2012. GIF와 점군은 TUM RGB-D 공개 기록과 이 실험의 추정 결과를 합성했다. [TUM RGB-D](https://cvg.cit.tum.de/data/datasets/rgbd-dataset), [논문](https://cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf)
+- Carnegie Mellon AirLab과 공동 제작자의 TartanAir V2. 다방향 비교 그림은 CC BY 4.0 원본을 축소하고 프레임을 표시했다. [TartanAir V2](https://tartanair.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
