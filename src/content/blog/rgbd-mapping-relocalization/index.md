@@ -41,9 +41,11 @@ RGB와 정합 깊이의 타임스탬프를 20ms 안에서 짝짓는다. 기준 �
 | TartanAir Night, 전방 | 18/83 | 1.82 → 2.68cm | 11/17 | 11/17 |
 | TartanAir Night, 우측 | 18/83 | 1.04 → 0.72cm | 8/17 | 8/17 |
 
-맵핑 APE는 앞 구간에서 모션 캡처 또는 시뮬레이터 정답에 강체 정렬한 위치 RMSE다. 이 정렬을 그대로 후반부에 적용했다. Long Office에서 지도 보정으로 APE가 줄었고 모든 질의에 자세가 반환됐지만, 반환 위치오차의 중앙값은 12.89cm로 10cm 기준에 미달했다. 야간 APE는 맵핑에 성공한 18프레임만 설명한다. [실험 JSON과 질의 CSV](https://github.com/YooJuno/rgbd-map-lab/tree/main/docs/results)
+맵핑 APE는 앞 구간에서 모션 캡처 또는 시뮬레이터 정답에 강체 정렬한 위치 RMSE다. 이 정렬을 그대로 후반부에 적용했다. Long Office는 지도 보정 후 APE가 줄었고 질의 75장 모두에 자세를 반환했다. 위치오차 중앙값은 12.89cm였다. 야간 APE는 맵핑에 성공한 18프레임만 설명한다. [실험 JSON과 질의 CSV](https://github.com/YooJuno/rgbd-map-lab/tree/main/docs/results)
 
 Desk 지도에서 63개 키프레임을 전부 검색하면 47/48장이 기준을 통과했고 질의 중앙값은 590.6ms였다. 6개 고정 후보는 45/48장과 77.4ms, 최대 16개에 조기 종료를 적용한 구성은 47/48장과 80.8ms였다. Intel N150에서 RGB-D를 메모리에 읽은 뒤 특징 검출, 후보 검색, 기하 검증까지 측정했다.
+
+Desk 질의에서 깊이 검증을 꺼 RGB만 입력한 실행도 47/48장이 기준을 통과했다. 지도에는 RGB-D로 만든 3D 특징이 그대로 들어 있다. [RGB-only 결과](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/results/desk-rgb-only/metrics.json)
 
 ![TartanAir 야간 기록의 전방과 우측 카메라 동시 프레임](./night-views.png)
 
