@@ -17,6 +17,7 @@ Nav2의 경로 계획에는 **현재 위치, 장애물 비용지도, 로봇의 �
 - **위치 추정과 경로 계획** — 현재 글
 - [컨트롤러 비교 — RPP·DWB·MPPI](/blog/nav2-controllers/)
 - [Behavior Tree와 주행 복구](/blog/nav2-behavior-tree/)
+- [GPS 주행](/blog/nav2-gps-waypoints/)
 
 > **기준: ROS 2 Jazzy · Nav2 소스 `645abd9` · 검토 2026-11-15.** 설정은 원리를 설명하는 부분 예시이며 실기체 검증 결과가 아니다. 도식은 직접 작성했다.
 

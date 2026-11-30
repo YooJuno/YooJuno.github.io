@@ -17,6 +17,7 @@ Behavior Tree(BT)는 **어떤 작업을 실행하고, 완료·실패·목표 변
 - [위치 추정과 경로 계획](/blog/nav2-navigation-study/)
 - [컨트롤러 비교 — RPP·DWB·MPPI](/blog/nav2-controllers/)
 - **Behavior Tree와 주행 복구** — 현재 글
+- [GPS 주행](/blog/nav2-gps-waypoints/)
 
 > **기준: ROS 2 Jazzy · Nav2 소스 `645abd9` · 검토 2026-11-15.** XML은 학습용 구성이다. 도식·시나리오는 원본 구현을 설명하기 위한 자료이며 실기체 실행 결과가 아니다.
 

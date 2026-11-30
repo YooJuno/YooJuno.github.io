@@ -17,6 +17,7 @@ Nav2 Controller는 경로·현재 상태·로컬 장애물 정보를 받아 **�
 - [위치 추정과 경로 계획](/blog/nav2-navigation-study/)
 - **컨트롤러 비교 — RPP·DWB·MPPI** — 현재 글
 - [Behavior Tree와 주행 복구](/blog/nav2-behavior-tree/)
+- [GPS 주행](/blog/nav2-gps-waypoints/)
 
 > **기준: ROS 2 Jazzy · Nav2 소스 `645abd9` · 검토 2026-11-15.** 수치와 YAML은 학습용 예시다. 실기체 성능·안전 검증 결과가 아니며, 설치된 패키지의 파라미터와 대조해야 한다.
 
