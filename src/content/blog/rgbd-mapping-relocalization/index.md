@@ -80,6 +80,17 @@ summary: "KITTI 1.23km 도로의 루프 클로징, 2D 점유지도 생성, 같�
 
 ## KITTI 지도에서 AMCL·Nav2 주행
 
+### 라이다 스캔 점
+
+- **빨간 점** · 가상 라이다 `/scan`에서 장애물에 닿은 거리 측정의 끝점. 옅은 빨간 선은 스캔 방향. [ROS 2 LaserScan 메시지](https://github.com/ros2/common_interfaces/blob/rolling/sensor_msgs/msg/LaserScan.msg)
+- **파란 화살표** · AMCL이 추정한 로봇 위치와 방향. 이 자세로 녹화한 스캔을 지도에 놓고 로봇 주변 20m × 20m를 확대.
+
+![가상 라이다 LaserScan이 장애물에 닿은 위치를 큰 빨간 점으로 표시한 주행 GIF](./kitti07-laser-scan.gif)
+
+[전체 LaserScan MP4](/content/videos/blog/rgbd-mapping-relocalization/kitti07-laser-scan.mp4)
+
+### AMCL 추정점과 입자
+
 - **지도 위 빨간 점들** · 주행 중 수신한 `/amcl_pose`를 약 1초 간격으로 표시. 가장 큰 점은 현재 추정 위치.
 - **확대창의 빨간 점들** · AMCL이 실시간 발행한 `/particle_cloud`의 입자. 수신 메시지 409개에서 메시지당 최대 120개를 골라 표시. 가로·세로 0은 현재 추정 위치. [Nav2 ParticleCloud 메시지](https://api.nav2.org/msgs/jazzy/particlecloud.html)
 
