@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="548" viewBox="0 0 1024 548" role="img" aria-labelledby="title desc">
+  <title id="title">Nav2의 GNSS 위치 추정과 위경도 목표 변환</title>
+  <desc id="desc">휠과 IMU는 두 EKF에 전달된다. navsat_transform은 GNSS 측정과 글로벌 odometry를 사용하며, 변환한 관측은 글로벌 EKF로 돌아간다. 위경도 목표는 fromLL을 거쳐 같은 map 좌표계의 NavigateToPose 목표가 된다.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#506585"/>
+    </marker>
+  </defs>
+  <rect width="1024" height="548" rx="20" fill="#f7f9fd"/>
+  <g font-family="Noto Sans KR, Noto Sans CJK KR, Malgun Gothic, sans-serif">
+    <g fill="#263b54" font-size="24" font-weight="700">
+      <text x="36" y="43">현재 위치 추정</text>
+      <text x="36" y="391">GPS 목표 변환</text>
+    </g>
+    <path d="M36 353H988" stroke="#d5dfec" stroke-width="2"/>
+    <g stroke-width="2">
+      <g fill="#fff" stroke="#c5d2e5">
+        <rect x="36" y="70" width="236" height="72" rx="12"/>
+        <rect x="36" y="229" width="236" height="77" rx="12"/>
+        <rect x="36" y="417" width="236" height="88" rx="12"/>
+      </g>
+      <g fill="#e8f1fc" stroke="#95b4dd">
+        <rect x="350" y="70" width="245" height="72" rx="12"/>
+        <rect x="350" y="229" width="245" height="77" rx="12"/>
+        <rect x="720" y="229" width="268" height="77" rx="12"/>
+        <rect x="350" y="417" width="245" height="88" rx="12"/>
+      </g>
+      <g fill="#e1f3ee" stroke="#90c3b3">
+        <rect x="720" y="70" width="268" height="72" rx="12"/>
+        <rect x="720" y="417" width="268" height="88" rx="12"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#506585" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
+      <path d="M273 106H342"/>
+      <path d="M596 106H712"/>
+      <path d="M154 143V176H855V221"/>
+      <path d="M273 268H342"/>
+      <path d="M596 253H712"/>
+      <path d="M719 299H603"/>
+      <path d="M273 461H342"/>
+      <path d="M596 461H712"/>
+    </g>
+    <g fill="#172c46" text-anchor="middle" font-size="21" font-weight="700">
+      <text x="154" y="113">휠 odometry · IMU</text>
+      <text x="472" y="113">로컬 EKF</text>
+      <text x="854" y="113">odom → base_footprint</text>
+      <text x="154" y="259">GNSS 드라이버</text>
+      <text x="472" y="274">navsat_transform</text>
+      <text x="854" y="257">글로벌 EKF</text>
+      <text x="154" y="453">위도·경도·고도·자세</text>
+      <text x="472" y="453">Waypoint Follower</text>
+      <text x="854" y="453">NavigateToPose</text>
+    </g>
+    <g fill="#3e5472" text-anchor="middle" font-size="17">
+      <text x="154" y="287">/gps/fix</text>
+      <text x="854" y="285">map → odom</text>
+      <text x="654" y="241">GPS 위치</text>
+      <text x="652" y="324">글로벌 odometry</text>
+      <text x="154" y="481">GeoPose[]</text>
+      <text x="472" y="481">/fromLL 호출</text>
+      <text x="854" y="481">map 프레임 목표</text>
+    </g>
+  </g>
+</svg>
