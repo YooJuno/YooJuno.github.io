@@ -1,5 +1,5 @@
 ---
-title: "[Linux] IPC: 파이프·Unix 소켓·공유 메모리"
+title: "IPC: 파이프·Unix 소켓·공유 메모리"
 slug: "linux-ipc"
 date: "2026-11-23"
 category: "시스템 통합"

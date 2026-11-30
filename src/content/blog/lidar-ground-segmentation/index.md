@@ -1,5 +1,5 @@
 ---
-title: "[LiDAR] Ground Segmentation — GSeg3D·FugSeg"
+title: "Ground Segmentation — GSeg3D·FugSeg"
 slug: "lidar-ground-segmentation"
 date: "2026-11-12"
 category: "Perception"

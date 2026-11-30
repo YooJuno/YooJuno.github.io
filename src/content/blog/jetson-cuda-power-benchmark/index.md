@@ -1,5 +1,5 @@
 ---
-title: "[Jetson] 전력 모드별 CUDA 실행 시간 측정"
+title: "전력 모드별 CUDA 실행 시간 측정"
 slug: "jetson-cuda-power-benchmark"
 date: "2026-11-23"
 category: "시스템 통합"

@@ -1,5 +1,5 @@
 ---
-title: "[C++] 타입 추론·템플릿·람다"
+title: "타입 추론·템플릿·람다"
 slug: "cpp-types-templates-lambdas"
 date: "2025-03-01"
 updated: "2025-03-01"

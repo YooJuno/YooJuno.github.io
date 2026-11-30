@@ -1,5 +1,5 @@
 ---
-title: "[Nav2] 컨트롤러 비교 — RPP·DWB·MPPI"
+title: "컨트롤러 비교 — RPP·DWB·MPPI"
 slug: "nav2-controllers"
 date: "2026-11-15"
 category: "Control"

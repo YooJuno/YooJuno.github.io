@@ -1,5 +1,5 @@
 ---
-title: "[Python] 자료구조와 복사·정렬"
+title: "자료구조와 복사·정렬"
 slug: "python-collections"
 date: "2025-03-01"
 updated: "2025-03-01"

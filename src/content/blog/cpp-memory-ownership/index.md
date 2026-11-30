@@ -1,5 +1,5 @@
 ---
-title: "[C++] 객체 수명과 스마트 포인터"
+title: "객체 수명과 스마트 포인터"
 slug: "cpp-memory-ownership"
 date: "2025-03-01"
 updated: "2025-03-01"

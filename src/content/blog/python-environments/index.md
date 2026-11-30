@@ -1,5 +1,5 @@
 ---
-title: "[Python] 실행 환경과 의존성"
+title: "실행 환경과 의존성"
 slug: "python-environments"
 date: "2025-03-01"
 updated: "2025-03-01"

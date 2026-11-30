@@ -1,5 +1,5 @@
 ---
-title: "[Jetson] 부팅 시간과 서비스 준비 시간"
+title: "부팅 시간과 서비스 준비 시간"
 slug: "jetson-boot-time-analysis"
 date: "2026-11-23"
 category: "시스템 통합"

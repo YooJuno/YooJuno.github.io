@@ -1,5 +1,5 @@
 ---
-title: "[LiDAR] Point Cloud Clustering"
+title: "Point Cloud Clustering"
 slug: "lidar-point-cloud-clustering"
 date: "2026-11-15"
 category: "Perception"

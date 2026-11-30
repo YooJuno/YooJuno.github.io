@@ -1,5 +1,5 @@
 ---
-title: "[Nav2] Behavior Tree와 Recovery"
+title: "Behavior Tree와 Recovery"
 slug: "nav2-behavior-tree"
 date: "2026-11-15"
 category: "Planning"
