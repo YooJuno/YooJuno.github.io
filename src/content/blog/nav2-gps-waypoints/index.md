@@ -34,15 +34,13 @@ summary: "ROS 2 Jazzy에서 위경도 웨이포인트로 주행하는 방법."
 | `navsat_transform_node` | `/gps/fix`를 `/odometry/gps`로 변환. 목표 위경도 변환용 `/fromLL`도 제공 |
 | Waypoint Follower | 변환한 목표를 `NavigateToPose`에 순서대로 전달 |
 
-- TF마다 발행 주체를 하나로 지정한다. 예를 들어 글로벌 EKF가 `map → odom`을 발행하면 AMCL·SLAM의 같은 TF 발행을 끈다. [Jazzy 듀얼 EKF 설정](https://github.com/ros-navigation/navigation2_tutorials/blob/jazzy/nav2_gps_waypoint_follower_demo/config/dual_ekf_navsat_params.yaml) · [REP-105](https://github.com/ros-infrastructure/rep/blob/master/rep-0105.rst)
-
-- **EKF를 두 개 두는 이유** — 휠과 IMU는 짧은 이동을 연속적으로 추적하지만 장거리에서 오차가 쌓인다. GNSS는 그 오차를 줄이는 절대 위치를 제공하며, 수신 환경에 따라 좌표가 순간적으로 이동할 수 있다. 글로벌 EKF가 `map → odom`을 보정하는 동안 로컬 EKF의 `odom → base_footprint`는 연속적으로 유지된다.
-- **예시** — 휠로 10 m 이동했다고 추정한 구간에서 GNSS가 누적 오차를 보정하면 `map`에서 본 로봇 위치는 바뀔 수 있다. 로컬 costmap과 제어는 연속적인 `odom` 기준으로 로봇의 근거리 움직임을 계산한다.
+- **듀얼 EKF** — 글로벌 EKF는 GNSS 절대 위치로 휠·IMU의 누적 오차를 보정한다. GNSS 위치가 갑자기 바뀌면 `map → odom`에 보정값이 반영될 수 있다. 로컬 costmap과 제어에는 연속적인 `odom → base_footprint`를 사용한다.
+- **TF 발행 주체** — 변환마다 발행 노드를 하나로 지정한다. 글로벌 EKF에 `map → odom`을 맡기면 AMCL·SLAM에서 같은 변환의 발행을 끈다. [Jazzy 듀얼 EKF 설정](https://github.com/ros-navigation/navigation2_tutorials/blob/jazzy/nav2_gps_waypoint_follower_demo/config/dual_ekf_navsat_params.yaml) · [REP-105](https://github.com/ros-infrastructure/rep/blob/master/rep-0105.rst)
 
 <details>
-<summary>글로벌 EKF의 GPS 입력 설정</summary>
+<summary>글로벌 EKF 설정</summary>
 
-공식 데모의 `ekf_filter_node_map.ros__parameters`에서 GPS 입력에 해당하는 부분이다. 선택 벡터의 첫 두 값만 켜서 위치 `x, y`를 융합한다.
+- **GPS 입력** — 공식 데모의 `ekf_filter_node_map.ros__parameters`에서 `odom1_config`의 첫 두 항목을 활성화해 `x, y` 위치를 융합한다.
 
 ```yaml
 world_frame: map
@@ -67,8 +65,8 @@ odom1_relative: false
 - **방위** — ENU의 yaw는 동쪽 `0`, 북쪽 `+π/2`, 반시계 방향 증가. `use_odometry_yaw: true`를 쓰려면 오도메트리에 지구 기준 방위가 있어야 한다.
 - **안테나** — URDF에 `base_link → gps_link` 장착 위치를 넣고, `NavSatFix` 시각의 TF를 확인한다. [REP-103](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst) · [Jazzy navsat_transform 소스](https://github.com/cra-ros-pkg/robot_localization/blob/jazzy-devel/src/navsat_transform.cpp)
 
-- **좌표축 확인** — 진북에서 시계 방향으로 잰 방위각을 `B`라고 하면 ENU yaw는 `π/2 − B`를 한 바퀴 범위로 정규화한 값이다. 예를 들어 진남을 향할 때 `B = π`, yaw는 `−π/2`다. `map`을 저장된 지도에 맞춰 회전했다면 최종 목표 자세는 그 지도의 축을 기준으로 입력한다.
-- **기준점 확인** — 고정 지도를 사용한다면 알려진 위치 두 곳의 위경도를 `/fromLL`에 넣어 지도 위의 실제 위치와 비교한다. 두 점이 비슷한 방향으로 함께 밀리면 원점부터, 두 점을 이은 방향이 다르면 지도 축과 방위부터 확인한다.
+- **ENU yaw** — 진북에서 시계 방향으로 측정한 방위각이 `B`이면 `π/2 − B`를 정규화한다. 진남(`B = π`)의 ENU yaw는 `−π/2`다. 최종 목표 자세는 `map` 축을 기준으로 입력한다.
+- **정렬 검증** — 기준점 두 곳을 `/fromLL`로 변환해 지도 위치와 비교한다. 두 점에 같은 위치 편차가 나타나면 원점, 두 점을 잇는 방향이 어긋나면 지도 축과 방위를 확인한다.
 
 <details>
 <summary>UTM 구역 지도</summary>
@@ -91,7 +89,8 @@ odom1_relative: false
 <figcaption>Sonoma Raceway의 TurtleBot3. Pedro Gonzalez / Nav2 기여자 · 축소 및 JPEG 변환. <a href="https://docs.nav2.org/jazzy/tutorials/general_tutorials/navigation2_with_gps/navigation2_with_gps/#1-setup-gazebo-world">원본</a> · <a href="/content/licenses/nav2-gps-tutorial-apache-2.0.txt">Apache 2.0</a></figcaption>
 </figure>
 
-Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, `rosdep`, `colcon` 기준. 통합 launch가 Gazebo·두 EKF·Nav2를 시작한다. [Nav2 설치](https://docs.nav2.org/jazzy/getting_started/quickstart/quickstart/) · [GPS 데모 소스](https://github.com/ros-navigation/navigation2_tutorials/tree/jazzy/nav2_gps_waypoint_follower_demo)
+- **실행 환경** — Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, `rosdep`, `colcon`.
+- **통합 launch** — Gazebo, 두 EKF, Nav2를 시작한다. [Nav2 설치](https://docs.nav2.org/jazzy/getting_started/quickstart/quickstart/) · [GPS 데모 소스](https://github.com/ros-navigation/navigation2_tutorials/tree/jazzy/nav2_gps_waypoint_follower_demo)
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -168,9 +167,8 @@ waypoints:
 
 </details>
 
-- **결과 확인** — Python에서는 `BasicNavigator.followGpsWaypoints()`를 사용한다. 액션 결과의 `missed_waypoints`와 변환 실패의 서버 로그를 확인한다. [Simple Commander](https://api.nav2.org/nav2-jazzy/html/md_nav2_simple_commander_README.html)
-
-- **변환값 읽기** — 예를 들어 `map`에서 로봇이 `(2, 1)`에 있고 `/fromLL` 목표가 `(14, 6)`이면 좌표 차이는 `(12, 5)` m이고 직선 거리는 13 m다. 실제 경로는 costmap의 장애물과 통행 비용에 따라 달라진다.
+- **액션 결과** — Python API는 `BasicNavigator.followGpsWaypoints()`다. 주행 실패 지점은 `missed_waypoints`, 변환 실패는 서버 로그에서 확인한다. [Simple Commander](https://api.nav2.org/nav2-jazzy/html/md_nav2_simple_commander_README.html)
+- **목표 거리** — `map`에서 현재 위치 `(2, 1)`과 목표 `(14, 6)`의 차이는 `(12, 5) m`, 직선 거리는 13 m다. 계획 경로는 costmap의 장애물과 비용에 따라 달라진다.
 
 ## Costmap
 
@@ -181,11 +179,9 @@ waypoints:
 <figcaption>Gazebo 주행과 RViz costmap. Pedro Gonzalez / Nav2 기여자. <a href="https://docs.nav2.org/jazzy/tutorials/general_tutorials/navigation2_with_gps/navigation2_with_gps/#3-setup-navigation-system">원본</a> · <a href="/content/licenses/nav2-gps-tutorial-apache-2.0.txt">Apache 2.0</a></figcaption>
 </figure>
 
-- **데모** — 정적 지도 없이 `map`의 50 × 50 m 글로벌 rolling costmap과 `odom`의 로컬 costmap을 사용한다. LiDAR가 장애물을 관측한다.
-- **긴 경로** — 목표가 글로벌 창 밖에 있으면 중간 점을 두거나 전체 주행 영역을 담는 지도와 costmap을 사용한다.
+- **데모 구성** — `map` 기준 50 × 50 m 글로벌 rolling costmap, `odom` 기준 로컬 costmap, LiDAR 장애물 관측을 사용한다.
+- **목표 범위** — 로봇이 창 중앙에 있으면 각 축의 반폭은 25 m다. `+x` 방향으로 30 m 떨어진 목표는 창 밖이므로 중간점을 두거나 전역 costmap 범위를 조정한다. RViz에서 실제 범위를 확인한다.
 - **실외 제약** — 통로, 연석, 금지 구역은 정렬된 지도·keepout 마스크와 환경 센서로 반영한다. [데모 설정](https://github.com/ros-navigation/navigation2_tutorials/blob/jazzy/nav2_gps_waypoint_follower_demo/config/nav2_no_map_params.yaml) · [Keepout Filter](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_filters/keepout_filter/)
-
-- **창 크기 예시** — 로봇이 50 × 50 m 창의 중앙에 있으면 각 축에서 가장자리까지 약 25 m다. `map`의 `+x` 방향으로 30 m 떨어진 점은 위경도 변환이 성공해도 현재 창 밖이다. 중간점을 보내기 전에 RViz에서 글로벌 costmap의 범위와 장애물 표시를 확인한다.
 
 ## 현장 점검
 
@@ -198,4 +194,4 @@ waypoints:
 
 - **실기체 순서** — 시각과 TF 정렬 → 정지 산포 확인 → 직진·제자리 회전 비교 → GNSS·RTCM 단절 시험.
 - **기록 항목** — `NavSatFix`의 ENU 공분산(m²), 수신기 Fixed/Float, 보정 나이, 로컬·글로벌 오도메트리. [EKF 센서 융합](/blog/ekf-sensor-fusion/)
-- **시간과 공분산** — 1 m/s로 직진할 때 200 ms 전에 측정한 좌표는 진행 방향으로 약 20 cm 뒤에 있다. 타임스탬프를 먼저 맞추고, 수신기가 준 표준편차를 분산으로 바꿔 넣을 때는 제곱한다. 예를 들어 0.20 m의 표준편차는 0.04 m²의 분산이다. [ROS NavSatFix 정의](https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/NavSatFix.msg)
+- **시각·공분산** — 주행 속도 1 m/s에서 200 ms 지연은 진행 방향 기준 약 20 cm 차이다. 타임스탬프를 정렬하고, 표준편차를 제곱해 공분산의 대각값을 구한다. 표준편차 0.20 m는 분산 0.04 m²에 해당한다. [ROS NavSatFix 정의](https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/NavSatFix.msg)
