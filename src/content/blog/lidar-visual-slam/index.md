@@ -80,29 +80,31 @@ Front End는 영상에서 재방문 후보를 검색하고 상대 자세를 검�
 
 ## 2D Occupancy Grid
 
-세 모드는 같은 높이 기준과 **0.50 m/셀**을 사용했다. 카메라 높이를 약 1.65 m로 두고, 바닥 기준 ±0.30 m를 지면으로 분류했다. 각 키프레임에서 센서부터 관측 지점까지의 셀을 갱신하고 보정된 자세로 합친다. PGM은 셀 상태, YAML은 셀 크기와 지도 원점을 담는다. [RTAB-Map 격자 생성 설정](https://github.com/introlab/rtabmap/blob/master/corelib/include/rtabmap/core/Parameters.h)
+키프레임마다 지면, 장애물, 그 사이의 자유 공간을 **0.50 m/셀**로 기록하고 보정된 자세를 사용해 합쳤다. 처음에는 바닥 높이 ±0.30 m를 지면으로 분류했다. 경사진 도로에서 지면점이 이 범위를 벗어나면서, 차량이 지나간 차로까지 장애물로 누적됐다. [RTAB-Map 격자 생성 설정](https://github.com/introlab/rtabmap/blob/master/corelib/include/rtabmap/core/Parameters.h)
+
+동일한 933개 Velodyne 스캔과 저장된 Pose Graph로 격자만 다시 만들었다. 지면 후보 높이를 −1.50~1.20 m로 넓히고, 점의 표면 법선이 지면 방향과 이루는 각도(18°)와 이웃 점을 사용해 지면을 분류했다. 차체 위치가 occupied인 키프레임은 **434/933 → 0/933**으로 줄었다. LiDAR를 지도에만 쓴 대조군에서도 같은 현상이 줄었다. [재분류 C++ 코드](https://github.com/YooJuno/lidar-visual-slam/blob/main/cpp/rebuild_lidar_grid.cpp) · [궤적 셀 비교](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/grid_quality.json)
 
 <figure class="post-figure">
 
-![KITTI 02의 같은 40프레임에서 만든 스테레오 격자와 LiDAR 격자](./kitti02-grid-detail.png)
+![같은 LiDAR 지도 구간에서 고정 높이 기준과 표면 법선 기반 지면 분류를 비교한 그림](./kitti02-grid-detail.png)
 
-<figcaption>186.65–190.70초의 40프레임으로 만든 격자다. 스테레오 관측은 전방 도로를 채우고, Velodyne은 주행 방향의 옆과 뒤도 관측한다. 흰색은 free, 검은색은 occupied, 회색은 unknown이다.</figcaption>
+<figcaption>파란 선은 두 그림에 공통으로 표시한 차체 궤적이다. 왼쪽은 도로 위 검은 띠가 궤적을 덮고, 오른쪽은 도로가 열리고 양옆 경계가 남는다. 흰색은 free, 검은색은 occupied, 회색은 unknown이다.</figcaption>
 </figure>
 
 <figure class="post-figure">
 
 ![KITTI 02 전체 주행을 같은 해상도로 그린 스테레오 기반 점유 격자와 Velodyne 기반 점유 격자](./kitti02-occupancy.png)
 
-<figcaption>같은 지도 축과 0.50 m 해상도로 전체 주행을 표시했다. 두 격자는 각 실행에서 보정한 자세를 사용한다.</figcaption>
+<figcaption>스테레오 지도와 지면을 다시 분류한 LiDAR 융합 지도다. 같은 지도 축과 0.50 m 해상도로 전체 주행을 표시했다.</figcaption>
 </figure>
 
 | 실행 | 지도 크기 | Free | Occupied |
 | --- | ---: | ---: | ---: |
 | Stereo | 1,935×1,252 | 148,276 | 109,011 |
-| Stereo + LiDAR grid | 1,963×1,298 | 163,113 | 286,259 |
-| Stereo + LiDAR | 1,962×1,298 | 163,249 | 286,348 |
+| Stereo + LiDAR grid | 1,954×1,297 | 345,058 | 112,368 |
+| Stereo + LiDAR | 1,954×1,297 | 345,168 | 112,217 |
 
-LiDAR를 격자에만 쓴 대조군에서도 관측 셀 수가 비슷하게 늘었다. Free와 occupied는 센서가 분류한 셀 수로, 지도의 정확도를 평가하려면 별도의 기준 지도가 필요하다. [스테레오 PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/stereo) · [LiDAR grid PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/lidar-grid) · [융합 PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/fusion)
+차체 위치 검사는 차량이 통과한 지점과 격자의 일관성을 본다. 도로 바깥과 동적 장애물까지 평가하려면 별도의 기준 지도가 필요하다. PGM은 셀 상태, YAML은 해상도와 원점을 담는다. [변경 전 PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/fusion-fixed-height) · [변경 후 PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/fusion)
 
 ## 실행 방법과 출처
 
