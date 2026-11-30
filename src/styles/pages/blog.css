@@ -377,6 +377,30 @@
   margin: 28px auto;
 }
 
+.post-content .post-figure {
+  margin: 20px 0 32px;
+}
+
+.post-content .post-figure--diagram {
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+.post-content .post-figure > p {
+  margin: 0;
+}
+
+.post-content .post-figure img {
+  margin: 0 auto;
+}
+
+.post-content .post-figure figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
 .post-content blockquote {
   margin: 24px 0;
   padding: 4px 0 4px 20px;
