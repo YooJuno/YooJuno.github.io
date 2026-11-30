@@ -1,5 +1,5 @@
 ---
-title: "[Yocto] 레이어·레시피와 이미지 빌드"
+title: "레이어·레시피와 이미지 빌드"
 slug: "yocto-image-build-basics"
 date: "2026-11-23"
 category: "개발 환경·배포"

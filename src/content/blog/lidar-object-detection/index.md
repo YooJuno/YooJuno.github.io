@@ -1,5 +1,5 @@
 ---
-title: "[LiDAR] 3D Object Detection — CenterPoint"
+title: "3D Object Detection — CenterPoint"
 slug: "lidar-object-detection"
 date: "2026-11-15"
 category: "Perception"

@@ -1,5 +1,5 @@
 ---
-title: "[ROS 2] 워크스페이스와 패키지"
+title: "워크스페이스와 패키지"
 slug: "ros2-workspace-packages"
 date: "2025-03-01"
 updated: "2025-08-26"

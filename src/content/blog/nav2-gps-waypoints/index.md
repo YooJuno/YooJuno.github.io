@@ -1,5 +1,5 @@
 ---
-title: "[Nav2] GPS 주행"
+title: "GPS 주행"
 slug: "nav2-gps-waypoints"
 date: "2026-11-30"
 category: "Planning"

@@ -1,5 +1,5 @@
 ---
-title: "[Linux] 절전 복귀 후 장치와 통신 검증"
+title: "절전 복귀 후 장치와 통신 검증"
 slug: "linux-suspend-resume-validation"
 date: "2026-11-23"
 category: "시스템 통합"

@@ -1,5 +1,5 @@
 ---
-title: "[Nav2] Localization과 Global Planning"
+title: "Localization과 Global Planning"
 slug: "nav2-navigation-study"
 date: "2026-10-14"
 category: "Planning"

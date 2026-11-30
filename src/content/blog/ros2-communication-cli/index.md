@@ -1,5 +1,5 @@
 ---
-title: "[ROS 2] 토픽·서비스·액션과 CLI"
+title: "토픽·서비스·액션과 CLI"
 slug: "ros2-communication-cli"
 date: "2025-04-04"
 updated: "2025-09-08"

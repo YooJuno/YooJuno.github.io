@@ -1,5 +1,5 @@
 ---
-title: "[Git] 브랜치와 원격 저장소"
+title: "브랜치와 원격 저장소"
 slug: "git-branches-remotes"
 date: "2025-03-01"
 updated: "2025-09-08"
