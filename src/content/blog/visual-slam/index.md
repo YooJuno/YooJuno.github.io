@@ -13,7 +13,7 @@ tags:
 summary: "C++로 구현한 Visual SLAM. ORB·PnP-RANSAC, Loop Closure, 2D Occupancy Grid, Visual Relocalization을 KITTI와 RealSense D435i로 검증했다."
 ---
 
-C++17로 스테레오·RGB-D Visual SLAM을 구현했다. **Front End**는 영상에서 같은 대상을 찾아 상대 자세를 측정하고, **Back End**는 그 측정들을 함께 사용해 전체 궤적을 보정한다. 보정한 자세로 3D Point Cloud와 2D Occupancy Grid를 만들고, 저장된 feature map으로 Visual Relocalization을 실행한다. [C++ 소스](https://github.com/YooJuno/visual-slam/tree/main/cpp) · [SLAM 구조, Cadena et al. Fig. 2](https://rpg.ifi.uzh.ch/docs/TRO16_cadena.pdf)
+C++17로 스테레오·RGB-D Visual SLAM을 구현했다. **Front End**는 영상에서 상대 자세를 측정하고, **Back End**는 그 측정으로 전체 궤적을 보정한다. **Loop Closure**는 재방문을 검출·검증하고 그 제약을 궤적 보정에 반영하는 과정이다. 보정된 자세로 3D Point Cloud와 2D Occupancy Grid를 만든다. [C++ 소스](https://github.com/YooJuno/visual-slam/tree/main/cpp) · [SLAM 구조, Cadena et al. Fig. 2](https://rpg.ifi.uzh.ch/docs/TRO16_cadena.pdf)
 
 ## Front End
 
@@ -56,9 +56,9 @@ C++17로 스테레오·RGB-D Visual SLAM을 구현했다. **Front End**는 영�
 
 KITTI에서는 마지막 키프레임에서 3 m 이동, 9° 회전, 0.9초 경과 중 하나를 충족하면 새 키프레임을 저장한다. 각 키프레임은 자세, 유효 깊이에서 복원한 3D landmark와 descriptor, 영상 전체 ORB signature를 갖는다. Pose Graph에서는 키프레임 자세가 노드이고, 키프레임 사이의 상대 변환이 edge다.
 
-### Loop Closure
+### Loop Detection and Verification
 
-Feature Tracking은 가까운 시점의 영상을, Loop Closure의 영상 검증은 멀리 떨어진 시점의 영상을 연결한다. 이 구현은 `track()`으로 전체 프레임을 처리한 뒤 `collect_edges()`에서 두 종류의 edge를 만든다. 인접 edge는 가까운 키프레임을 다시 매칭해 구하며, 바로 앞 키프레임과의 매칭에 실패하면 raw odometry의 상대 자세를 낮은 가중치로 사용한다. [Edge 생성 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/graph.cpp#L15)
+Feature Tracking은 가까운 시점의 특징점을 이어 붙인다. Loop Detection은 더 오래된 키프레임에서 같은 장소를 찾는다. 이 구현은 `track()`으로 전체 프레임을 처리한 뒤 `collect_edges()`에서 그래프에 쓸 상대 자세를 구한다. 인접 edge는 가까운 키프레임을 다시 매칭해 구하며, 바로 앞 키프레임과의 매칭에 실패하면 raw odometry의 상대 자세를 낮은 가중치로 사용한다. [Edge 생성 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/graph.cpp#L15)
 
 #### Place Recognition
 
@@ -66,11 +66,11 @@ Feature Tracking은 가까운 시점의 영상을, Loop Closure의 영상 검증
 2. **Geometric Verification** · 후보마다 과거 3D → 현재 2D PnP와 현재 3D → 과거 2D PnP를 각각 푼다. 방향당 inlier 48개 이상, 비율 40% 이상, 2D 영역 5.5% 이상, reprojection error 중앙값 1.6 px 이하다.
 3. **Cycle Consistency** · 두 방향의 변환을 합성했을 때 항등 변환에서 벗어난 이동이 0.7 m, 회전이 3° 이하여야 한다. 영상으로 구한 재방문 간 상대 이동 10 m, 상대 회전 30° 이내 조건도 적용한다. 반복되는 창문이나 비슷한 복도는 유사도만으로는 구분하기 어려워 기하 검증이 중요하다.
 
-KITTI 07에서는 0.935초와 111.107초 영상의 매칭을 검증해 상대 회전과 이동을 구했다. 양방향 PnP의 inlier는 각각 226개 이상, 이동 거리는 2.39 m였다. 이 상대 변환이 Back End에 전달되는 loop edge다.
+검증을 통과한 쌍은 두 키프레임의 ID와 상대 회전·이동을 담은 loop edge로 저장한다. 이 측정이 Back End로 넘어간다.
 
 ## Back End
 
-입력은 raw odometry에서 얻은 키프레임 초기 자세와 검증된 edge다. 각 edge에는 연결할 두 키프레임의 ID, 측정한 상대 회전·이동, 가중치가 들어간다. Back End는 인접 edge와 loop edge의 제약을 함께 만족하도록 키프레임의 지도 좌표계 자세를 조정한다.
+입력은 키프레임 초기 자세, 인접 edge, 검증된 loop edge다. 각 edge의 측정값과 가중치를 사용해 키프레임의 지도 좌표계 자세를 조정한다. 하나의 loop edge가 두 키프레임을 연결하면, 두 시점 사이의 인접 제약도 함께 풀어 여러 자세에 보정량을 나눠 적용한다.
 
 ### Pose Graph Optimization
 
@@ -78,7 +78,15 @@ KITTI 07에서는 0.935초와 111.107초 영상의 매칭을 검증해 상대 �
 - **최적화** · 예측 상대 자세 `inverse(T_MR) × T_MQ`가 각 edge의 측정과 가까워지도록 Ceres에서 키프레임 자세를 함께 푼다. 첫 자세는 고정한다. 회전은 quaternion manifold를 사용하고, edge의 큰 잔차에는 Soft-L1 loss를 적용한다.
 - **일반 프레임** · 키프레임의 보정 변환을 시간으로 보간한다. 회전은 SLERP, 이동은 선형 보간으로 적용한다. 최적화 변수는 키프레임의 자세이고, 3D landmark는 각 키프레임 카메라 좌표와 측정 깊이를 유지한다. [Pose Graph 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/graph.cpp) · [Ceres Pose Graph 예제](https://github.com/ceres-solver/ceres-solver/tree/master/examples/slam/pose_graph_3d)
 
-### KITTI 07 Loop Closure
+<div id="kitti-07-loop-closure" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Loop Closure
+
+KITTI 07에서는 약 110초 뒤에 다시 관측한 도로 구간을 다음 순서로 연결했다.
+
+1. **Place Recognition** · 111.107초 영상에서 0.935초의 키프레임을 재방문 후보로 찾았다. [Loop Detection and Verification](#loop-detection-and-verification)
+2. **Geometric Verification** · 양방향 PnP에서 각각 inlier 226개 이상을 얻었다. 상대 회전과 이동을 측정했고, 두 카메라 위치 사이 거리는 2.39 m였다. 이 변환을 loop edge로 추가했다.
+3. **Graph Correction** · Ceres가 이 loop edge와 인접 edge를 함께 사용해 시작 구간부터 재방문 구간까지의 궤적을 보정했다. [Pose Graph Optimization](#pose-graph-optimization)
 
 ![KITTI 07 루프 설정별 C++ 궤적과 2D Occupancy Grid](./kitti07-cpp-loop.png)
 
