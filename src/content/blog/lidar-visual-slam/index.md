@@ -10,52 +10,57 @@ tags:
   - RTAB-Map
   - Loop Closure
   - Occupancy Grid
-summary: "KITTI 02의 같은 주행에서 스테레오와 스테레오 + Velodyne의 Loop Closure, 궤적, 2D Occupancy Grid를 비교한다."
+summary: "KITTI 02의 360° Velodyne 스캔을 전방 영상에 투영하고, LiDAR가 Loop Closure와 2D Occupancy Grid에 미치는 영향을 비교한다."
 ---
 
-KITTI 02의 **5.07 km 실제 도로 주행**에서 스테레오 카메라와 Velodyne을 함께 사용했다. 앞의 Visual SLAM 실험과 같은 도로다. 이번 C++ 재생기는 스테레오 odometry를 한 번 저장해 두 모드에 전달한다. RTAB-Map에서 Loop Closure의 상대 자세 정합과 2D Occupancy Grid의 입력을 바꿔 비교했다. [Visual SLAM](/blog/visual-slam/) · [C++ 레포](https://github.com/YooJuno/lidar-visual-slam)
+KITTI 02의 **5.07 km 실제 도로 주행**에서 스테레오 카메라와 Velodyne을 함께 사용했다. 세 실행에 동일한 stereo odometry를 넣고 **2D Occupancy Grid 입력**과 **Loop Closure의 LiDAR ICP 적용 여부**를 바꿨다. [Visual SLAM](/blog/visual-slam/) · [C++ 레포](https://github.com/YooJuno/lidar-visual-slam)
 
 ## Front End
 
-### LiDAR–Camera Calibration
+### 360° LiDAR Range Image
 
-같은 프레임 번호의 왼쪽 영상과 Velodyne 스캔을 읽는다. 공식 캘리브레이션의 `Tr`로 점을 LiDAR 좌표에서 왼쪽 카메라 좌표로 변환하고, `P0`로 픽셀에 투영한다. 앞쪽 1–60 m에 있는 점을 그린다. 여러 점이 같은 픽셀에 들어오면 가장 가까운 점을 사용한다. [KITTI 데이터와 캘리브레이션](https://www.cvlibs.net/datasets/kitti/eval_odometry.php)
+Velodyne 한 바퀴의 점군을 방위각과 고도각으로 펼쳤다. 전방은 중앙에, 후방은 양끝에 이어진다. 가로축은 360°, 세로축은 +8°에서 −28°다. 각 셀에 가장 가까운 LiDAR 거리를 표시하고, 반사점이 없는 셀은 비워 둔다. [KITTI 센서 구성](https://www.cvlibs.net/datasets/kitti/setup.php)
 
 <figure class="post-figure">
 
-![KITTI 02의 왼쪽 카메라 영상 위에 실제 Velodyne 점을 깊이별 색으로 투영한 영상](./kitti02-projection.gif)
+![위에는 Velodyne 360도 Range Image, 아래에는 같은 프레임을 전방 카메라에 투영한 영상](./kitti02-panorama.gif)
 
-<figcaption>KITTI 02의 186.65–195.89초 구간이다. 가까운 점은 붉은색, 먼 점은 푸른색이다. <a href="/content/videos/blog/lidar-visual-slam/kitti02-projection.mp4">MP4</a></figcaption>
+<figcaption>KITTI 02의 186.65–195.89초 구간이다. 위는 360° 스캔, 아래는 같은 시점의 전방 카메라 투영이다. 두 화면의 색은 LiDAR 거리로, 노랑은 가깝고 보라는 멀다. <a href="/content/videos/blog/lidar-visual-slam/kitti02-panorama.mp4">MP4</a></figcaption>
 </figure>
+
+### LiDAR–Camera Calibration
+
+KITTI의 `Tr`은 LiDAR와 왼쪽 카메라 사이의 회전과 이동을 담는다. LiDAR 점에 `Tr`을 적용한 뒤 `P0`를 곱하고 깊이로 나누면 영상의 픽셀 좌표가 된다. 카메라 깊이 1–60 m이고 영상 안에 들어오는 점을 그린다. 한 픽셀에 점이 겹치면 카메라에 가장 가까운 점을 남긴다. 예를 들어 frame 1812의 전체 127,869점은 전방 영상의 20,160개 픽셀에 투영됐다. [KITTI 캘리브레이션](https://www.cvlibs.net/datasets/kitti/eval_odometry.php) · [C++ 투영 코드](https://github.com/YooJuno/lidar-visual-slam/blob/main/cpp/project_scan.cpp)
 
 ### Stereo Odometry
 
-좌우 영상에서 특징점의 깊이와 카메라 움직임을 계산한다. 저장한 프레임 번호, 타임스탬프, 6DoF pose, covariance를 두 실행에서 같이 사용했다. 그래프 갱신은 원래 영상 다섯 장마다 시도했고, 융합 모드는 해당 시각의 Velodyne 스캔을 함께 읽었다.
+좌우 영상에서 특징점의 깊이와 카메라 움직임을 계산한다. 저장한 프레임 번호, 타임스탬프, 6DoF pose, covariance를 세 실행에서 같이 사용했다. 그래프 갱신은 원래 영상 다섯 장마다 시도했고, LiDAR를 쓰는 두 실행은 해당 시각의 Velodyne 스캔을 함께 읽었다.
 
 ## Back End
 
-RTAB-Map을 선택한 이유는 **같은 Pose Graph에서 영상 정합과 영상 + LiDAR ICP를 비교할 수 있기 때문**이다. 두 모드에서 공유 odometry로 인접 노드를 연결한다. 재방문 edge를 추가하면 동일한 최적화 설정으로 전체 Pose Graph를 갱신하고 보정된 자세로 지도를 만든다. 두 모드 모두 같은 형식으로 그래프와 격자를 저장한다. [RTAB-Map 등록 전략](https://introlab.github.io/rtabmap/api/latest/classrtabmap_1_1Rtabmap.html)
+RTAB-Map에서 **같은 Pose Graph 최적화 설정**으로 영상 정합과 영상 + LiDAR ICP를 비교했다. 공유 odometry로 인접 노드를 연결하고, 재방문 edge를 추가하면 전체 Pose Graph를 갱신한다. 보정된 자세로 각 키프레임의 관측을 지도에 합친다. [RTAB-Map 등록 전략](https://introlab.github.io/rtabmap/api/latest/classrtabmap_1_1Rtabmap.html)
 
 ## Loop Closure
 
 Front End는 영상에서 재방문 후보를 검색하고 상대 자세를 검증한다. Back End는 검증된 상대 자세를 Pose Graph의 edge로 사용한다.
 
-| 설정 | Place Recognition | 재방문 상대 자세 |
+| 설정 | 재방문 상대 자세 | Occupancy Grid |
 | --- | --- | --- |
-| Stereo | 영상 단어 검색 | 영상 특징의 기하 정합 |
-| Stereo + LiDAR | 영상 단어 검색 | 영상으로 초기 자세를 구하고 LiDAR ICP로 보정 |
+| Stereo | 영상 특징 정합 | 스테레오 depth |
+| Stereo + LiDAR grid | 영상 특징 정합 | Velodyne |
+| Stereo + LiDAR | 영상 특징 정합 후 LiDAR ICP | Velodyne |
 
-ICP는 점군을 0.40 m voxel로 줄인 뒤 최대 2.0 m 이내의 대응을 찾는다. 설정한 최소 대응 비율은 20%다. [C++ 설정](https://github.com/YooJuno/lidar-visual-slam/blob/main/cpp/replay.cpp)
+세 실행 모두 영상 단어 검색으로 재방문 후보를 찾는다. ICP는 0.40 m voxel로 줄인 점군에서 2.00 m 이내의 대응을 찾는다. 실행 환경의 `Icp/MaxTranslation` 기본값은 0.20 m다. 이 값은 대응점 검색 거리와 별개로, 영상에서 구한 초기 자세에 허용할 이동 보정량을 제한한다. [C++ 설정](https://github.com/YooJuno/lidar-visual-slam/blob/main/cpp/replay.cpp) · [RTAB-Map 파라미터](https://github.com/introlab/rtabmap/blob/master/corelib/include/rtabmap/core/Parameters.h)
 
-입력은 스테레오 4,661프레임이다. 융합 실행에서 933개 시점의 실제 스캔을 불러왔다. 두 모드에 공통으로 남은 그래프 자세 **933개**를 같은 KITTI 기준과 3D 강체 정렬해 비교했다.
+입력은 스테레오 4,661프레임이다. 세 실행에 공통으로 남은 그래프 자세 **933개**를 KITTI 기준과 3D 강체 정렬해 위치 APE RMSE를 계산했다. 개별 Loop Closure는 두 프레임 사이의 KITTI 상대 자세와 직접 비교했다.
 
-융합 모드는 436.09초에 촬영한 영상에서 96.95초의 도로를 다시 찾았다. 약 339.1초 간격이며, 영상 정합과 ICP를 거친 두 노드의 상대 이동 크기는 0.31 m였다. [검증된 loop pairs](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/fusion/loops.csv)
+융합 실행은 96.95초와 436.09초의 같은 도로를 연결했다. 이 edge가 추정한 이동량은 **0.31 m**, KITTI 기준 이동량은 **4.11 m**다. 이동 벡터를 직접 비교한 오차는 **4.08 m**였다. 재방문 장소는 찾았지만 두 차량 위치의 차이를 작게 추정한 사례다. [프레임 쌍별 비교](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/paired_loop_errors.csv)
 
 <figure class="post-figure">
 
 ![LiDAR 융합 실행이 연결한 KITTI 02의 935와 4205번 왼쪽 영상](./kitti02-revisit.jpg)
 
-<figcaption>위는 앞선 통과, 아래는 재방문이다. 두 영상이 연결되면 Pose Graph는 전체 구간의 자세를 다시 계산한다.</figcaption>
+<figcaption>위는 frame 935, 아래는 frame 4205다. 같은 도로를 약 339초 간격으로 통과했다.</figcaption>
 </figure>
 
 <figure class="post-figure">
@@ -68,13 +73,14 @@ ICP는 점군을 0.40 m voxel로 줄인 뒤 최대 2.0 m 이내의 대응을 찾
 | 실행 | Stereo odometry | 그래프 자세 | Loop Edges | 위치 APE RMSE |
 | --- | ---: | ---: | ---: | ---: |
 | Stereo | 4,661/4,661 | 933 | 48 | 7.52 m |
+| Stereo + LiDAR grid | 4,661/4,661 | 933 | 49 | 7.51 m |
 | Stereo + LiDAR | 4,661/4,661 | 933 | 48 | 7.65 m |
 
-공유 odometry의 위치 APE RMSE는 **13.22 m**였다. 두 모드는 48개 edge 중 47개의 재방문 쌍을 공유했다. 그래프 보정 후 위치 APE RMSE는 스테레오 7.52 m, 융합 7.65 m였다. [평가 수치](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/metrics.json)
+공유 odometry의 위치 APE RMSE는 **13.22 m**였다. 스테레오 단독과 ICP 융합이 공통으로 채택한 **47쌍**의 상대 이동 오차 중앙값은 각각 **2.206 m와 2.208 m**였다. 이 주행에서는 세 실행의 채택 쌍이 조금 달랐고, ICP를 적용한 실행의 전체 궤적 오차가 소폭 높았다. [평가 수치와 지도 통계](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/metrics.json)
 
 ## 2D Occupancy Grid
 
-두 모드는 같은 높이 기준과 **0.50 m/셀**을 사용했다. 카메라 높이를 약 1.65 m로 두고, 바닥 기준 ±0.30 m를 지면으로 분류했다. 스테레오 모드는 disparity에서 구한 depth를, 융합 모드는 Velodyne 점군을 분류에 사용한다. 각 키프레임에서 센서부터 관측 지점까지의 셀을 갱신하고 보정된 자세로 관측을 합친다. PGM은 셀 상태, YAML은 셀 크기와 지도 원점을 담는다. [RTAB-Map 격자 생성 설정](https://github.com/introlab/rtabmap/blob/master/corelib/include/rtabmap/core/Parameters.h)
+세 모드는 같은 높이 기준과 **0.50 m/셀**을 사용했다. 카메라 높이를 약 1.65 m로 두고, 바닥 기준 ±0.30 m를 지면으로 분류했다. 각 키프레임에서 센서부터 관측 지점까지의 셀을 갱신하고 보정된 자세로 합친다. PGM은 셀 상태, YAML은 셀 크기와 지도 원점을 담는다. [RTAB-Map 격자 생성 설정](https://github.com/introlab/rtabmap/blob/master/corelib/include/rtabmap/core/Parameters.h)
 
 <figure class="post-figure">
 
@@ -82,8 +88,6 @@ ICP는 점군을 0.40 m voxel로 줄인 뒤 최대 2.0 m 이내의 대응을 찾
 
 <figcaption>186.65–190.70초의 40프레임으로 만든 격자다. 스테레오 관측은 전방 도로를 채우고, Velodyne은 주행 방향의 옆과 뒤도 관측한다. 흰색은 free, 검은색은 occupied, 회색은 unknown이다.</figcaption>
 </figure>
-
-이 구간은 두 모드가 같은 odometry와 8개 키프레임을 사용했다. 주행 방향과 수직으로 뻗은 공간이 오른쪽 지도에도 들어가 있다.
 
 <figure class="post-figure">
 
@@ -95,10 +99,11 @@ ICP는 점군을 0.40 m voxel로 줄인 뒤 최대 2.0 m 이내의 대응을 찾
 | 실행 | 지도 크기 | Free | Occupied |
 | --- | ---: | ---: | ---: |
 | Stereo | 1,935×1,252 | 148,276 | 109,011 |
+| Stereo + LiDAR grid | 1,963×1,298 | 163,113 | 286,259 |
 | Stereo + LiDAR | 1,962×1,298 | 163,249 | 286,348 |
 
-[스테레오 PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/stereo) · [융합 PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/fusion)
+LiDAR를 격자에만 쓴 대조군에서도 관측 셀 수가 비슷하게 늘었다. Free와 occupied는 센서가 분류한 셀 수로, 지도의 정확도를 평가하려면 별도의 기준 지도가 필요하다. [스테레오 PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/stereo) · [LiDAR grid PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/lidar-grid) · [융합 PGM·YAML](https://github.com/YooJuno/lidar-visual-slam/tree/main/results/kitti02/fusion)
 
 ## 실행 방법과 출처
 
-C++ 빌드, KITTI 시퀀스 준비, 두 모드의 실행과 평가 명령을 레포에 정리했다. 실제 스테레오 영상과 Velodyne은 KITTI Odometry 02에서 가져왔고, 공개 기준 궤적은 사후 평가에 사용했다. [재현 명령](https://github.com/YooJuno/lidar-visual-slam#재현) · [KITTI 데이터와 인용](https://www.cvlibs.net/datasets/kitti/) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
+C++ 빌드, KITTI 시퀀스 준비, 세 모드의 실행과 평가 명령을 레포에 정리했다. 실제 스테레오 영상과 Velodyne은 KITTI Odometry 02에서 가져왔고, 공개 기준 궤적은 사후 평가에 사용했다. [재현 명령](https://github.com/YooJuno/lidar-visual-slam#재현) · [KITTI 데이터와 인용](https://www.cvlibs.net/datasets/kitti/) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
