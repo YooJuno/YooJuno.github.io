@@ -46,7 +46,9 @@ ros2 topic echo /turtle1/cmd_vel
 
 `ros2 topic echo`는 구독자 하나를 추가하는 동작이다. 고속·대용량 토픽을 조회하는 것 자체가 부하를 늘릴 수 있다.
 
-## 3. 발행·호출·리맵
+<div id="3-발행호출리맵" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 3. 발행·호출·Remapping
 
 ```bash
 ros2 topic pub --once /turtle1/cmd_vel geometry_msgs/msg/Twist \
@@ -57,7 +59,7 @@ ros2 service call /clear std_srvs/srv/Empty "{}"
 
 명령의 타입과 YAML 필드가 실제 인터페이스와 일치해야 한다. `--once`는 한 번 발행하는 옵션이지 실제 로봇을 안전하게 정지시키는 보장 기능은 아니다. 실습은 시뮬레이터에서 시작한다.
 
-다른 이름의 토픽으로 연결하려면 리맵을 사용한다.
+다른 이름의 토픽으로 연결하려면 remapping을 사용한다.
 
 ```bash
 ros2 run turtlesim turtle_teleop_key --ros-args -r turtle1/cmd_vel:=turtle2/cmd_vel

@@ -1,12 +1,12 @@
 ---
-title: "[LiDAR] 포인트 클라우드 클러스터링"
+title: "[LiDAR] Point Cloud Clustering"
 slug: "lidar-point-cloud-clustering"
 date: "2026-11-15"
 category: "Perception"
 tags:
   - LiDAR
   - Clustering
-summary: "거리 기반 군집화와 공간 해시·박스 추정·튜닝."
+summary: "Distance-Based Clustering, Spatial Hashing, Bounding Box Estimation."
 ---
 
 클러스터링은 **주변 점들을 연결해 하나의 점 집합으로 묶는 작업**이다. 묶음의 위치·크기는 구할 수 있지만, 그것이 사람인지 차량인지는 별도의 판단이다.
@@ -15,17 +15,17 @@ LiDAR Studio의 Euclidean 3D·Projected XY 구현을 기준으로 거리 조건,
 
 **LiDAR 시리즈**
 
-- [지면 분리 — GSeg3D·FugSeg](/blog/lidar-ground-segmentation/)
+- [Ground Segmentation — GSeg3D·FugSeg](/blog/lidar-ground-segmentation/)
 - **포인트 클라우드 클러스터링** — 현재 글
-- [3D 객체 검출 — CenterPoint](/blog/lidar-object-detection/)
+- [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)
 
 <details class="post-toc" id="목차">
 <summary>목차</summary>
 
 1. [입력과 출력](#1-입력과-출력)
 2. [거리와 연결 성분](#2-거리와-연결-성분)
-3. [3D·XY·밀도 기반 군집화](#3-3dxy밀도-기반-군집화)
-4. [공간 해시와 박스 추정](#4-공간-해시와-박스-추정)
+3. [3D·XY Clustering과 DBSCAN](#3-3dxy밀도-기반-군집화)
+4. [Spatial Hashing과 Bounding Box](#4-공간-해시와-박스-추정)
 5. [주요 파라미터](#5-주요-파라미터)
 6. [실제 화면과 비교 절차](#6-실제-화면과-비교-절차)
 7. [오류 진단과 검증](#7-오류-진단과-검증)
@@ -45,12 +45,12 @@ LiDAR Studio의 기하 처리 경로는 다음과 같다.
 | 항목 | 내용 |
 | --- | --- |
 | 입력 | 같은 프레임·좌표계의 비지면 xyz 점 |
-| 출력 | 클러스터별 입력 인덱스, 축 정렬 박스, 조건부 회전 박스 |
+| 출력 | 클러스터별 입력 인덱스, AABB, 조건부 OBB |
 | 포함하지 않는 정보 | 사람·차량 클래스, 학습 모델의 점수, 프레임 사이 동일 객체 ID |
 
-지면이 남으면 서로 다른 물체가 바닥 점을 통해 연결될 수 있다. 반대로 지면 분리가 물체 하단까지 제거하면 하나의 물체가 여러 군집으로 나뉠 수 있다. **군집화 파라미터보다 입력 분리 결과를 먼저 확인**한다.
+지면이 남으면 서로 다른 물체가 바닥 점을 통해 연결될 수 있다. 반대로 지면 분리가 물체 하단까지 제거하면 하나의 물체가 여러 군집으로 나뉠 수 있다. **clustering 파라미터보다 입력 분리 결과를 먼저 확인**한다.
 
-앱에서는 클러스터링을 켤 때 지면 분리를 함께 활성화한다. Display ROI는 전체 비지면에서 구한 군집의 표시를 제한하는 후단 처리다. 화면에 보이는 ROI 경계를 곧바로 군집화 입력 경계로 해석하면 안 된다. [화면 처리 코드](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/viewer_app.cpp), [기하 파이프라인](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/pipeline.cpp).
+앱에서는 클러스터링을 켤 때 지면 분리를 함께 활성화한다. Display ROI는 전체 비지면에서 구한 군집의 표시를 제한하는 후단 처리다. 화면에 보이는 ROI 경계를 곧바로 clustering 입력 경계로 해석하면 안 된다. [화면 처리 코드](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/viewer_app.cpp), [기하 파이프라인](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/pipeline.cpp).
 
 ## 2. 거리와 연결 성분
 
@@ -87,7 +87,9 @@ r = sqrt(x² + y²)
 
 두 점의 임계값 중 큰 값을 사용하므로 이웃 관계가 대칭이다. 먼 점에서 가까운 점으로 탐색할 때만 연결되는 식의 방향 의존성을 피한다. 상한을 과도하게 키우면 원거리의 인접 물체가 합쳐질 수 있다. [거리·이웃 판정 구현](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/clustering.cpp).
 
-## 3. 3D·XY·밀도 기반 군집화
+<div id="3-3dxy밀도-기반-군집화" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 3. 3D·XY Clustering과 DBSCAN
 
 ### 3.1 앱의 두 가지 거리 기준
 
@@ -111,9 +113,13 @@ DBSCAN은 반경 `eps` 안의 이웃 수가 `min_samples` 이상인 **핵심점(
 
 LiDAR Studio의 `min_cluster_size`는 **연결 성분을 모두 구한 뒤 적용하는 전체 점 수 필터**다. 주변 밀도를 확인하는 DBSCAN의 핵심점 조건과 다르다. 현재 앱에 DBSCAN이 구현돼 있다는 뜻도 아니다.
 
-## 4. 공간 해시와 박스 추정
+<div id="4-공간-해시와-박스-추정" class="post-heading-anchor" aria-hidden="true"></div>
 
-### 4.1 격자 해시
+## 4. Spatial Hashing과 Bounding Box
+
+<div id="41-격자-해시" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 4.1 Spatial Hash Grid
 
 모든 점 쌍의 거리를 비교하면 후보 쌍이 빠르게 늘어난다. 현재 CPU 구현은 XY 공간을 셀로 나누고, 각 셀에 들어간 점 인덱스를 해시 맵에 저장한다.
 
@@ -124,16 +130,18 @@ LiDAR Studio의 `min_cluster_size`는 **연결 성분을 모두 구한 뒤 적�
 
 `grid_cell_m`은 탐색용 자료구조의 셀 크기다. **복셀 다운샘플링처럼 점을 대표점 하나로 합치지 않는다.** 실제 셀 폭에는 최소 폭·최대 탐색 반경에 따른 보정이 적용되므로 설정값이 항상 그대로 쓰이는 것도 아니다.
 
-NaN·Inf나 인덱스 범위를 벗어나는 좌표는 확장에서 제외한다. 선택적 CUDA 경로는 셀 배정을 돕고, 연결 확장과 박스 처리는 이 C++ 경로에서 수행한다. `use_cuda=true`만으로 전체 군집화가 GPU에서 실행된다고 해석하지 않는다.
+NaN·Inf나 인덱스 범위를 벗어나는 좌표는 확장에서 제외한다. 선택적 CUDA 경로는 셀 배정을 돕고, 연결 확장과 박스 처리는 이 C++ 경로에서 수행한다. `use_cuda=true`만으로 clustering 전체가 GPU에서 실행된다고 해석하지 않는다.
 
-### 4.2 AABB와 회전 박스
+<div id="42-aabb와-회전-박스" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 4.2 AABB와 Oriented Bounding Box
 
 | 출력 | 계산 | 주의점 |
 | --- | --- | --- |
 | AABB | 각 축의 좌표 최솟값·최댓값 | 물체가 회전하면 빈 공간을 많이 포함 |
-| 수평 회전 박스 | XY convex hull의 변 방향별 외접 사각형 중 최소 면적 선택, z는 높이 범위 | 관측된 표면을 감싸는 박스이며 전체 물체 치수·진행 방향과 다를 수 있음 |
+| Oriented Bounding Box (XY) | XY convex hull의 변 방향별 외접 사각형 중 최소 면적 선택, z는 높이 범위 | 관측된 표면을 감싸는 박스이며 전체 물체 치수·진행 방향과 다를 수 있음 |
 
-회전 박스를 항상 사용하는 것은 아니다. 현재 구현은 점 수 24개 미만, 짧은 변 `0.35 m` 미만, 종횡비 `1.35` 미만 등의 조건에서 불안정한 방향 대신 AABB로 돌아간다. 이는 **앱의 안정화 규칙**이며 일반적인 OBB의 정의는 아니다.
+OBB를 항상 사용하는 것은 아니다. 현재 구현은 점 수 24개 미만, 짧은 변 `0.35 m` 미만, 종횡비 `1.35` 미만 등의 조건에서 불안정한 방향 대신 AABB로 돌아간다. 이는 **앱의 안정화 규칙**이며 일반적인 OBB의 정의는 아니다.
 
 가려진 차량의 한 면만 보이면 박스가 실제 차체보다 작게 잡힐 수 있다. 박스 긴 축에는 앞·뒤 구분도 없으므로 이를 차량의 이동 방향으로 바로 쓰지 않는다. [박스·크기 필터 구현](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/clustering.cpp).
 
@@ -145,12 +153,12 @@ NaN·Inf나 인덱스 범위를 벗어나는 좌표는 확장에서 제외한다
 | `range_tolerance_scale` | 수평 거리당 반경 증가량 | 원거리 분할과 병합의 균형 |
 | `max_tolerance_m` | 거리 적응 반경 상한, m | 멀리 있는 물체 사이의 연결 |
 | `max_vertical_gap_m` | 이웃 점 쌍의 최대 높이 차이, m | 위아래 구조의 병합 |
-| `grid_cell_m` | 공간 해시 셀 크기, m | 탐색 비용과 메모리; 점 수 축소 아님 |
+| `grid_cell_m` | spatial hash 셀 크기, m | 탐색 비용과 메모리; 점 수 축소 아님 |
 | `min_cluster_size`·`max_cluster_size` | 완성된 군집의 점 수 범위 | 작은 물체 누락·큰 구조 제외 |
 | `min_height_m`·`max_height_m` | 군집의 `max(z)-min(z)` 범위 | 지면에서의 절대 높이가 아님 |
-| 폭·길이 범위 | 회전 박스 또는 AABB 기반 크기 필터 | 가림·회전·부분 관측의 영향 |
+| 폭·길이 범위 | OBB 또는 AABB 기반 크기 필터 | 가림·회전·부분 관측의 영향 |
 
-다음은 저장소 `config/algorithms.yaml`의 군집화 부분 중 핵심 값이다. **앱 설정 파일 형식이며 ROS 파라미터 YAML이 아니다.** UI의 Distance·Vertical gap은 각각 `tolerance_m`·`max_vertical_gap_m`을 조절한다. 거리 적응·점 수·크기 범위까지 모두 UI에 노출하는 것은 아니다.
+다음은 저장소 `config/algorithms.yaml`의 clustering 부분 중 핵심 값이다. **앱 설정 파일 형식이며 ROS 파라미터 YAML이 아니다.** UI의 Distance·Vertical gap은 각각 `tolerance_m`·`max_vertical_gap_m`을 조절한다. 거리 적응·점 수·크기 범위까지 모두 UI에 노출하는 것은 아니다.
 
 ```yaml
 clustering:
@@ -205,10 +213,10 @@ clustering:
 
 ## 8. 참고 자료
 
-- [LiDAR Studio `clustering.cpp`](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/clustering.cpp): 대칭 거리 적응·공간 해시·연결 확장·회전 박스·크기 필터.
+- [LiDAR Studio `clustering.cpp`](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/clustering.cpp): 대칭 거리 적응·spatial hash·연결 확장·OBB·크기 필터.
 - [파라미터 정의](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/include/lidar_viewer/algorithms/clustering.hpp), [설정 YAML](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/config/algorithms.yaml).
 - [PCL Euclidean Cluster Extraction](https://pointclouds.org/documentation/tutorials/cluster_extraction.html): 이웃 탐색과 flood-fill 방식의 기준 설명.
 - [Ester 외, DBSCAN, KDD 1996](https://cdn.aaai.org/KDD/1996/KDD96-037.pdf), [Open3D 구현 사용법](https://www.open3d.org/docs/release/tutorial/geometry/pointcloud.html#dbscan-clustering): 밀도 조건·잡음 라벨과의 비교.
 - [화면 출처·데이터 이용 조건](/content/images/blog/lidar-study/SOURCE.md): 공개 예제, 캡처 조건, 원본 고지.
 
-**다음 글:** [3D 객체 검출 — CenterPoint](/blog/lidar-object-detection/)
+**다음 글:** [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)

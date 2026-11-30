@@ -1,5 +1,5 @@
 ---
-title: "[Nav2] 위치 추정과 경로 계획"
+title: "[Nav2] Localization과 Global Planning"
 slug: "nav2-navigation-study"
 date: "2026-10-14"
 category: "Planning"
@@ -7,7 +7,7 @@ tags:
   - ROS2
   - Nav2
   - Path Planning
-summary: "TF·Costmap·글로벌 플래너의 역할과 연결."
+summary: "TF·Costmap·Global Planner의 역할과 연결."
 ---
 
 Nav2의 경로 계획에는 **현재 위치, 장애물 비용지도, 로봇의 이동 제약**이 필요하다. 이 글은 센서와 지도에서 글로벌 경로가 만들어지는 과정까지 다룬다.
@@ -24,9 +24,9 @@ Nav2의 경로 계획에는 **현재 위치, 장애물 비용지도, 로봇의 �
 <summary>목차</summary>
 
 1. [주행 구조와 데이터](#1-주행-구조와-데이터)
-2. [TF와 위치 추정](#2-tf와-위치-추정)
+2. [TF와 Localization](#2-tf와-위치-추정)
 3. [Costmap과 충돌 영역](#3-costmap과-충돌-영역)
-4. [글로벌 플래너](#4-글로벌-플래너)
+4. [Global Planner](#4-글로벌-플래너)
 5. [플래너 설정과 선택](#5-플래너-설정과-선택)
 6. [관측과 비교 실험](#6-관측과-비교-실험)
 
@@ -55,7 +55,9 @@ Nav2의 경로 계획에는 **현재 위치, 장애물 비용지도, 로봇의 �
 
 따라서 경로가 그려졌다는 사실만으로 그 경로를 실제 속도로 추종할 수 있다고 판단하지 않는다.
 
-## 2. TF와 위치 추정
+<div id="2-tf와-위치-추정" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 2. TF와 Localization
 
 ### 2.1 `map → odom → base_link`
 
@@ -142,9 +144,11 @@ C(d) ∝ exp[-k × (d - r_inscribed)]
 
 미관측 공간은 자유 공간과 다르다. Costmap의 `track_unknown_space`와 planner의 `allow_unknown`을 함께 확인한다. Planner에서 unknown 통과를 허용해도 새로운 센서 정보가 생기는 것은 아니다.
 
-Voxel Layer 역시 최종적으로 2D 계획 공간에 투영한다. 이 표현만으로 계단·낙하 지형·발 디딤 가능성을 판정할 수는 없다. 지면 제거가 필요하면 [LiDAR 지면 분리](/blog/lidar-ground-segmentation/)와 연결해 관측 입력부터 구성한다.
+Voxel Layer 역시 최종적으로 2D 계획 공간에 투영한다. 이 표현만으로 계단·낙하 지형·발 디딤 가능성을 판정할 수는 없다. 지면 제거가 필요하면 [LiDAR Ground Segmentation](/blog/lidar-ground-segmentation/)와 연결해 관측 입력부터 구성한다.
 
-## 4. 글로벌 플래너
+<div id="4-글로벌-플래너" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 4. Global Planner
 
 ### 4.1 전체 비교
 

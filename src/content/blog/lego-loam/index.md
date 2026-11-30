@@ -6,7 +6,7 @@ category: "Perception"
 tags:
   - LiDAR
   - SLAM
-summary: "지면 분리, 두 단계 LiDAR 오도메트리, 키프레임 지도 정합, LOAM 처리 시간 비교"
+summary: "지면 분리, 2단계 LiDAR Odometry, 키프레임 지도 정합, LOAM 처리 시간 비교"
 ---
 
 LeGO-LOAM(Lightweight and Ground-Optimized LiDAR Odometry and Mapping)은 지상 로봇의 3D LiDAR 스캔으로 6자유도 자세와 점군 지도를 추정한다. 지면과 주변 구조가 움직임에 대해 서로 다른 정보를 준다는 점을 이용한다. 지면에서 높이와 기울기를 구하고, 벽 모서리나 기둥에서 수평 이동과 방향 변화를 구한다. [Shan·Englot, IROS 2018][paper]
@@ -17,11 +17,13 @@ LeGO-LOAM(Lightweight and Ground-Optimized LiDAR Odometry and Mapping)은 지상
 
 ## 점군 전처리
 
-### 거리 영상 투영
+<div id="거리-영상-투영" class="post-heading-anchor" aria-hidden="true"></div>
 
-입력은 LiDAR 한 바퀴의 3D 점군이다. 이를 행은 수직 채널(ring), 열은 방위각인 **거리 영상(range image)**으로 펼친다. 각 칸에는 센서에서 반사점까지의 직선거리 `r = √(x² + y² + z²)`가 들어간다. 원본 VLP-16 설정은 수직 채널 16개와 수평 간격 0.2°를 사용하므로 16행 × 1,800열이다. 회전식 센서의 이웃 빔이 영상에서도 이웃 칸에 놓여, 각 점의 주변을 빠르게 찾을 수 있다. [센서 설정][settings] · [투영 코드][projection]
+### Range Image Projection
 
-![같은 방위각의 이웃한 두 LiDAR 빔이 지면의 A와 B에 닿는다. 두 반사점은 거리 영상에서 같은 열의 서로 이웃한 두 행에 놓인다.](./range-image.svg)
+입력은 LiDAR 한 바퀴의 3D 점군이다. 이를 행은 수직 채널(ring), 열은 방위각인 **range image**로 펼친다. 각 칸에는 센서에서 반사점까지의 직선거리 `r = √(x² + y² + z²)`가 들어간다. 원본 VLP-16 설정은 수직 채널 16개와 수평 간격 0.2°를 사용하므로 16행 × 1,800열이다. 회전식 센서의 이웃 빔이 영상에서도 이웃 칸에 놓여, 각 점의 주변을 빠르게 찾을 수 있다. [센서 설정][settings] · [투영 코드][projection]
+
+![같은 방위각의 이웃한 두 LiDAR 빔이 지면의 A와 B에 닿는다. 두 반사점은 range image에서 같은 열의 서로 이웃한 두 행에 놓인다.](./range-image.svg)
 
 *같은 방위각의 반사점 A와 B를 연결한 지면 기울기. 수평선은 LiDAR 좌표계 기준.*
 
@@ -33,7 +35,9 @@ LeGO-LOAM(Lightweight and Ground-Optimized LiDAR Odometry and Mapping)은 지상
 
 나머지 칸은 위·아래·좌·우 이웃으로 탐색한다. 두 빔 사이의 각도와 반사점까지의 거리로 연결 여부를 판정한다. 거리 차가 큰 깊이 경계, 예를 들어 기둥 바로 뒤로 멀리 보이는 벽에는 서로 다른 군집이 생길 수 있다. 공개 코드는 점이 30개 이상이면 군집을 남기고, 점이 5~29개인 경우에는 탐색 중 3개 이상의 행에서 이웃점이 연결되면 남긴다. 다음 단계에는 정리된 점군과 각 점의 지면 여부·열 번호·거리, 그리고 행별 인덱스 범위가 전달된다. [분할 코드][projection] · [분할 임계값][settings]
 
-## 모서리·평면 특징 추출
+<div id="모서리평면-특징-추출" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Edge and Planar Feature Extraction
 
 같은 행에서 점 하나를 중심으로 앞뒤의 반사점 다섯 개씩을 본다. 이웃 거리의 합과 중심 거리의 10배가 비슷하면 거칠기 점수가 낮고, 깊이가 급하게 달라지는 곳은 점수가 높다. 논문은 이 차이의 크기를 이웃 수와 중심 거리로 정규화하며, 공개 코드는 거리 차 합의 제곱을 쓴다. 가려짐 경계에 걸친 점과 양옆에 비해 거리 차가 큰 고립점은 엄격한 특징점 선발에서 제외한다. [논문 III-C][paper] · [거칠기·가려짐 처리 코드][features]
 
@@ -43,7 +47,9 @@ LeGO-LOAM(Lightweight and Ground-Optimized LiDAR Odometry and Mapping)은 지상
 
 *(a) 원본 스캔. (b) 분할 결과에서 빨간색은 지면이다. (c) 오도메트리용 모서리와 평면은 파란색과 노란색이다. (d) 지도 정합용 모서리와 평면은 초록색과 분홍색이다.* [원본 `seg-total.jpg`][segmentation] · [논문 그림 2][paper]
 
-## 두 단계 스캔 간 정합
+<div id="두-단계-스캔-간-정합" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Two-Stage Scan-to-Scan Registration
 
 현재 특징점을 직전 스캔의 좌표계로 옮겼을 때, 대응하는 평면이나 직선까지의 거리가 작아지는 상대 변환을 구한다. 공개 코드에서는 직전 스캔의 특징에서 KD 트리로 가장 가까운 점을 찾고, 같은 행과 인접 행의 후보를 더해 평면이나 직선을 만든다. [대응점 탐색 코드][features]
 
@@ -60,17 +66,25 @@ LeGO-LOAM(Lightweight and Ground-Optimized LiDAR Odometry and Mapping)은 지상
 
 *평면 정합의 결과가 모서리 정합의 제약으로 들어간다.* [원본 `odometry.jpg`][odometry] · [논문 그림 3][paper]
 
-## 지도 정합과 Loop Closing
+<div id="지도-정합과-loop-closing" class="post-heading-anchor" aria-hidden="true"></div>
 
-### 스캔–지도 정합
+## Scan-to-Map Registration과 Loop Closure
+
+<div id="스캔지도-정합" class="post-heading-anchor" aria-hidden="true"></div>
+
+### Scan-to-Map Registration
 
 스캔 간 오도메트리에서 얻은 자세를 초기값으로 사용한다. 저장한 키프레임을 각자의 추정 자세로 지도 좌표계에 옮겨 지역 지도로 합친다. 기준 코드에서는 loop closing이 꺼졌을 때 현재 위치에서 50 m 안의 키프레임, 켜졌을 때 최근 최대 50개를 사용한다. 지도 정합은 현재 특징을 지역 지도의 선과 평면에 맞춰 여섯 자유도를 함께 보정한다. [지도 정합 코드][mapping] · [지역 지도 설정][settings]
 
-### 키프레임·포즈 그래프
+<div id="키프레임포즈-그래프" class="post-heading-anchor" aria-hidden="true"></div>
+
+### Keyframes와 Pose Graph
 
 키프레임별 자세와 특징점군을 보관한다. 그래프의 노드는 키프레임 자세이며, 연속 키프레임 사이의 상대 변환은 제약으로 추가된다. 재방문 제약으로 과거 자세가 바뀌면, 보관한 점군을 새 자세로 옮겨 지도를 다시 조립할 수 있다. [논문 III-E][paper] · [키프레임 저장 코드][mapping]
 
-### Loop Closing
+<div id="loop-closing" class="post-heading-anchor" aria-hidden="true"></div>
+
+### Loop Closure
 
 원본 코드의 기본값은 꺼짐이다. 켜면 현재 추정 위치에서 7 m 안에 있고 시간상 30초 넘게 떨어진 과거 키프레임을 탐색한다. 최신 키프레임의 특징점군을 과거 후보 주변에서 합친 점군에 ICP로 맞춘다. ICP가 수렴하고 정합 점수가 기준을 통과하면 두 키프레임 사이에 상대 자세 제약을 추가하고 iSAM2로 그래프를 갱신한다. 누적 오차가 크면 같은 장소가 검색 반경을 벗어나며, 반복되는 구조에서는 ICP가 다른 부분을 대응시킬 수 있다. [loop closing 코드][mapping] · [원본 README][readme]
 
@@ -97,7 +111,7 @@ ROS 1 구현은 스캔 간 오도메트리를 `/laser_odom_to_init`, 지도 정�
 
 ## 센서 설정·환경 제약
 
-지면이 드물게 보이거나 경사가 장착각 기준에서 크게 벗어나면 높이와 기울기를 제약하는 지면 특징이 줄어든다. 평평하고 비어 있는 곳에서는 수평 이동과 방향을 구속할 모서리가 부족하다. 다른 LiDAR를 적용할 때는 채널 순서와 수직각, 방위각 간격으로 거리 영상이 제대로 채워지는지, 하단 채널에서 지면이 충분히 검출되는지 확인해야 한다. 선택 입력인 IMU는 스캔 도중 움직임으로 생긴 왜곡을 보정하는 데 쓰이며, LiDAR와 IMU의 축 정렬이 어긋나면 보정 결과가 나빠질 수 있다. [원본 README의 센서 적용 조건][readme]
+지면이 드물게 보이거나 경사가 장착각 기준에서 크게 벗어나면 높이와 기울기를 제약하는 지면 특징이 줄어든다. 평평하고 비어 있는 곳에서는 수평 이동과 방향을 구속할 모서리가 부족하다. 다른 LiDAR를 적용할 때는 채널 순서와 수직각, 방위각 간격으로 range image가 제대로 채워지는지, 하단 채널에서 지면이 충분히 검출되는지 확인해야 한다. 선택 입력인 IMU는 스캔 도중 움직임으로 생긴 왜곡을 보정하는 데 쓰이며, LiDAR와 IMU의 축 정렬이 어긋나면 보정 결과가 나빠질 수 있다. [원본 README의 센서 적용 조건][readme]
 
 ROS 2의 LeGO-LOAM-BOR 계열 지도 제작과 Hesai XT32 재생에서는 지도 정합과 loop closing이 실제 기록에서 어떻게 동작하는지 살펴볼 수 있다. [DDDMR Navigation](/blog/dddmr-navigation/)
 

@@ -5,7 +5,7 @@ date: "2025-03-01"
 updated: "2025-03-01"
 category: "개발 환경·배포"
 tags: [Docker, Containers, Linux]
-summary: "컨테이너 수명·파일 보존·bind mount·포트 공개."
+summary: "컨테이너 수명·파일 보존·bind mount·Port Publishing."
 ---
 
 이미지는 실행 환경의 기반이고, 컨테이너는 그 이미지에서 생성한 실행 인스턴스다. 프로그램 종료·컨테이너 삭제·이미지 삭제는 서로 다른 작업이다.
@@ -53,11 +53,13 @@ docker run --rm -it \
 
 Linux에서 컨테이너가 root로 생성한 파일은 호스트에서도 root 소유가 될 수 있다. UID·GID와 출력 디렉터리 권한을 미리 설계한다.
 
-## 4. 포트 공개
+<div id="4-포트-공개" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 4. Port Publishing
 
 웹 앱 컨테이너에서 `-p 127.0.0.1:8080:3000`은 호스트 loopback의 8080을 컨테이너 3000에 연결하는 형식이다. 컨테이너 안의 앱은 접근 가능한 인터페이스에서 대기해야 한다.
 
-Dockerfile의 `EXPOSE`만으로 호스트 포트가 공개되는 것은 아니다. `-p 8080:3000`처럼 host 주소를 생략하면 외부 인터페이스에도 공개될 수 있으므로 개발용 서비스는 접근 범위를 명시한다. [포트 공개](https://docs.docker.com/engine/network/port-publishing/).
+Dockerfile의 `EXPOSE`만으로 호스트 포트가 공개되는 것은 아니다. `-p 8080:3000`처럼 host 주소를 생략하면 외부 인터페이스에도 공개될 수 있으므로 개발용 서비스는 접근 범위를 명시한다. [Port Publishing](https://docs.docker.com/engine/network/port-publishing/).
 
 ## 5. 재현 가능한 환경
 

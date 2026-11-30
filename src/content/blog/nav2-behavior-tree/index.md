@@ -1,5 +1,5 @@
 ---
-title: "[Nav2] Behavior Tree와 주행 복구"
+title: "[Nav2] Behavior Tree와 Recovery"
 slug: "nav2-behavior-tree"
 date: "2026-11-15"
 category: "Planning"
@@ -27,7 +27,7 @@ Behavior Tree(BT)는 **어떤 작업을 실행하고, 완료·실패·목표 변
 2. [Tick과 실행 상태](#2-tick과-실행-상태)
 3. [계획·추종 연결](#3-계획추종-연결)
 4. [주기와 실패 전파](#4-주기와-실패-전파)
-5. [복구 구성](#5-복구-구성)
+5. [Recovery](#5-복구-구성)
 6. [명령 체인과 취소](#6-명령-체인과-취소)
 7. [디버깅과 시나리오 검사](#7-디버깅과-시나리오-검사)
 
@@ -59,7 +59,9 @@ BT의 노드와 ROS 2 노드는 다른 개념이다. BT 노드 하나가 반드�
 
 `IDLE`은 실행 전·초기화 상태다. BT.CPP 4에는 `SKIPPED`도 있지만 기본 실행 흐름은 위 세 상태로 읽을 수 있다. `RUNNING` 노드는 다음 tick에서 다시 상태를 확인할 수 있어야 한다. 완료까지 tick 함수를 막아 두면 다른 분기도 제때 갱신하기 어렵다. [BT.CPP 기본 개념](https://www.behaviortree.dev/docs/learn-the-basics/BT_basics/).
 
-### 2.2 제어 노드·Decorator
+<div id="22-제어-노드decorator" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 2.2 Control Nodes와 Decorators
 
 | 노드 | 실행 규칙 | 용도 |
 | --- | --- | --- |
@@ -146,7 +148,9 @@ RateController는 첫 진입과 이미 `RUNNING`인 자식을 계속 tick하고,
 
 각 액션의 오류 코드와 최초 실패 노드를 남겨야 한다. 복구 중 마지막으로 본 `Spin` 실패만 기록하면 앞서 발생한 경로·TF·관측 문제를 놓칠 수 있다.
 
-## 5. 복구 구성
+<div id="5-복구-구성" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 5. Recovery
 
 ### 5.1 RecoveryNode
 
@@ -195,7 +199,7 @@ RecoveryNode의 자식은 정확히 두 개다.
 Controller → Velocity Smoother → Collision Monitor → Driver·Locomotion
 ```
 
-이는 구성 가능한 예시 체인이다. Velocity Smoother는 속도·가감속·deadband를 조절하고, Collision Monitor는 센서 관측에 따라 통과 명령을 제한한다. 각각의 입력·출력 리맵과 마지막 발행자를 확인한다. [Velocity Smoother](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/configuring_velocity_smoother/), [Collision Monitor](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/collision_monitor/).
+이는 구성 가능한 예시 체인이다. Velocity Smoother는 속도·가감속·deadband를 조절하고, Collision Monitor는 센서 관측에 따라 통과 명령을 제한한다. 각각의 입력·출력 remapping과 마지막 발행자를 확인한다. [Velocity Smoother](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/configuring_velocity_smoother/), [Collision Monitor](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/collision_monitor/).
 
 경로가 보이는데 로봇이 움직이지 않으면 다음을 비교한다.
 

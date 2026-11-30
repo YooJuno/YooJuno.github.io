@@ -130,7 +130,9 @@ Job 사이에는 파일이 자동 공유되지 않는다. 작은 값은 Step 출
 
 배포는 대상 환경 기준으로 그룹을 정해 동시 접근을 제어한다. 실행 취소와 외부 변경의 롤백은 별개다. DB 변경·장비 업데이트에는 중단·복구 정책을 따로 둔다. [Concurrency 설정](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
 
-## 5. 캐시와 Artifact
+<div id="5-캐시와-artifact" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 5. Cache와 Artifacts
 
 | 구분 | 목적 | 이 프로젝트의 예 |
 | --- | --- | --- |
@@ -166,7 +168,9 @@ GitHub Pages의 배포 소스는 GitHub Actions로 설정되어 있어야 한다
 
 ## 7. 권한과 PR 보안
 
-### 토큰과 비밀
+<div id="토큰과-비밀" class="post-heading-anchor" aria-hidden="true"></div>
+
+### Tokens와 Secrets
 
 `GITHUB_TOKEN`은 GitHub가 Job마다 제공하는 토큰이다. 별도의 PAT를 넣기 전에 필요한 API 작업을 이 토큰과 최소 권한으로 수행할 수 있는지 확인한다. `permissions`에서 일부 권한을 명시하면 나머지는 `none`이 되므로 필요한 범위를 분명히 적는다. [GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token), [권한 설정](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions).
 

@@ -1,5 +1,5 @@
 ---
-title: "[LiDAR] 지면 분리 — GSeg3D·FugSeg"
+title: "[LiDAR] Ground Segmentation — GSeg3D·FugSeg"
 slug: "lidar-ground-segmentation"
 date: "2026-11-12"
 category: "Perception"
@@ -13,15 +13,15 @@ tags:
 summary: "GSeg3D·FugSeg의 원리와 LiDAR Studio·ROS 2 적용."
 ---
 
-LiDAR 지면 분리(ground segmentation)는 포인트 클라우드에서 **지면에 해당하는 점과 그 외의 점을 구분하는 작업**이다. 평평한 실내에서는 높이 기준만으로 시작할 수 있지만, 경사로·연석·잔디·반사체가 있는 환경에서는 지면의 국소 형상과 연결 관계가 필요하다.
+LiDAR ground segmentation은 포인트 클라우드에서 **지면에 해당하는 점과 그 외의 점을 구분하는 작업**이다. 평평한 실내에서는 높이 기준만으로 시작할 수 있지만, 경사로·연석·잔디·반사체가 있는 환경에서는 지면의 국소 형상과 연결 관계가 필요하다.
 
 **GSeg3D·FugSeg의 논문과 공개 구현**, LiDAR Studio의 실제 연결 코드를 기준으로 원리·파라미터·좌표계를 정리한다. 논문의 성능 수치와 앱 화면의 관찰 결과는 구분한다.
 
 **LiDAR 시리즈**
 
-- **지면 분리 — GSeg3D·FugSeg** — 현재 글
-- [포인트 클라우드 클러스터링](/blog/lidar-point-cloud-clustering/)
-- [3D 객체 검출 — CenterPoint](/blog/lidar-object-detection/)
+- **Ground Segmentation — GSeg3D·FugSeg** — 현재 글
+- [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)
+- [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)
 
 <details class="post-toc" id="목차">
 <summary>목차</summary>
@@ -329,7 +329,9 @@ BIN 파일의 초기 높이 보정은 첫 프레임 z 분포의 12% 지점을 �
 
 ![점군과 자세 전처리, 지면·비지면 분리, 지형·장애물·미관측 관리 후 로봇별 주행 판단으로 연결하는 구성](./ground-navigation.svg)
 
-### 6.1 입력 계약
+<div id="61-입력-계약" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 6.1 ROS 2 입력 인터페이스
 
 | 항목 | 공통 점검 |
 | --- | --- |
@@ -521,4 +523,4 @@ FugSeg 논문도 혼잡한 장면의 트램 하부를 지면으로 오분류하�
 - [LiDAR Studio 고정 소스](https://github.com/YooJuno/lidar_studio/tree/4107c96b558ec73ccb3b418c1d66f57c43472769): 앱의 실제 지면 분리·높이·원본 인덱스 연결.
 - [EKF 센서 융합](/blog/ekf-sensor-fusion/), [Nav2 위치 추정과 경로 계획](/blog/nav2-navigation-study/): 자세·좌표계·costmap 연결에 관한 별도 글.
 
-**다음 글:** [포인트 클라우드 클러스터링](/blog/lidar-point-cloud-clustering/)
+**다음 글:** [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)

@@ -11,11 +11,13 @@ tags:
 summary: "LitePT-L로 점군에서 관측점을 찾고, 기준 형상과 정합해 종방향 거리를 계산했다."
 ---
 
-## 점 단위 분할
+<div id="점-단위-분할" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Point-wise Segmentation
 
 LitePT-L은 점군에서 전면 돌출부와 상부 철골의 관측점을 찾고, 기하 정합은 그 점들로 종방향 거리를 계산한다. 모델의 출력은 점마다 배경·전면 돌출부·상부 철골에 속할 확률이다.
 
-![ROI와 기하 보조 라벨로 LitePT-L을 미세조정하고, 점별 확률과 형상 검사로 관측점을 골라 정합하는 흐름](./litept-measurement-flow.svg)
+![ROI와 기하 보조 라벨로 LitePT-L을 fine-tuning하고, 점별 확률과 형상 검사로 관측점을 골라 정합하는 흐름](./litept-measurement-flow.svg)
 
 *학습은 점별 분할 모델을 만들고, 측정은 선별한 관측점을 기준 형상에 정합한다.*
 
@@ -31,9 +33,11 @@ LiDAR Studio에서 지정한 관심 영역(ROI)을 원본 점군에 대응시켰
 
 *원본 학습 라벨에서 상부 철골 218점을 마름모로 표시했다.*
 
-## LitePT-L 미세조정
+<div id="litept-l-미세조정" class="post-heading-anchor" aria-hidden="true"></div>
 
-앞단의 희소 합성곱으로 국소 형상을 처리하고, 깊은 단계의 어텐션과 PointROPE로 점 사이 공간 관계를 반영한다. 두 체크포인트는 nuScenes 사전 학습 LitePT-L과 세 클래스 출력 구조를 사용해 각각 미세조정했다. [LitePT 논문](https://arxiv.org/abs/2512.13689v3)
+## LitePT-L Fine-Tuning
+
+앞단의 희소 합성곱으로 국소 형상을 처리하고, 깊은 단계의 어텐션과 PointROPE로 점 사이 공간 관계를 반영한다. 두 체크포인트는 nuScenes 사전 학습 LitePT-L과 세 클래스 출력 구조를 사용해 각각 fine-tuning했다. [LitePT 논문](https://arxiv.org/abs/2512.13689v3)
 
 | 항목 | 학습 설정 |
 | --- | --- |

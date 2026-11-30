@@ -276,6 +276,10 @@
   font-size: 17px;
 }
 
+.post-content .post-heading-anchor {
+  scroll-margin-top: 85px;
+}
+
 .post-content p,
 .post-content ul,
 .post-content ol {

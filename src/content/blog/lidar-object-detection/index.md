@@ -1,5 +1,5 @@
 ---
-title: "[LiDAR] 3D 객체 검출 — CenterPoint"
+title: "[LiDAR] 3D Object Detection — CenterPoint"
 slug: "lidar-object-detection"
 date: "2026-11-15"
 category: "Perception"
@@ -10,14 +10,14 @@ tags:
 summary: "Pillar·CenterPoint의 원리와 모델 입력·검출 결과 해석."
 ---
 
-3D 객체 검출은 **점군에서 물체의 클래스와 위치·크기·방향을 예측하는 작업**이다. LiDAR Studio는 CenterPoint 계열의 사전 학습 모델을 ONNX Runtime으로 실행한다. 기하 군집화와는 별도 경로다.
+3D Object Detection은 **점군에서 물체의 클래스와 위치·크기·방향을 예측하는 작업**이다. LiDAR Studio는 CenterPoint 계열의 사전 학습 모델을 ONNX Runtime으로 실행한다. 기하 군집화와는 별도 경로다.
 
 기준은 LiDAR Studio [`4107c96`](https://github.com/YooJuno/lidar_studio/tree/4107c96b558ec73ccb3b418c1d66f57c43472769)의 모델 정의·전후처리·화면 연결 코드다. 원논문의 일반 구조와 앱에서 사용하는 모델 구성을 구분한다.
 
 **LiDAR 시리즈**
 
-- [지면 분리 — GSeg3D·FugSeg](/blog/lidar-ground-segmentation/)
-- [포인트 클라우드 클러스터링](/blog/lidar-point-cloud-clustering/)
+- [Ground Segmentation — GSeg3D·FugSeg](/blog/lidar-ground-segmentation/)
+- [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)
 - **3D 객체 검출 — CenterPoint** — 현재 글
 
 <details class="post-toc" id="목차">
@@ -27,9 +27,9 @@ summary: "Pillar·CenterPoint의 원리와 모델 입력·검출 결과 해석."
 2. [Pillar와 CenterPoint](#2-pillar와-centerpoint)
 3. [모델 입력과 좌표계](#3-모델-입력과-좌표계)
 4. [앱의 두 모델](#4-앱의-두-모델)
-5. [복호화와 중복 억제](#5-복호화와-중복-억제)
+5. [Box Decoding과 NMS](#5-복호화와-중복-억제)
 6. [실제 화면과 점수 필터](#6-실제-화면과-점수-필터)
-7. [검출과 추적](#7-검출과-추적)
+7. [Detection과 Tracking](#7-검출과-추적)
 8. [적용·평가 기준](#8-적용평가-기준)
 9. [참고 자료](#9-참고-자료)
 
@@ -52,11 +52,13 @@ summary: "Pillar·CenterPoint의 원리와 모델 입력·검출 결과 해석."
 
 좌표·치수는 m, yaw는 radian이다. 회전 박스의 `center_z`는 중심 높이이며 바닥 높이가 아니다. 학습 모델이 예측한 치수는 클러스터의 관측 점만 감싼 박스와 다를 수 있다.
 
-**박스가 있다는 사실은 정답이라는 뜻이 아니다.** 부분 관측·학습 데이터의 편향·센서 차이로 위치·크기·클래스가 모두 틀릴 수 있다. [검출 박스 복호화](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/detection.cpp).
+**박스가 있다는 사실은 정답이라는 뜻이 아니다.** 부분 관측·학습 데이터의 편향·센서 차이로 위치·크기·클래스가 모두 틀릴 수 있다. [Box Decoding](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/detection.cpp).
 
 ## 2. Pillar와 CenterPoint
 
-### 2.1 점군에서 BEV 특징으로
+<div id="21-점군에서-bev-특징으로" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 2.1 BEV Feature Encoding
 
 점군은 프레임마다 점 수와 배치가 다르다. Pillar 방식은 XY 평면을 격자로 나누고, 각 수직 기둥 안의 점을 특징 벡터로 바꾼 뒤 평면에 배치한다. 이 **BEV(Bird's-Eye View) 특징 맵**에 2D 합성곱을 적용할 수 있다.
 
@@ -119,7 +121,9 @@ CenterPoint는 클래스별 중심 heatmap과 중심 보정량·높이·크기·
 
 ShortRange의 촘촘한 입력 격자가 모든 센서·거리에서 더 높은 정확도를 보장하지는 않는다. 학습 센서, 도로 환경, 물체 크기·밀도와 실행 장비가 달라지므로 같은 데이터에서 확인한다.
 
-## 5. 복호화와 중복 억제
+<div id="5-복호화와-중복-억제" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 5. Box Decoding과 NMS
 
 현재 Python 어댑터의 `decode`는 다음 흐름이다.
 
@@ -139,7 +143,7 @@ heatmap logits → sigmoid 점수 → 중심 후보
 
 NMS(Non-Maximum Suppression)는 같은 물체 주변의 중복 후보를 줄이는 후처리다. 앱은 중심 거리와 **회전 BEV 박스의 IoU**를 이용하며 클래스별 예외도 포함한다. 이 IoU는 높이까지 포함하는 3D IoU와 다르다. 세부 상수·판정 순서는 고정한 `suppress` 구현을 기준으로 확인한다.
 
-모델의 후보 생성, NMS, UI 점수 필터는 서로 다른 단계다. 결과가 없을 때 UI 임계값만 내려도 후보 생성이나 NMS에서 이미 제외된 박스를 복구할 수는 없다. [복호화·중복 억제 원문](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/python/lidar_detection/centerpoint.py).
+모델의 후보 생성, NMS, UI 점수 필터는 서로 다른 단계다. 결과가 없을 때 UI 임계값만 내려도 후보 생성이나 NMS에서 이미 제외된 박스를 복구할 수는 없다. [Decoding·NMS 코드](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/python/lidar_detection/centerpoint.py).
 
 ## 6. 실제 화면과 점수 필터
 
@@ -163,7 +167,9 @@ NMS(Non-Maximum Suppression)는 같은 물체 주변의 중복 후보를 줄이�
 
 화면은 ROS 없는 CPU 빌드의 실제 추론 결과다. 공개 예제의 정답 박스를 대조한 정확도 실험이나 GPU·실시간 성능 측정은 아니다. [앱 사용 안내](/utilities/lidar-studio/), [화면·모델 출처와 데이터 이용 조건](/content/images/blog/lidar-study/SOURCE.md).
 
-## 7. 검출과 추적
+<div id="7-검출과-추적" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 7. Detection과 Tracking
 
 ![KITTI 주행 장면에서 승용차와 자전거의 3D 검출 박스, 추적 ID와 최근 궤적이 이어지는 GIF](/content/images/utilities/lidar-studio/object-detection.gif)
 
@@ -186,7 +192,9 @@ NMS(Non-Maximum Suppression)는 같은 물체 주변의 중복 후보를 줄이�
 | 점군과 박스 시점이 다름 | 측정 시각·추론 지연·프레임 revision 연결 |
 | 정지 물체의 추적 속도가 큼 | 자차 운동 미보상·불규칙한 프레임 간격·연결 오류 |
 
-### 8.2 정답 데이터와 지표
+<div id="82-정답-데이터와-지표" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 8.2 Ground Truth와 평가 지표
 
 검출 품질에는 **정답 클래스·3D 박스**가 필요하다. ROI 이름·클래스 힌트·모델 예측을 검토 없이 정답으로 사용하지 않는다. LiDAR Studio에서 추출한 미라벨 점군과 검출 학습용 주석도 구분한다.
 
@@ -211,9 +219,9 @@ TP 판정에는 클래스·거리 또는 IoU 기준과 일대일 매칭 규칙�
 
 - [Lang 외, PointPillars, CVPR 2019](https://arxiv.org/abs/1812.05784): pillar 인코딩과 BEV 특징.
 - [Yin 외, CenterPoint, CVPR 2021](https://arxiv.org/abs/2006.11275): 중심 기반 검출과 원논문의 추적 구성.
-- [LiDAR Studio 모델 정의](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/python/lidar_detection/models.py), [전처리·ONNX 연결·복호화](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/python/lidar_detection/centerpoint.py).
+- [LiDAR Studio 모델 정의](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/python/lidar_detection/models.py), [전처리·ONNX·Box Decoding](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/python/lidar_detection/centerpoint.py).
 - [Autoware tiny 모델 카드](https://huggingface.co/AutowareFoundation/lidar_centerpoint/blob/494c8171def40bd36cc2feb323e0a5acbfab132b/README.md), [AWML ShortRange 모델 카드](https://github.com/tier4/AWML/blob/9e44a974aae03a196003950898dc909cd0c680ad/projects/CenterPoint/docs/CenterPoint-ShortRange/v2/base.md): 논문과 구분해야 할 실제 배포 모델의 조건.
 - [LiDAR Studio 검출 연결](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/learned_detector.cpp), [박스 변환](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/detection.cpp), [시연에 사용한 추적기](https://github.com/YooJuno/lidar_studio/blob/23f4a09599c2ce8200fffbe89ba9825bb587c08b/src/object_tracker.cpp).
 - [화면·모델 출처와 데이터 이용 조건](/content/images/blog/lidar-study/SOURCE.md).
 
-**이전 글:** [포인트 클라우드 클러스터링](/blog/lidar-point-cloud-clustering/)
+**이전 글:** [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)

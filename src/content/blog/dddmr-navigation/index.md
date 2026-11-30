@@ -9,26 +9,26 @@ tags:
   - SLAM
   - Localization
   - Path Planning
-summary: "3D LiDAR 지도 제작, MCL 3DL 위치 추정, 지면 그래프 경로 계획, XT32 지도 왜곡·위치 도약"
+summary: "3D LiDAR 지도 제작, MCL 3DL 위치 추정, 지면 그래프 경로 계획, XT32 지도 왜곡·pose jump"
 ---
 
 DDDMR Navigation은 3D LiDAR 지도 제작·위치 추정·경로 계획을 묶은 ROS 2 스택이다.
 
 ## 파이프라인
 
-**지도 제작.** LeGO-LOAM-BOR가 LiDAR 스캔에서 모서리·평면 특징과 Ground Points를 추출한다. 정합과 포즈 그래프 최적화로 키프레임 자세를 구해 키프레임 점군, `map.pcd`, `ground.pcd`를 저장한다.
+**지도 제작.** LeGO-LOAM-BOR가 LiDAR 스캔에서 모서리·평면 특징과 Ground Points를 추출한다. 정합과 pose graph 최적화로 키프레임 자세를 구해 키프레임 점군, `map.pcd`, `ground.pcd`를 저장한다.
 
 **지도 기반 주행.**
 
 - **MCL 3DL → 현재 자세.** 오도메트리로 자세를 예측하고, 새 스캔을 주변 키프레임의 특징·지면과 비교해 갱신한다.
 - **Perception 3D → 지면 그래프·통과 비용.** 저장된 지면점을 연결하고, 실시간 장애물 관측으로 비용을 갱신한다.
-- **전역 경로 → 주행 명령.** 전역 플래너는 지면 그래프에서 현재 자세부터 목표까지 경로를 찾고, 로컬 플래너는 충돌 없는 추종 궤적을 고른다. P2P Move Base가 목표를 받아 선택된 궤적의 주행 명령을 발행한다.
+- **전역 경로 → 주행 명령.** global planner는 지면 그래프에서 현재 자세부터 목표까지 경로를 찾고, local planner는 충돌 없는 추종 궤적을 고른다. P2P Move Base가 목표를 받아 선택된 궤적의 주행 명령을 발행한다.
 
-![지도 제작 단계의 LiDAR 입력과 저장 점군, 주행 단계의 위치 추정과 장애물 정보, 전역 경로와 로컬 플래너 연결](./stack.svg)
+![지도 제작 단계의 LiDAR 입력과 저장 점군, 주행 단계의 위치 추정과 장애물 정보, 전역 경로와 local planner 연결](./stack.svg)
 
 ## Nav2–DDDMR 구성 비교
 
-![왼쪽의 Navigation 2는 2D 비용 격자를, 오른쪽의 DDD Navigation은 지면 그래프를 전역 및 로컬 플래너에 연결한다](./demo-architecture.png)
+![왼쪽의 Navigation 2는 2D 비용 격자를, 오른쪽의 DDD Navigation은 지면 그래프를 global planner와 local planner에 연결한다](./demo-architecture.png)
 
 *공식 Nav2–DDDMR 구성 비교도. [공식 README](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/README.md)*
 
@@ -36,21 +36,27 @@ DDDMR Navigation은 3D LiDAR 지도 제작·위치 추정·경로 계획을 묶�
 
 ## LeGO-LOAM-BOR 지도 제작
 
-### 거리 영상 투영·특징 추출
+<div id="거리-영상-투영특징-추출" class="post-heading-anchor" aria-hidden="true"></div>
 
-거리 영상(range image)은 수직각을 행, 방위각을 열로 두고 반사점까지의 거리를 담는다. 센서 장착 자세와 관측 범위를 반영해 인접 행의 점 사이 기울기로 지면 후보를 찾는다. 거리 변화가 큰 곳에서 모서리, 작은 곳에서 평면 특징을 고른다. [거리 영상과 특징 추출 구현](https://github.com/dfl-rlab/dddmr_navigation/tree/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_lego_loam/lego_loam_bor/src)
+### Range Image Projection과 Feature Extraction
 
-![거리 영상으로 LiDAR 점의 이웃을 찾고 모서리와 표면을 정합한 뒤 포즈 그래프에 재방문 제약을 추가하는 과정](./mapping-workflow.svg)
+range image는 수직각을 행, 방위각을 열로 두고 반사점까지의 거리를 담는다. 센서 장착 자세와 관측 범위를 반영해 인접 행의 점 사이 기울기로 지면 후보를 찾는다. 거리 변화가 큰 곳에서 모서리, 작은 곳에서 평면 특징을 고른다. [range image와 특징 추출 구현](https://github.com/dfl-rlab/dddmr_navigation/tree/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_lego_loam/lego_loam_bor/src)
 
-*포즈 그래프의 실선은 연속 자세 제약, 점선은 재방문 제약.*
+![range image로 LiDAR 점의 이웃을 찾고 모서리와 표면을 정합한 뒤 pose graph에 재방문 제약을 추가하는 과정](./mapping-workflow.svg)
 
-### 오도메트리와 지도 정합
+*pose graph의 실선은 연속 자세 제약, 점선은 재방문 제약.*
+
+<div id="오도메트리와-지도-정합" class="post-heading-anchor" aria-hidden="true"></div>
+
+### Odometry와 Scan-to-Map Registration
 
 `laser_odometry`는 연속 스캔에서 이동량을 구하고, `wheel_odometry`는 외부 오도메트리를 받는다. 예측 자세를 초기값으로 모서리점은 주변 키프레임의 선에, 평면점은 면에 맞춘다. 평행한 벽을 따라 움직이면 정합 오차가 거의 변하지 않아 그 방향의 이동량을 추정하기 어렵다. [특징 대응 구현](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_lego_loam/lego_loam_bor/src/featureAssociation.cpp) · [스캔 지도 정합 구현](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_lego_loam/lego_loam_bor/src/mapOptimization.cpp)
 
-### Loop Closing
+<div id="loop-closing" class="post-heading-anchor" aria-hidden="true"></div>
 
-현재 키프레임을 과거 후보 주변의 점군과 ICP로 정합한다. 채택한 상대 자세는 포즈 그래프에 추가해 이전 키프레임도 다시 배치한다. 잘못된 제약은 떨어진 구간을 겹치게 할 수 있다. [포즈 그래프·loop closing 코드](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_lego_loam/lego_loam_bor/src/mapOptimization.cpp)
+### Loop Closure
+
+현재 키프레임을 과거 후보 주변의 점군과 ICP로 정합한다. 채택한 상대 자세는 pose graph에 추가해 이전 키프레임도 다시 배치한다. 잘못된 제약은 떨어진 구간을 겹치게 할 수 있다. [pose graph·loop closure 코드](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_lego_loam/lego_loam_bor/src/mapOptimization.cpp)
 
 ![공식 LeGO-LOAM-BOR 지도 예시에서 파란 점군 위에 노란 주행 궤적과 그래프 연결선이 표시되어 있다](./demo-lego-loam-map.png)
 
@@ -107,11 +113,11 @@ DDDMR Navigation은 3D LiDAR 지도 제작·위치 추정·경로 계획을 묶�
 
 ### 로컬 궤적과 충돌 검사
 
-로컬 플래너는 실행 가능한 짧은 궤적을 만들고, 후보의 각 자세에 차체를 3D 직육면체로 놓아 장애물 점과 충돌을 검사한다. 남은 후보는 전역 경로 추종 오차·진행 방향 등으로 평가한다. P2P Move Base는 방향 정렬, 경로 추종, 도착 확인, 재계획·복구를 맡는다. [3D 충돌 평가 구현](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_local_planner/mpc_critics/models/collision_model.cpp) · [P2P Move Base](https://github.com/dfl-rlab/dddmr_navigation/tree/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_p2p_move_base)
+local planner는 실행 가능한 짧은 궤적을 만들고, 후보의 각 자세에 차체를 3D 직육면체로 놓아 장애물 점과 충돌을 검사한다. 남은 후보는 전역 경로 추종 오차·진행 방향 등으로 평가한다. P2P Move Base는 방향 정렬, 경로 추종, 도착 확인, 재계획·복구를 맡는다. [3D 충돌 평가 구현](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_local_planner/mpc_critics/models/collision_model.cpp) · [P2P Move Base](https://github.com/dfl-rlab/dddmr_navigation/tree/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_p2p_move_base)
 
 ![장애물 점군 주변의 로컬 후보 궤적과 선택된 빨간색 궤적](./demo-local-plan.png)
 
-*보라색은 장애물, 노란색은 충돌 검사를 통과한 후보, 빨간색은 선택한 궤적. [로컬 플래너 문서](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_local_planner/README.md)*
+*보라색은 장애물, 노란색은 충돌 검사를 통과한 후보, 빨간색은 선택한 궤적. [local planner 문서](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_local_planner/README.md)*
 
 ## XT32 지도 왜곡
 
@@ -119,7 +125,7 @@ DDDMR Navigation은 3D LiDAR 지도 제작·위치 추정·경로 계획을 묶�
 
 언덕이 있는 반복 주행 구간에서 약 28분간 Hesai XT32 스캔 16,638개를 기록했다. 휠 오도메트리 등 `nav_msgs/Odometry` 입력은 없었다. V1은 자체 LiDAR 오도메트리와 100 m 감지 범위를 쓰고, 퇴화 방향 처리와 PCA 선 방향 선택을 수정했다. 전체 재생에서 키프레임 2,191개를 저장했다.
 
-외부 오도메트리는 KISS-ICP의 `X/Y/yaw`와 IMU에서 계산한 `roll/pitch`를 썼고, 입력 높이는 미관측으로 뒀다. 감지 범위 25 m에서 초반 17개를 빼고 16,621개를 재생했다. 두 실행은 Loop Closing 설정만 다르며, V1과는 오도메트리와 감지 범위도 다르다.
+외부 오도메트리는 KISS-ICP의 `X/Y/yaw`와 IMU에서 계산한 `roll/pitch`를 썼고, 입력 높이는 미관측으로 뒀다. 감지 범위 25 m에서 초반 17개를 빼고 16,621개를 재생했다. 두 실행은 Loop Closure 설정만 다르며, V1과는 오도메트리와 감지 범위도 다르다.
 
 ![XT32 V1 전체 지도 상면에서 키프레임과 통로가 부채꼴로 벌어지고 측면에 지면 모델이 보인다](./xt32-full-map.png)
 
@@ -133,16 +139,18 @@ DDDMR Navigation은 3D LiDAR 지도 제작·위치 추정·경로 계획을 묶�
 | --- | ---: | ---: |
 | 참고 2D 추정 지도 | — | 0.43° |
 | DDDMR V1 · 자체 LiDAR 오도메트리 | 2,191 | 6.97° |
-| 외부 KISS-ICP·IMU · Loop Closing ON | 2,137 | 12.09° |
-| 외부 KISS-ICP·IMU · Loop Closing OFF | 2,138 | 12.84° |
+| 외부 KISS-ICP·IMU · Loop Closure ON | 2,137 | 12.09° |
+| 외부 KISS-ICP·IMU · Loop Closure OFF | 2,138 | 12.84° |
 
 ![참고 2D 궤적과 방향이 벌어지거나 서로 겹친 DDDMR 궤적 세 개](./xt32-map-comparison.png)
 
 *지도별 자체 좌표계와 공통 거리 척도. 색은 녹화 경과 시간.*
 
-시험 지도에서 2 m 이내이고 시각 차가 60초 이상인 자세 쌍을 골랐다. 각 자세를 0.15초 이내에서 2D 참고 궤적에 대응시켜 간격이 5 m를 넘으면 구조 불일치로 셌다. 외부 오도메트리에서 Loop Closing ON은 5,883/7,311쌍(80.5%), OFF는 409/2,216쌍(18.5%)이었다.
+시험 지도에서 2 m 이내이고 시각 차가 60초 이상인 자세 쌍을 골랐다. 각 자세를 0.15초 이내에서 2D 참고 궤적에 대응시켜 간격이 5 m를 넘으면 구조 불일치로 셌다. 외부 오도메트리에서 Loop Closure ON은 5,883/7,311쌍(80.5%), OFF는 409/2,216쌍(18.5%)이었다.
 
-## MCL 위치 도약
+<div id="mcl-위치-도약" class="post-heading-anchor" aria-hidden="true"></div>
+
+## MCL Pose Jump
 
 V1 지도에서 키프레임 하나를 초기 자세로 잡고 KISS-ICP·IMU 오도메트리로 스캔 16,621개를 재생했다. 입자 150개, 재표본화 잡음 표준편차 X/Y 각 0.05 m, yaw 0.01185 rad를 사용했다. 측정 갱신 7,372회에서 스캔·오도메트리 시각이 일치했다. 0.5초 이내 XY 이동량이 입력과 1 m 넘게 달랐던 보정은 12회였다.
 
@@ -152,11 +160,13 @@ V1 지도에서 키프레임 하나를 초기 자세로 잡고 KISS-ICP·IMU 오
 
 도약 직전 특징 프레임 23개의 시각도 일치했다. V1의 통로 왜곡 때문에 지도와 MCL의 영향을 구분하기 어렵다.
 
-## Loop Closing 오류
+<div id="loop-closing-오류" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Loop Closure 오류
 
 ### ICP 초기값 비교
 
-141초 부근, 현재·과거 점군을 같은 지도 좌표계에 놓은 상태에서 두 키프레임의 위치 차이 약 20 m를 ICP 초기값에 다시 넣었다. 점군과 솔버를 고정하고 초기값만 바꿨다. [loop closing 정합 코드](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_lego_loam/lego_loam_bor/src/mapOptimization.cpp)
+141초 부근, 현재·과거 점군을 같은 지도 좌표계에 놓은 상태에서 두 키프레임의 위치 차이 약 20 m를 ICP 초기값에 다시 넣었다. 점군과 솔버를 고정하고 초기값만 바꿨다. [loop closure 정합 코드](https://github.com/dfl-rlab/dddmr_navigation/blob/02f3bfe56217ac4e99f3af1e273cc3cbcb2024e4/src/dddmr_lego_loam/lego_loam_bor/src/mapOptimization.cpp)
 
 | ICP 초기 보정 | 정합 결과 이동량 | 점수 | 기준 0.5 적용 |
 | --- | ---: | ---: | --- |
@@ -175,7 +185,7 @@ ICP 초기값·회전 변환·거리 단위·수렴 검사·중복 제약 처리
 
 *시간별 구조 불일치 비율. 주황색은 수정군.*
 
-부분 재생 종료 시점은 수정군 1,264.263초(키프레임 1,813개), 대조군 1,089.452초(1,545개)다. XT32 전체 지도에는 통로 왜곡이 남았고 V1 지도의 MCL 재생에서 위치 도약이 발생했다. 경로 계획·실주행은 평가 범위 밖이다.
+부분 재생 종료 시점은 수정군 1,264.263초(키프레임 1,813개), 대조군 1,089.452초(1,545개)다. XT32 전체 지도에는 통로 왜곡이 남았고 V1 지도의 MCL 재생에서 pose jump가 발생했다. 경로 계획·실주행은 평가 범위 밖이다.
 
 공식 데모 이미지의 저작권은 Robotics Lab - Dubai Future Labs에 있다. [공식 이미지 출처](https://github.com/dfl-rlab/dddmr_documentation_materials/tree/d681db90715905ba264f4cac9930dde0d95a426c)
 

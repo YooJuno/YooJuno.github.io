@@ -28,7 +28,7 @@ Nav2 Controller는 경로·현재 상태·로컬 장애물 정보를 받아 **�
 3. [Pure Pursuit와 RPP](#3-pure-pursuit와-rpp)
 4. [DWB](#4-dwb)
 5. [MPPI](#5-mppi)
-6. [도착·진행 판정](#6-도착진행-판정)
+6. [Goal Checker와 Progress Checker](#6-도착진행-판정)
 7. [튜닝과 비교 실험](#7-튜닝과-비교-실험)
 
 </details>
@@ -303,7 +303,9 @@ Omni는 `vy`의 속도·가속도·샘플 분산을, Ackermann은 `AckermannCons
 
 실제 동작 영상은 [Nav2 공식 MPPI 데모](https://github.com/ros-navigation/navigation2/blob/645abd95f2be02a13ca539b29c2ddc065db34f89/nav2_mppi_controller/README.md#model-predictive-path-integral-controller)를 참고한다. 영상의 주행 품질·계산 시간을 다른 로봇의 보장값으로 해석하지 않는다.
 
-## 6. 도착·진행 판정
+<div id="6-도착진행-판정" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 6. Goal Checker와 Progress Checker
 
 Controller가 명령을 계산하는 것과 목표 도착·진행 성공 판정은 별도다.
 

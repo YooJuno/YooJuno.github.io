@@ -8,7 +8,7 @@ tags: [gRPC, Protobuf, C++]
 summary: "메시지 정의·RPC·스트리밍·크기 제한과 오류 처리."
 ---
 
-Protobuf는 메시지 구조와 직렬화를, gRPC는 원격 함수 호출과 스트리밍을 담당한다. `.proto`에 타입과 RPC 계약을 정의하고 생성된 코드를 양쪽에서 사용한다.
+Protobuf는 메시지 구조와 직렬화를, gRPC는 원격 함수 호출과 스트리밍을 담당한다. `.proto`에 타입과 RPC 인터페이스를 정의하고 생성된 코드를 양쪽에서 사용한다.
 
 ![proto 정의에서 코드를 생성하고 클라이언트와 서버가 직렬화한 메시지를 HTTP/2로 주고받는 흐름](./rpc-flow.svg)
 
@@ -65,7 +65,9 @@ Protobuf 메시지용 `.pb.*`와 gRPC 서비스용 `.grpc.pb.*`를 구분한다.
 
 Windows 네이티브 빌드는 vcpkg 등을 사용하되 triplet·컴파일러·CMake toolchain을 맞춘다. WSL 빌드는 Linux 의존성을 사용한다. [Windows C++ 개발 환경](/blog/windows-wsl-cpp).
 
-## 4. 메시지 크기와 청크
+<div id="4-메시지-크기와-청크" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 4. 메시지 크기와 Chunking
 
 흔히 보는 4 MiB 제한은 gRPC의 기본 수신 메시지 제한과 관련 있다. **Protobuf 메시지의 보편적인 4 MiB 한계가 아니다.** 송신·수신 제한은 사용하는 언어·라이브러리 설정을 각각 확인한다. C++에서는 `SetMaxReceiveMessageSize()` 등의 설정을 제공한다. [기본 크기 제한](https://grpc.github.io/grpc/core/grpc__types_8h.html), [C++ 채널 설정](https://grpc.github.io/grpc/cpp/classgrpc_1_1_channel_arguments.html).
 
