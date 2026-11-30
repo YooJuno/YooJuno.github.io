@@ -10,10 +10,12 @@ tags:
   - SLAM
   - Loop Closure
   - Localization
-summary: "C++로 구현한 Visual SLAM. ORB·PnP-RANSAC, Loop Closure, 2D Occupancy Grid, Visual Relocalization을 KITTI와 RealSense D435i로 검증했다."
+summary: "KITTI 02의 5.07 km 주행으로 Feature Tracking, Loop Closure, 2D Occupancy Grid, Visual Relocalization을 검증한 C++ 구현."
 ---
 
-C++17로 스테레오·RGB-D Visual SLAM을 구현했다. **Front End**에서 영상으로 상대 자세를 구하고 재방문을 검증한다. **Back End**에서 두 종류의 제약을 함께 풀어 궤적을 보정한다. 보정된 자세와 depth로 2D Occupancy Grid를 만들고, 저장한 feature map으로 새 영상의 위치를 찾는다. [C++ 소스](https://github.com/YooJuno/visual-slam/tree/main/cpp) · [SLAM 구조, Cadena et al. Fig. 2](https://rpg.ifi.uzh.ch/docs/TRO16_cadena.pdf)
+C++17로 스테레오·RGB-D Visual SLAM을 구현했다. **KITTI 02의 5.07 km 주행**을 따라 Feature Tracking, Loop Closure, 2D Occupancy Grid, Visual Relocalization을 설명한다. 기준 자세가 공개된 KITTI 00–10 중 기준 궤적의 누적 거리가 가장 긴 기록으로, 483.28초 동안 스테레오 4,661쌍을 촬영했다. [KITTI Odometry](https://www.cvlibs.net/datasets/kitti/eval_odometry.php) · [C++ 소스](https://github.com/YooJuno/visual-slam/tree/main/cpp)
+
+**Front End**는 영상으로 상대 자세를 구하고 재방문을 검증한다. **Back End**는 그 제약으로 궤적을 보정한다. 짝수 번호 2,331쌍의 depth로 지도를 만들고, 홀수 번호의 왼쪽 영상을 같은 저장 지도에 질의했다. [SLAM 구조, Cadena et al. Fig. 2](https://rpg.ifi.uzh.ch/docs/TRO16_cadena.pdf)
 
 ## Front End
 
@@ -23,18 +25,17 @@ C++17로 스테레오·RGB-D Visual SLAM을 구현했다. **Front End**에서 �
 
 <figure class="post-figure">
 
-![KITTI 07의 현재 프레임에 이전 특징점은 작은 청록색 고리, 현재 특징점은 작은 빨간 점으로 표시한 C++ ORB 매칭](./kitti07-vslam-features.gif)
+![KITTI 02의 현재 프레임에 이전 특징점은 작은 청록색 고리, 현재 특징점은 작은 빨간 점으로 표시한 C++ ORB 매칭](./kitti02-vslam-features.gif)
 
-<figcaption>KITTI 07의 9.98–18.92초 구간. Accepted는 PnP에 사용한 inlier 수, Shown은 화면에 그린 매칭 수다. 이동이 크고 영상에 고르게 퍼진 매칭을 최대 15쌍 표시한다.</figcaption>
+<figcaption>KITTI 02의 338.50–347.21초 구간을 9초 GIF로 표시했다. Accepted는 PnP inlier 수이고, Shown은 화면에 그린 매칭 수다. 이동이 크고 영상에 고르게 퍼진 매칭을 최대 15쌍 표시한다.</figcaption>
 </figure>
 
-87프레임을 모두 추적했다. 프레임당 중앙값은 PnP inlier 788개, 화면에 표시한 매칭 14쌍이었다. [MP4](/content/videos/blog/visual-slam/kitti07-vslam-features.mp4?v=cpp) · [프레임별 기록](https://github.com/YooJuno/visual-slam/blob/main/docs/results/kitti07/feature-trace.csv)
+이 구간의 43프레임을 모두 추적했다. 프레임당 중앙값은 PnP inlier 683개, 화면에 표시한 매칭 15쌍이었다. [MP4](/content/videos/blog/visual-slam/kitti02-vslam-features.mp4) · [프레임별 기록](https://github.com/YooJuno/visual-slam/blob/main/docs/results/cpp/kitti02/feature-trace.csv)
 
 ### Stereo Depth
 
 - **KITTI 스테레오** · 같은 시각의 rectified 좌우 영상에 StereoSGBM을 적용한다. 왼쪽에서 오른쪽으로 찾은 disparity와 역방향 결과의 합이 1.25 px 이하인 픽셀을 남긴다.
-- **깊이와 스케일** · `Z = fx × baseline / disparity`. KITTI 07의 `fx`는 약 707 px, baseline은 0.537 m다. 깊이 20 m와 40 m에 해당하는 disparity는 약 19 px와 9.5 px다. 멀어질수록 같은 disparity 오차가 더 큰 깊이 오차로 이어진다. KITTI에서는 3.5–60 m 구간을 사용했다.
-- **RealSense D435i** · 컬러 카메라에 정렬된 16-bit depth와 `CameraInfo`를 읽는다. 1,000으로 나눠 미터로 환산한다. RGB와 depth는 같은 이미지 타임스탬프로 짝지었다. [Stereo·RGB-D 입력 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/dataset.cpp) · [D435i 데이터셋](https://huggingface.co/datasets/vslamlab/minimal)
+- **깊이와 스케일** · `Z = fx × baseline / disparity`. KITTI 02의 `fx`는 약 719 px, baseline은 0.537 m다. 깊이 20 m와 40 m에 해당하는 disparity는 약 19.3 px와 9.7 px다. 멀어질수록 같은 disparity 오차가 더 큰 깊이 오차로 이어진다. KITTI에서는 3.5–60 m 구간을 사용했다. [Stereo 입력 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/dataset.cpp)
 
 ### ORB Matching
 
@@ -94,69 +95,78 @@ Feature Tracking은 가까운 시점의 특징점을 이어 붙인다. Loop Dete
 
 ## Loop Closure
 
-KITTI 07에서 같은 도로를 약 110초 간격으로 두 번 지나갔다. GIF 윗부분에서 두 시점의 영상을, 아래에서 두 위치가 궤적 보정 뒤 얼마나 가까워졌는지 볼 수 있다.
+KITTI 02에서 이미 지나간 도로를 다시 찾았다. GIF 위에서 두 시점의 영상, 아래에서 궤적 보정 전후의 두 위치를 비교할 수 있다.
 
 <figure class="post-figure">
 
-![KITTI 07에서 검증된 세 경로 재방문의 이전 통과와 재방문 이미지, 궤적 보정 전후 위치](./kitti07-cpp-revisit.gif)
+![KITTI 02에서 검증된 재방문 영상 쌍과 Loop Closure 적용 전후 카메라 위치](./kitti02-cpp-revisit.gif)
 
 <figcaption>왼쪽은 이전 통과, 오른쪽은 재방문이다. 아래의 갈색 파선 양끝은 인접 edge만 사용한 두 위치, 청록색 점은 loop edge를 반영한 두 위치다.</figcaption>
 </figure>
 
-1. **Place Recognition** · 111.107초 영상에서 0.935초의 키프레임을 재방문 후보로 찾았다. [Loop Detection and Verification](#loop-detection-and-verification)
-2. **Geometric Verification** · 양방향 PnP에서 각각 inlier 226개 이상을 얻었다. 상대 회전과 이동을 측정했고, 두 카메라 위치 사이 거리는 2.39 m였다. 이 변환을 loop edge로 추가했다.
-3. **Graph Correction** · Ceres가 이 loop edge와 인접 edge를 함께 사용해 시작 구간부터 재방문 구간까지의 궤적을 보정했다. [Pose Graph Optimization](#pose-graph-optimization)
+1. **Place Recognition** · 441.59초 영상에서 104.52초의 키프레임을 재방문 후보로 찾았다. 두 관측의 시간 차이는 337.07초였다. [Loop Detection and Verification](#loop-detection-and-verification)
+2. **Geometric Verification** · 양방향 PnP에서 각각 inlier 618개 이상을 얻었다. 카메라 위치 사이 거리는 0.72 m로 추정했다. 두 자세 사이의 변환을 loop edge로 기록했다.
+3. **Graph Correction** · Ceres가 인접 edge와 검증된 loop edge를 함께 사용해 1,139개 키프레임의 자세를 보정했다. [Pose Graph Optimization](#pose-graph-optimization)
 
 <figure class="post-figure">
 
-![KITTI 07 전체 궤적과 누적 점유 격자, 세 loop edge의 보정 전후 이동 잔차](./kitti07-cpp-loop.png)
+![KITTI 02의 약 5 km 전체 궤적, 누적 점유 격자, Loop Closure 잔차](./kitti02-cpp-loop.png)
 
-<figcaption>왼쪽은 전체 궤적 비교다. 갈색은 인접 edge만 적용한 결과, 청록색은 Loop Closure 적용 결과, 파선은 KITTI 기준이다. 오른쪽 지도에 검증된 재방문 위치를 표시했다.</figcaption>
+<figcaption>갈색은 인접 edge만 사용한 궤적, 청록색은 Loop Closure를 적용한 궤적, 파선은 KITTI 기준이다. 오른쪽 2D 지도에 검증된 재방문 위치를 표시했다.</figcaption>
 </figure>
 
-| KITTI 07 · 695 m | 추적 프레임 | Loop Edges | 위치 APE RMSE |
+| KITTI 02 · 5.07 km | 추적 프레임 | Loop Edges | 위치 APE RMSE |
 | --- | ---: | ---: | ---: |
-| Raw Odometry | 1,101/1,101 | — | 9.15 m |
-| 인접 edge로만 최적화 | 1,101/1,101 | 0 | 9.28 m |
-| Loop Closure 포함 | 1,101/1,101 | 3 | **2.23 m** |
+| Raw Odometry | 2,331/2,331 | — | 35.38 m |
+| 인접 edge로만 최적화 | 2,331/2,331 | 0 | 47.09 m |
+| Loop Closure 포함 | 2,331/2,331 | 22 | **12.62 m** |
 
-두 C++ 실행에 같은 정렬 depth와 raw odometry를 사용했다. 기준 궤적에는 스케일을 고정해 3D 강체 정렬했다. 그림 아래의 loop residual은 영상으로 측정한 재방문 제약과 보정된 자세가 얼마나 가까운지 보여준다. 세 loop edge의 이동 잔차 중앙값은 25.21 m에서 2.31 mm로 줄었다. 표의 APE RMSE는 전체 궤적을 KITTI 기준과 비교한 값이다. [수치와 loop pairs](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp/kitti07)
+두 실행은 같은 raw odometry에서 시작했다. Loop edge의 이동 잔차 중앙값은 개별 재방문 측정과 그래프의 상대 자세를 비교한 값으로, 34.18 m에서 2.7 mm로 줄었다. 표의 APE RMSE는 전체 궤적을 KITTI 기준과 강체 정렬한 뒤 비교한 값이다. [평가 수치와 재방문 쌍](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp/kitti02)
 
 ## 2D Occupancy Grid
 
-보정된 카메라 자세로 depth를 같은 지도 좌표에 옮긴 뒤, 바닥 위에서 내려다본 2D 격자에 누적한다. KITTI 07은 첫 추적 프레임의 카메라 좌표계를 기준으로 시작한다. 바닥 모델과 카메라 자세가 바뀌면 같은 물체의 관측이 다른 셀에 들어가므로, Loop Closure로 보정한 키프레임 자세를 사용한다.
+보정된 카메라 자세로 depth를 공통 좌표에 놓고, 바닥 위에서 내려다본 2D 격자에 누적한다. 경로의 앞뒤에서 본 같은 물체가 같은 셀에 들어가도록 Loop Closure로 보정한 키프레임 자세를 사용한다.
 
 ### Ground Plane Estimation
 
-KITTI 07의 **107.47초** 키프레임을 예로 들었다. 스테레오 depth를 3D로 역투영하면 도로와 차체가 서로 다른 높이에 놓인다. 키프레임에서 추정한 바닥 평면을 기준으로 높이를 재고 바닥과 장애물 후보를 구분한다.
+KITTI 02의 **187.49초** 키프레임을 예로 들었다. 스테레오 depth를 3D로 역투영하면 도로와 차체가 서로 다른 높이에 놓인다. 키프레임에서 추정한 바닥 평면을 기준으로 높이를 재고 바닥과 장애물 후보를 구분한다.
 
 <figure class="post-figure">
 
-![KITTI 07 키프레임의 스테레오 깊이와 같은 영상 위에 표시한 청록색 바닥 샘플, 주황색 장애물 샘플](./kitti07-grid-pipeline-ground.png)
+![KITTI 02 키프레임의 스테레오 깊이와 같은 영상 위에 표시한 청록색 바닥 샘플, 주황색 장애물 샘플](./kitti02-grid-pipeline-ground.png)
 
-<figcaption>위는 스테레오 depth다. 아래 영상에는 C++가 분류한 바닥 샘플 2,047개를 청록색, 장애물 샘플 1,339개를 주황색으로 표시했다. <a href="https://github.com/YooJuno/visual-slam/blob/main/docs/results/cpp/kitti07/grid-example.csv">픽셀별 분류 기록</a></figcaption>
+<figcaption>위는 스테레오 depth다. 아래 영상에는 C++가 분류한 바닥 샘플 1,137개를 청록색, 장애물 샘플 2,352개를 주황색으로 표시했다. <a href="https://github.com/YooJuno/visual-slam/blob/main/docs/results/cpp/kitti02/grid-example.csv">픽셀별 분류 기록</a></figcaption>
 </figure>
 
 1. **Back-Projection** · depth를 가로·세로 7픽셀 간격으로 읽는다. 각 유효 픽셀을 intrinsics로 3D에 역투영하고, 보정된 자세 `T_MK`로 지도에 놓는다. `P_map = R_MK × P_camera + t_MK`다.
-2. **Grid Frame** · 첫 키프레임의 바닥 평면을 구한다. 바닥 법선은 격자의 위쪽 축, 카메라 전방을 평면에 투영한 방향은 X축, 그에 수직인 왼쪽 방향은 Y축이다. KITTI 07의 첫 바닥과 카메라 사이 높이는 약 1.59 m였다.
+2. **Grid Frame** · 첫 키프레임의 바닥 평면을 구한다. 바닥 법선은 격자의 위쪽 축, 카메라 전방을 평면에 투영한 방향은 X축, 그에 수직인 왼쪽 방향은 Y축이다. KITTI 02의 첫 바닥과 카메라 사이 높이는 약 1.59 m였다.
 3. **Local Ground Plane** · 각 키프레임에서 영상 아래쪽의 가까운 3D 점으로 RANSAC 평면을 찾고, inlier로 다시 맞춘다. 카메라 기준 위쪽과 법선 차이가 20° 이내인 후보를 사용한다. 이 평면에서 높이를 재면 오르막이나 내리막에서도 바닥을 따라갈 수 있다. 개별 평면을 찾기 어려우면 첫 평면을 쓰며, 카메라 높이를 알고 있을 때는 `--camera-height`로 직접 지정할 수 있다.
 4. **Height Filter** · 카메라와 수평 거리 24 m 이내에서 높이 −0.19 m 이상 0.35 m 미만은 바닥으로, 0.35–2.2 m는 장애물 후보로 분류했다. 관측 거리와 높이 범위 밖의 점은 누적에서 제외한다.
 
 ### Ray Casting and Grid Update
 
-왼쪽은 위 키프레임에서 한 번 기록한 셀 관측이다. 오른쪽은 같은 영역을 여러 시점에서 관측하고 누적한 격자다.
+Ray Casting은 카메라 위치와 관측 위치를 잇는 선이 지나는 셀을 찾는 작업이다. 아래 도식에서 빨간 선을 따라 파란 셀이 이어진다.
 
-<figure class="post-figure">
+<figure class="post-figure post-figure--diagram">
 
-![키프레임 한 장의 바닥 ray와 장애물 hit를 표시한 격자, 243개 키프레임을 누적한 격자의 같은 영역](./kitti07-grid-pipeline-evidence.png)
+![로봇과 장애물을 잇는 빨간 선, 선이 통과하는 파란 셀, 노란 장애물 셀](./wu-ray-casting.jpg)
 
-<figcaption>왼쪽에서 파란 마름모는 카메라 위치, 청록색은 free 관측, 주황색은 장애물 hit다. 오른쪽은 243개 키프레임을 누적한 뒤의 상태다. 흰색은 free, 짙은 남색은 occupied, 회색은 unknown이다.</figcaption>
+<figcaption>공개 스테레오 매핑 논문의 셀 순회 도식. 파란색은 광선이 지난 셀, 노란색은 장애물 셀이다. <a href="https://doi.org/10.3390/app12094420">Wu et al., 2022, Fig. 4</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
 </figure>
 
-- **셀 좌표** · 격자에서 각 축의 셀 번호는 `floor((좌표 − 격자 원점) / 해상도)`다. 예를 들어 107.47초 영상의 픽셀 `(112, 126)`은 격자 좌표 약 `(0.48 m, 6.73 m)`, 높이 2.18 m여서 0.5 m 격자의 `(211, 66)` 셀에 장애물 관측을 남겼다.
+- **셀 좌표** · 격자에서 각 축의 셀 번호는 `floor((좌표 − 격자 원점) / 해상도)`다. 예를 들어 187.49초 영상의 픽셀 `(952, 210)`은 격자 좌표 약 `(700.25 m, −323.00 m)`, 높이 1.13 m다. 0.50 m 격자의 `(1445, 529)` 셀에 장애물 관측을 남겼다.
 - **Free ray** · 카메라의 수평 위치와 관측한 바닥점의 셀을 잇는다. 선이 지나는 셀마다 해당 키프레임의 free 관측을 한 번 기록한다.
 - **Occupied hit** · 장애물 점의 수평 좌표가 들어간 셀에 해당 키프레임의 hit를 한 번 기록한다. 같은 키프레임에서 free와 hit가 겹친 셀에는 hit만 남긴다. 점이 빽빽한 프레임도 한 셀에서 한 번만 표를 낸다.
 - **누적 점수** · `score = 3 × hit − free`. `score ≤ −2`면 **free**, `hit ≥ 2`이고 `score ≥ 2`면 **occupied**, 나머지는 **unknown**이다.
+
+같은 키프레임의 셀 관측을 왼쪽, 여러 시점의 관측을 누적한 결과를 오른쪽에 그렸다.
+
+<figure class="post-figure">
+
+![키프레임 한 장의 바닥 ray와 장애물 hit를 표시한 격자, 같은 영역을 여러 키프레임에서 누적한 최종 격자](./kitti02-grid-pipeline-evidence.png)
+
+<figcaption>파란 마름모는 예시 키프레임의 카메라 위치다. 왼쪽은 청록색 free 관측과 주황색 hit다. 오른쪽 누적 지도에서 흰색은 free, 짙은 남색은 occupied, 회색은 unknown이다.</figcaption>
+</figure>
 
 | 여러 키프레임의 관측 | 점수 | 최종 셀 |
 | --- | ---: | --- |
@@ -168,14 +178,21 @@ KITTI 07의 **107.47초** 키프레임을 예로 들었다. 스테레오 depth�
 
 ### Resolution and Export
 
-같은 KITTI 07 키프레임 243개로 두 해상도를 비교했다. 0.25 m에서는 같은 범위의 셀이 약 4배로 늘어난다. 한 물체의 관측도 더 작은 셀에 나뉘어 들어가므로, 동일한 hit 기준을 쓰면 점유 셀 분포도 달라진다.
+유효한 바닥·장애물 관측이 있는 KITTI 02 키프레임 1,136개로 1.00 m와 0.50 m 격자를 만들었다. 셀의 한 변을 절반으로 줄이면 같은 면적에서 셀 수가 약 4배가 된다. 작은 셀에서는 같은 물체의 hit가 여러 셀로 나뉠 수 있다.
+
+<figure class="post-figure">
+
+![KITTI 02의 1.00 m 및 0.50 m 점유 격자와 동일 도로 구간의 확대 비교](./kitti02-grid-resolution.png)
+
+<figcaption>위는 전체 주행의 격자다. 아래는 위 지도에서 주황색 테두리로 표시한 같은 36×24 m 구간을 확대했다. 흰색은 free, 짙은 남색은 occupied, 회색은 unknown이다.</figcaption>
+</figure>
 
 | 해상도 | 크기 | Free | Occupied | Unknown |
 | --- | ---: | ---: | ---: | ---: |
-| 0.50 m/셀 | 496×472 | 26,587 | 9,824 | 197,701 |
-| 0.25 m/셀 | 989×941 | 110,191 | 20,858 | 799,600 |
+| 1.00 m/셀 | 949×604 | 46,467 | 20,984 | 505,745 |
+| 0.50 m/셀 | 1,895×1,206 | 197,511 | 46,220 | 2,041,639 |
 
-PGM에는 free 254, occupied 0, unknown 205를 저장한다. YAML의 `resolution`은 셀 크기, `origin`은 격자 왼쪽 아래 좌표다. 0.5 m 지도의 원점은 `(−105.5 m, −26.5 m)`였다. 지도 Y축은 위로 증가하고 이미지 행 번호는 아래로 증가하므로 PGM을 저장할 때 Y축을 뒤집는다. [C++ 격자 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/grid.cpp) · [0.5 m PGM·YAML](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp/kitti07) · [0.25 m 집계](https://github.com/YooJuno/visual-slam/blob/main/docs/results/cpp/kitti07/occupancy-25cm.json)
+PGM에는 free 254, occupied 0, unknown 205를 쓴다. YAML의 `resolution`은 셀 크기, `origin`은 격자 왼쪽 아래 좌표다. 0.50 m 지도의 원점은 `(−22.5 m, −587.5 m)`였다. 지도 Y축은 위로 증가하고 이미지 행 번호는 아래로 증가하므로 PGM을 저장할 때 Y축을 뒤집는다. [C++ 격자 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/grid.cpp) · [0.50 m PGM·YAML](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp/kitti02) · [1.00 m PGM·YAML](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp/kitti02/grid-1m)
 
 ## Visual Relocalization
 
@@ -184,20 +201,22 @@ PGM에는 free 254, occupied 0, unknown 205를 저장한다. YAML의 `resolution
 3. **Geometric Verification** · 키프레임의 3D landmark와 입력 영상의 2D 픽셀로 PnP를 푼다. `inliers / (1 + median reprojection error)`가 높은 후보를 사용하고 충분히 좋은 결과가 나오면 검색을 조기 종료한다.
 4. **6DoF Pose** · 후보 키프레임의 지도 자세와 PnP 상대 자세를 합성한다. 매 프레임은 독립적으로 검색한다. 검증을 통과한 후보가 없으면 실패를 기록한다. [Relocalization 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/main.cpp)
 
-**KITTI 07 RGB-only 평가** · 짝수 번호 551프레임으로 지도를 만들고, 지도에 넣지 않은 홀수 번호 프레임 110장을 별도 실행에서 질의했다. 지도에서 얻은 강체 정렬을 질의에도 적용했다. **110/110장**에서 자세를 추정했고, 위치 오차 중앙값은 **1.01 m**, RMSE는 **1.29 m**였다. 같은 주행에서 분리한 영상으로 측정한 결과다. [질의별 결과](https://github.com/YooJuno/visual-slam/blob/main/docs/results/cpp/kitti07/queries.csv)
+**KITTI 02 RGB-only 평가** · 위 격자를 만들 때 사용한 feature map을 다시 열었다. 전체 주행에서 홀수 번호 왼쪽 영상 233장을 골라 독립적으로 질의했다. **233/233장**에서 자세를 구했고, 지도에 맞춘 강체 정렬을 적용한 위치 오차는 중앙값 **10.45 m**, RMSE **12.70 m**였다. [질의별 결과](https://github.com/YooJuno/visual-slam/blob/main/docs/results/cpp/kitti02/queries.csv)
 
 <figure class="post-figure">
 
-![18.82초 KITTI 질의 영상과, 같은 지도의 2D 격자 위에 표시한 RGB 질의 110장의 위치 추정값](./kitti07-cpp-relocalization.png)
+![KITTI 02의 186.76초 질의 영상과 같은 2D Occupancy Grid 위에 표시한 RGB 질의의 추정 위치](./kitti02-cpp-relocalization.png)
 
-<figcaption>청록색 선은 지도를 만들 때의 궤적, 주황색 점은 새 영상 110장의 추정 위치다. 빨간 마름모는 위에 보이는 18.82초 영상의 추정 위치다. 배경 격자는 저장한 지도 좌표를 보여준다.</figcaption>
+<figcaption>청록색 선은 지도를 만들 때의 추정 궤적, 주황색 점은 질의에서 추정한 위치다. 빨간 마름모는 위에 보이는 186.76초 영상의 위치를 가리킨다.</figcaption>
 </figure>
 
 ## Dataset Results
 
+다른 센서와 환경에서 실행한 결과다.
+
 ### RealSense D435i
 
-DLR의 **Minimal Texture Dataset**에서 컬러와 정렬 깊이, 그리고 센서의 intrinsics를 사용했다. 30 Hz 기록에서 3쌍마다 한 쌍을 뽑았다. 실험은 D435i의 RGB-D 모드를 사용했고, 공개 Vicon 기준 궤적은 사후 평가에 사용했다. [DLR 데이터셋](https://www.dlr.de/en/rm/research/publications-and-downloads/datasets/minimal-texture-dataset-for-rgb-d-slam) · [파일과 포맷](https://huggingface.co/datasets/vslamlab/minimal)
+DLR의 **Minimal Texture Dataset**에서 D435i 컬러 영상, 16-bit 정렬 depth, `CameraInfo`를 읽었다. RGB와 depth를 같은 타임스탬프로 짝지었고, 30 Hz 기록에서 3쌍마다 한 쌍을 뽑았다. 공개 Vicon 기준 궤적은 사후 평가에 사용했다. [DLR 데이터셋](https://www.dlr.de/en/rm/research/publications-and-downloads/datasets/minimal-texture-dataset-for-rgb-d-slam) · [파일과 포맷](https://huggingface.co/datasets/vslamlab/minimal)
 
 반복 무늬에서는 서로 다른 위치에서도 비슷한 ORB descriptor가 나올 수 있다. 짧은 시간 간격의 영상에는 Lucas–Kanade optical flow로 다음 위치를 찾아 추적을 이어갔다.
 
@@ -235,24 +254,17 @@ DLR의 **Minimal Texture Dataset**에서 컬러와 정렬 깊이, 그리고 센�
 
 TUM은 기준 자세와 짝지을 수 있는 497프레임을 평가했다. TartanAir는 전방과 우측을 각각 실행했다. [C++ 실험 기록](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp) · [Málaga C++ 지도](https://github.com/YooJuno/visual-slam/blob/main/docs/media/malaga03-cpp-occupancy.png)
 
-<details>
-<summary>기존 Python 실험 결과</summary>
-
-- **Málaga** · 스테레오로 약 270 m 도로의 25 cm 격자를 생성했다. 전체 영상 ORB 기반 후보 검색에서 52/52장 자세를 반환했다. 지도와 질의는 같은 주행에서 뽑은 별도 프레임이다. [도로 지도 GIF](https://github.com/YooJuno/visual-slam/blob/main/docs/media/road-occupancy.gif) · [프레임별 결과](https://github.com/YooJuno/visual-slam/tree/main/docs/results/malaga03/retrieval)
-- **TUM Desk2** · 별도 촬영 107장 중 81장에서 자세를 추정했고, 기준이 있는 106장 중 76장이 10 cm·10° 이내였다. [별도 촬영 결과](https://github.com/YooJuno/visual-slam/tree/main/docs/results/desk2-retrieval)
-- **TartanAir Night** · 전방과 우측 카메라를 각각 실행했다. 지도 추적은 두 방향 모두 18/83프레임이었다. [실행별 JSON·CSV](https://github.com/YooJuno/visual-slam/tree/main/docs/results)
-
-</details>
-
 ## 실행 방법과 출처
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j2
-build/visual_slam stereo data/kitti-source/dataset/sequences/07 data/kitti07-native
-build/visual_slam map data/kitti07-native runs/kitti07-cpp --trace
-build/visual_slam grid data/kitti07-native runs/kitti07-cpp/feature_map.yml.gz \
-  runs/kitti07-grid --grid-example-s 107.47
+build/visual_slam stereo data/kitti-source/dataset/sequences/02 data/kitti02-native --depth-stride 2
+build/visual_slam map data/kitti02-native runs/kitti02-cpp --trace --grid-example-s 187.2776
+build/visual_slam grid data/kitti02-native runs/kitti02-cpp/feature_map.yml.gz \
+  runs/kitti02-grid-1m --grid-resolution 1
+build/visual_slam localize data/kitti02-native runs/kitti02-cpp/feature_map.yml.gz \
+  runs/kitti02-query --stride 20 --offset 1 --rgb-only
 ```
 
 - 입력 준비, D435i 변환, Loop Closure 비교, 저장 지도 재실행은 README에 정리했다. [C++ 실행 명령](https://github.com/YooJuno/visual-slam#c-실행)
