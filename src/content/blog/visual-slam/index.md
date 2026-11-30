@@ -210,48 +210,6 @@ PGM에는 free 254, occupied 0, unknown 205를 쓴다. YAML의 `resolution`은 �
 <figcaption>청록색 선은 지도를 만들 때의 추정 궤적, 주황색 점은 질의에서 추정한 위치다. 빨간 마름모는 위에 보이는 186.76초 영상의 위치를 가리킨다.</figcaption>
 </figure>
 
-## Dataset Results
-
-다른 센서와 환경에서 실행한 결과다.
-
-### RealSense D435i
-
-DLR의 **Minimal Texture Dataset**에서 D435i 컬러 영상, 16-bit 정렬 depth, `CameraInfo`를 읽었다. RGB와 depth를 같은 타임스탬프로 짝지었고, 30 Hz 기록에서 3쌍마다 한 쌍을 뽑았다. 공개 Vicon 기준 궤적은 사후 평가에 사용했다. [DLR 데이터셋](https://www.dlr.de/en/rm/research/publications-and-downloads/datasets/minimal-texture-dataset-for-rgb-d-slam) · [파일과 포맷](https://huggingface.co/datasets/vslamlab/minimal)
-
-반복 무늬에서는 서로 다른 위치에서도 비슷한 ORB descriptor가 나올 수 있다. 짧은 시간 간격의 영상에는 Lucas–Kanade optical flow로 다음 위치를 찾아 추적을 이어갔다.
-
-<figure class="post-figure">
-
-![D435i 실제 영상의 6초 C++ Feature Tracking 영상](./d435i-cpp-features.gif)
-
-<figcaption>forward_backward_01의 41.43–47.33초 구간. 60프레임 중 49프레임에 Lucas–Kanade fallback을 사용했다. <a href="https://github.com/YooJuno/visual-slam/blob/main/docs/media/d435i-cpp-features.mp4">MP4</a> · <a href="https://github.com/YooJuno/visual-slam/blob/main/docs/results/cpp/d435i-forward/feature-trace.csv">프레임별 기록</a></figcaption>
-</figure>
-
-같은 시퀀스의 33.52초와 55.34초 재관측을 연결했다. 보정된 자세로 정렬 depth를 합쳐 3D Point Cloud를 만들었다.
-
-<figure class="post-figure">
-
-![D435i의 컬러와 정렬 깊이, C++ 추정 궤적과 Vicon 기준 궤적, 보정 자세로 합성한 3D 점군](./d435i-cpp-run.png)
-
-<figcaption>위는 D435i 컬러 영상과 같은 픽셀에 정렬한 depth다. 아래는 Vicon과 비교한 카메라 궤적과 C++로 합성한 3D Point Cloud다.</figcaption>
-</figure>
-
-| D435i 시퀀스 | 기록 길이 | 추적 프레임 | Loop Edges | 위치 APE RMSE |
-| --- | ---: | ---: | ---: | ---: |
-| `forward_backward_01` | 66.1초 | 661/661 | 1 | 34.93 → **13.70 cm** |
-| `triangle_02` | 78.8초 | 415/788 | 0 | **75.23 cm** |
-
-- `triangle_02`는 특징점이 적은 단색 삼각형 장면이다. 373프레임에서 자세를 얻지 못했고, APE는 추적에 성공한 415프레임으로 계산했다. [저텍스처 결과 그림](https://github.com/YooJuno/visual-slam/blob/main/docs/media/d435i-cpp-triangle.png) · [D435i 실험 수치](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp)
-
-### Other RGB-D Sequences
-
-| 데이터셋 | 추적 프레임 | Loop Edges | 결과 |
-| --- | ---: | ---: | --- |
-| TUM Long Office · Asus Xtion | 498/498 | 12 | 위치 APE RMSE 26.34 → 3.64 cm |
-| Málaga 03 · 도로 스테레오 | 412/412 | 0 | 25 cm 해상도, 798×514셀 |
-
-TUM은 기준 자세와 짝지을 수 있는 497프레임을 평가했다. [C++ 실험 기록](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp) · [Málaga C++ 지도](https://github.com/YooJuno/visual-slam/blob/main/docs/media/malaga03-cpp-occupancy.png)
-
 ## 실행 방법과 출처
 
 ```bash
@@ -265,6 +223,6 @@ build/visual_slam localize data/kitti02-native runs/kitti02-cpp/feature_map.yml.
   runs/kitti02-query --stride 20 --offset 1 --rgb-only
 ```
 
-- 입력 준비, D435i 변환, Loop Closure 비교, 저장 지도 재실행은 README에 정리했다. [C++ 실행 명령](https://github.com/YooJuno/visual-slam#c-실행)
+- KITTI 02 입력 준비, Loop Closure 비교, 저장 지도 재실행은 README에 정리했다. [C++ 실행 명령](https://github.com/YooJuno/visual-slam#c-실행)
 - **KITTI** · Andreas Geiger, Philip Lenz, Raquel Urtasun 및 KITTI 팀의 스테레오 영상과 기준 궤적을 사용했다. [KITTI Odometry](https://www.cvlibs.net/datasets/kitti/eval_odometry.php) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
-- **추가 카메라 기록** · DLR Minimal Texture Dataset과 TUM RGB-D의 컬러·깊이 영상, Málaga Urban의 스테레오 영상을 사용했다. [DLR CC BY 4.0](https://huggingface.co/datasets/vslamlab/minimal) · [TUM](https://cvg.cit.tum.de/data/datasets/rgbd-dataset) · [Málaga](https://w3.ual.es/~jlblanco/datasets/malaga-urban-dataset/)
+- 다른 카메라 기록에서 실행한 결과는 레포에 정리했다. [C++ 실험 결과](https://github.com/YooJuno/visual-slam#c-실험-결과)
