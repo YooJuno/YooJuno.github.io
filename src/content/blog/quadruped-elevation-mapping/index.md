@@ -87,4 +87,4 @@ Go2용 고도 지도 작업은 로봇 주변을 격자로 나누고 각 셀에 �
 
 ## 보행 제어에서 해본 실험
 
-보행 제어에서는 공개 Go2 강화학습 예제로 MuJoCo 학습을 실제로 실행했다. 당시 실험에서는 기본 보행이 안정적으로 형성되기 어려웠다. 지형 높이와 다리별 보행 위상을 함께 입력하는 **Phase-Guided Terrain Traversal(PGTT)**도 적용 후보로 조사하고, 로봇 상태와 지형 정보가 관절 제어로 이어지는 구조를 정리했다. [MuJoCo Go2 보행 학습 예제](https://github.com/darshmenon/quadruped-dog-rl), [PGTT 공개 저장소](https://github.com/NtagkasAlex/phase_guided_terrain_traversal)
+보행 제어에서는 공개 Go2 강화학습 예제로 MuJoCo 학습을 실제로 실행했다. 당시 실험에서는 기본 보행이 안정적으로 형성되기 어려웠다. 지형 높이와 다리별 보행 위상을 함께 입력하는 **Phase-Guided Terrain Traversal**(PGTT)도 적용 후보로 조사하고, 로봇 상태와 지형 정보가 관절 제어로 이어지는 구조를 정리했다. [MuJoCo Go2 보행 학습 예제](https://github.com/darshmenon/quadruped-dog-rl), [PGTT 공개 저장소](https://github.com/NtagkasAlex/phase_guided_terrain_traversal)
