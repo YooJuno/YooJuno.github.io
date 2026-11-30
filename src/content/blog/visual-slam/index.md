@@ -13,9 +13,11 @@ tags:
 summary: "C++로 구현한 Visual SLAM. ORB·PnP-RANSAC, Loop Closure, 2D Occupancy Grid, Visual Relocalization을 KITTI와 RealSense D435i로 검증했다."
 ---
 
-C++17로 스테레오·RGB-D Visual SLAM을 구현했다. OpenCV가 이미지 특징과 두 프레임 사이의 자세를 계산하고, Eigen과 Ceres가 Pose Graph를 초기화하고 최적화한다. 프레임은 시간순으로 처리하고, 전체 기록을 읽은 뒤 Loop Closure와 지도 생성을 수행한다. 저장된 지도는 별도 프로세스에서 다시 열어 입력 영상의 6DoF pose를 추정할 수 있다. [C++ 소스](https://github.com/YooJuno/visual-slam/tree/main/cpp)
+C++17로 스테레오·RGB-D Visual SLAM을 구현했다. **Front End**는 영상에서 같은 대상을 찾아 상대 자세를 측정하고, **Back End**는 그 측정들을 함께 사용해 전체 궤적을 보정한다. 보정한 자세로 3D Point Cloud와 2D Occupancy Grid를 만들고, 저장된 feature map으로 Visual Relocalization을 실행한다. [C++ 소스](https://github.com/YooJuno/visual-slam/tree/main/cpp) · [SLAM 구조, Cadena et al. Fig. 2](https://rpg.ifi.uzh.ch/docs/TRO16_cadena.pdf)
 
-## Feature Tracking
+## Front End
+
+### Feature Tracking
 
 ![KITTI 07의 현재 프레임에 이전 특징점은 작은 청록색 고리, 현재 특징점은 작은 빨간 점으로 표시한 C++ ORB 매칭](./kitti07-vslam-features.gif)
 
@@ -35,7 +37,7 @@ C++17로 스테레오·RGB-D Visual SLAM을 구현했다. OpenCV가 이미지 �
 2. 매칭마다 가장 가까운 후보 두 개를 찾는다. 최선 후보의 거리가 72 미만이고 차선 후보 거리의 0.78배 미만일 때 채택한다. 여러 점이 같은 이전 keypoint에 대응하면 거리가 가장 작은 쌍을 남긴다.
 3. 이전 영상에서 깊이가 유효한 keypoint를 3D로 복원한다. 예를 들어 왜곡이 보정된 픽셀 `(u, v)`의 카메라 좌표는 `X=(u−cx)Z/fx`, `Y=(v−cy)Z/fy`, `Z=depth(u,v)`다. 깊이 경계에서 이웃 픽셀과 깊이 차가 크게 나는 점은 제외한다.
 
-## Visual Odometry
+### Visual Odometry
 
 이전 프레임의 3D 점과 현재 프레임의 2D 픽셀로 PnP-RANSAC을 푼다. 예를 들어 벽 모서리의 3D 위치를 이전 깊이에서 복원했다면, 그 점을 현재 영상의 관측 위치에 투영하는 회전과 이동을 구할 수 있다. 여러 매칭을 함께 사용해 6DoF pose를 추정한다. [OpenCV PnP](https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html)
 
@@ -50,23 +52,33 @@ C++17로 스테레오·RGB-D Visual SLAM을 구현했다. OpenCV가 이미지 �
 - **좌표계** · `T_AB`는 B의 점을 A로 옮긴다. PnP 결과 `T_QR`는 이전 카메라 R의 점을 현재 카메라 Q로 옮긴다. 지도 위치는 역변환을 써서 `T_MQ = T_MR × inverse(T_QR)`로 계산한다. 첫 추적 프레임을 지도 원점으로 고정한다.
 - **Drift** · 프레임 간 자세 오차가 누적된다. 작은 yaw 오차도 긴 직선 주행 뒤에는 큰 횡방향 위치 오차가 된다. 같은 장소를 다시 본 프레임에서 별도의 상대 자세를 측정하면 긴 구간에 쌓인 오차를 보정할 수 있다. [Tracking·Pose Estimation 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/tracking.cpp)
 
-## Loop Closure
-
 ### Keyframe Selection
 
 KITTI에서는 마지막 키프레임에서 3 m 이동, 9° 회전, 0.9초 경과 중 하나를 충족하면 새 키프레임을 저장한다. 각 키프레임은 자세, 유효 깊이에서 복원한 3D landmark와 descriptor, 영상 전체 ORB signature를 갖는다. Pose Graph에서는 키프레임 자세가 노드이고, 키프레임 사이의 상대 변환이 edge다.
 
-### Place Recognition
+### Loop Closure
+
+Feature Tracking은 가까운 시점의 영상을, Loop Closure의 영상 검증은 멀리 떨어진 시점의 영상을 연결한다. 이 구현은 `track()`으로 전체 프레임을 처리한 뒤 `collect_edges()`에서 두 종류의 edge를 만든다. 인접 edge는 가까운 키프레임을 다시 매칭해 구하며, 바로 앞 키프레임과의 매칭에 실패하면 raw odometry의 상대 자세를 낮은 가중치로 사용한다. [Edge 생성 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/graph.cpp#L15)
+
+#### Place Recognition
 
 1. **Retrieval** · ORB descriptor의 고정된 bit를 8-bit 단위 12개로 묶고, 각 그룹의 256-bin histogram을 합친다. 여러 키프레임에서 흔하게 나타나는 bin은 가중치를 낮춘다. KITTI에서는 20초 이상, 경로 거리 60 m 이상 떨어진 과거 키프레임 중 유사도가 높은 후보 최대 8개를 검증한다.
 2. **Geometric Verification** · 후보마다 과거 3D → 현재 2D PnP와 현재 3D → 과거 2D PnP를 각각 푼다. 방향당 inlier 48개 이상, 비율 40% 이상, 2D 영역 5.5% 이상, reprojection error 중앙값 1.6 px 이하다.
 3. **Cycle Consistency** · 두 방향의 변환을 합성했을 때 항등 변환에서 벗어난 이동이 0.7 m, 회전이 3° 이하여야 한다. 영상으로 구한 재방문 간 상대 이동 10 m, 상대 회전 30° 이내 조건도 적용한다. 반복되는 창문이나 비슷한 복도는 유사도만으로는 구분하기 어려워 기하 검증이 중요하다.
+
+KITTI 07에서는 0.935초와 111.107초 영상의 매칭을 검증해 상대 회전과 이동을 구했다. 양방향 PnP의 inlier는 각각 226개 이상, 이동 거리는 2.39 m였다. 이 상대 변환이 Back End에 전달되는 loop edge다.
+
+## Back End
+
+입력은 raw odometry에서 얻은 키프레임 초기 자세와 검증된 edge다. 각 edge에는 연결할 두 키프레임의 ID, 측정한 상대 회전·이동, 가중치가 들어간다. Back End는 인접 edge와 loop edge의 제약을 함께 만족하도록 키프레임의 지도 좌표계 자세를 조정한다.
 
 ### Pose Graph Optimization
 
 - **초기화** · 상대 회전 제약으로 모든 키프레임 회전을 희소 선형계에서 구한다. SVD로 각 행렬을 유효한 회전행렬로 되돌린다. 그 회전으로 상대 이동을 지도 축에 맞춘 뒤 위치를 계산한다.
 - **최적화** · 예측 상대 자세 `inverse(T_MR) × T_MQ`가 각 edge의 측정과 가까워지도록 Ceres에서 키프레임 자세를 함께 푼다. 첫 자세는 고정한다. 회전은 quaternion manifold를 사용하고, edge의 큰 잔차에는 Soft-L1 loss를 적용한다.
 - **일반 프레임** · 키프레임의 보정 변환을 시간으로 보간한다. 회전은 SLERP, 이동은 선형 보간으로 적용한다. 최적화 변수는 키프레임의 자세이고, 3D landmark는 각 키프레임 카메라 좌표와 측정 깊이를 유지한다. [Pose Graph 코드](https://github.com/YooJuno/visual-slam/blob/main/cpp/src/graph.cpp) · [Ceres Pose Graph 예제](https://github.com/ceres-solver/ceres-solver/tree/master/examples/slam/pose_graph_3d)
+
+### KITTI 07 Loop Closure
 
 ![KITTI 07 루프 설정별 C++ 궤적과 2D Occupancy Grid](./kitti07-cpp-loop.png)
 
@@ -76,7 +88,7 @@ KITTI에서는 마지막 키프레임에서 3 m 이동, 9° 회전, 0.9초 경�
 | 인접 edge로만 최적화 | 1,101/1,101 | 0 | 9.28 m |
 | Loop Closure 포함 | 1,101/1,101 | 3 | **2.23 m** |
 
-두 C++ 실행에 같은 정렬 depth와 raw odometry를 사용했다. 기준 궤적은 평가할 때만 읽고, 각 궤적은 스케일을 고정해 3D 강체 정렬했다. 0.935초에서 111.107초 사이 재방문은 inlier 226개 이상, 영상으로 잰 위치 차이 2.39 m였다. 세 loop edge의 이동 잔차 중앙값은 25.21 m에서 2.31 mm로 줄었다. 이 잔차는 같은 loop 제약을 얼마나 잘 만족하는지 나타낸다. 전체 궤적의 위치 정확도는 표의 APE RMSE로 비교했다. [재방문 GIF](https://github.com/YooJuno/visual-slam/blob/main/docs/media/kitti07-cpp-loop.gif) · [수치와 loop pairs](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp/kitti07)
+두 C++ 실행에 같은 정렬 depth와 raw odometry를 사용했다. 기준 궤적에는 스케일을 고정해 3D 강체 정렬했다. 세 loop edge의 이동 잔차 중앙값은 25.21 m에서 2.31 mm로 줄었다. 이 잔차는 그래프가 영상에서 측정한 재방문 제약을 얼마나 잘 만족하는지 나타낸다. 전체 궤적의 위치 정확도는 표의 APE RMSE로 비교했다. [재방문 GIF](https://github.com/YooJuno/visual-slam/blob/main/docs/media/kitti07-cpp-loop.gif) · [수치와 loop pairs](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp/kitti07)
 
 ## 2D Occupancy Grid
 
