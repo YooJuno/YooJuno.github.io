@@ -249,10 +249,8 @@ DLR의 **Minimal Texture Dataset**에서 D435i 컬러 영상, 16-bit 정렬 dept
 | --- | ---: | ---: | --- |
 | TUM Long Office · Asus Xtion | 498/498 | 12 | 위치 APE RMSE 26.34 → 3.64 cm |
 | Málaga 03 · 도로 스테레오 | 412/412 | 0 | 25 cm 해상도, 798×514셀 |
-| TartanAir Night · 전방 카메라 | 30/83 | 0 | 어두운 시뮬레이션 구간 |
-| TartanAir Night · 우측 카메라 | 15/83 | 0 | 같은 구간의 다른 시점 |
 
-TUM은 기준 자세와 짝지을 수 있는 497프레임을 평가했다. TartanAir는 전방과 우측을 각각 실행했다. [C++ 실험 기록](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp) · [Málaga C++ 지도](https://github.com/YooJuno/visual-slam/blob/main/docs/media/malaga03-cpp-occupancy.png)
+TUM은 기준 자세와 짝지을 수 있는 497프레임을 평가했다. [C++ 실험 기록](https://github.com/YooJuno/visual-slam/tree/main/docs/results/cpp) · [Málaga C++ 지도](https://github.com/YooJuno/visual-slam/blob/main/docs/media/malaga03-cpp-occupancy.png)
 
 ## 실행 방법과 출처
 
@@ -269,4 +267,4 @@ build/visual_slam localize data/kitti02-native runs/kitti02-cpp/feature_map.yml.
 
 - 입력 준비, D435i 변환, Loop Closure 비교, 저장 지도 재실행은 README에 정리했다. [C++ 실행 명령](https://github.com/YooJuno/visual-slam#c-실행)
 - **KITTI** · Andreas Geiger, Philip Lenz, Raquel Urtasun 및 KITTI 팀의 스테레오 영상과 기준 궤적을 사용했다. [KITTI Odometry](https://www.cvlibs.net/datasets/kitti/eval_odometry.php) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
-- **RGB-D** · DLR Minimal Texture Dataset, TUM RGB-D, Málaga Urban, TartanAir V2를 사용했다. [DLR CC BY 4.0](https://huggingface.co/datasets/vslamlab/minimal) · [TUM](https://cvg.cit.tum.de/data/datasets/rgbd-dataset) · [Málaga](https://w3.ual.es/~jlblanco/datasets/malaga-urban-dataset/) · [TartanAir](https://tartanair.org/)
+- **추가 카메라 기록** · DLR Minimal Texture Dataset과 TUM RGB-D의 컬러·깊이 영상, Málaga Urban의 스테레오 영상을 사용했다. [DLR CC BY 4.0](https://huggingface.co/datasets/vslamlab/minimal) · [TUM](https://cvg.cit.tum.de/data/datasets/rgbd-dataset) · [Málaga](https://w3.ual.es/~jlblanco/datasets/malaga-urban-dataset/)
