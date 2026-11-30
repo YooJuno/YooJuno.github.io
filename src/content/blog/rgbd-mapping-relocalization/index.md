@@ -99,7 +99,8 @@ summary: "KITTI 1.23km 도로의 루프 클로징, 2D 점유지도 생성, 같�
 
 - **측정** · 목표를 제출한 뒤 기록 시점마다 최신 AMCL 자세와 시뮬레이터 기준 자세를 비교. Nav2는 AMCL 추정 자세를 바탕으로 도착을 판정. 표의 0.76m는 기준 자세와 목표 사이 거리.
 - **반복 실행** · 같은 설정으로 한 번 더 목표에 도착. AMCL 위치 RMSE 0.33m, 최종 목표 위치 오차 0.80m. [실행 결과 JSON](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/results/kitti07/amcl-nav2-repeat-metrics.json)
-- **영상 읽기** · 보라색은 Nav2 계획 경로, 청록색은 기준 이동 경로, 파란색은 AMCL, 주황색은 휠 오도메트리. 오른쪽에 주행 명령, 위치 오차, 목표까지 남은 거리를 표시. [주행 MP4](/content/videos/blog/rgbd-mapping-relocalization/kitti07-amcl-nav2.mp4)
+- **현재 위치** · 파란 원과 `AMCL` 라벨은 추정 위치, 청록색 `+`는 시뮬레이션 기준 위치.
+- **궤적** · 보라색은 Nav2 계획 경로, 파란 점선은 AMCL, 청록색 실선은 시뮬레이션 기준, 주황색은 휠 오도메트리. 오른쪽에 주행 명령, 위치 오차, 목표까지 남은 거리를 표시. [주행 MP4](/content/videos/blog/rgbd-mapping-relocalization/kitti07-amcl-nav2.mp4?v=amcl-marker)
 - **평가 범위** · 가상 라이다와 AMCL이 같은 점유지도를 사용. 이 결과는 해당 시뮬레이션 구간의 성능이며 실제 차량·센서와 다른 도로 구간은 별도 검증 대상. [Docker 실행·영상 생성 명령](https://github.com/YooJuno/rgbd-map-lab#kitti-07-저장-지도에서-amcl과-nav2-주행)
 
 ## Málaga · 2D 점유지도와 저장 지도 재위치추정
