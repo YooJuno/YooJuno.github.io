@@ -20,21 +20,6 @@ summary: "Pillar·CenterPoint의 원리와 모델 입력·검출 결과 해석."
 - [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)
 - **3D 객체 검출 — CenterPoint** — 현재 글
 
-<details class="post-toc" id="목차">
-<summary>목차</summary>
-
-1. [검출 결과의 의미](#1-검출-결과의-의미)
-2. [Pillar와 CenterPoint](#2-pillar와-centerpoint)
-3. [모델 입력과 좌표계](#3-모델-입력과-좌표계)
-4. [앱의 두 모델](#4-앱의-두-모델)
-5. [Box Decoding과 NMS](#5-복호화와-중복-억제)
-6. [실제 화면과 점수 필터](#6-실제-화면과-점수-필터)
-7. [Detection과 Tracking](#7-검출과-추적)
-8. [적용·평가 기준](#8-적용평가-기준)
-9. [참고 자료](#9-참고-자료)
-
-</details>
-
 ## 1. 검출 결과의 의미
 
 | 작업 | 출력 | 예시 |

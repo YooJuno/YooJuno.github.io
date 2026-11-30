@@ -18,18 +18,6 @@ summary: "ROS 2 Jazzy에서 위경도 웨이포인트로 주행하는 방법."
 
 [GPS·GNSS·RTK 원리](/blog/gnss-rtk-basics/) · [Nav2 위치 추정과 경로 계획](/blog/nav2-navigation-study/)
 
-<details class="post-toc" id="목차">
-<summary>목차</summary>
-
-1. [위치 추정](#위치-추정)
-2. [좌표 정렬](#좌표-정렬)
-3. [Gazebo 실행](#gazebo-실행)
-4. [웨이포인트](#웨이포인트)
-5. [Costmap](#costmap)
-6. [현장 점검](#현장-점검)
-
-</details>
-
 ## 위치 추정
 
 <figure class="post-figure">

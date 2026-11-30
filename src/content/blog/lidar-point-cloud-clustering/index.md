@@ -19,20 +19,6 @@ LiDAR Studio의 Euclidean 3D·Projected XY 구현을 기준으로 거리 조건,
 - **포인트 클라우드 클러스터링** — 현재 글
 - [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)
 
-<details class="post-toc" id="목차">
-<summary>목차</summary>
-
-1. [입력과 출력](#1-입력과-출력)
-2. [거리와 연결 성분](#2-거리와-연결-성분)
-3. [3D·XY Clustering과 DBSCAN](#3-3dxy밀도-기반-군집화)
-4. [Spatial Hashing과 Bounding Box](#4-공간-해시와-박스-추정)
-5. [주요 파라미터](#5-주요-파라미터)
-6. [실제 화면과 비교 절차](#6-실제-화면과-비교-절차)
-7. [오류 진단과 검증](#7-오류-진단과-검증)
-8. [참고 자료](#8-참고-자료)
-
-</details>
-
 ## 1. 입력과 출력
 
 LiDAR Studio의 기하 처리 경로는 다음과 같다.

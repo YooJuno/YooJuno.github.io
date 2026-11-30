@@ -21,19 +21,6 @@ Nav2 Controller는 경로·현재 상태·로컬 장애물 정보를 받아 **�
 
 > **기준: ROS 2 Jazzy · Nav2 소스 `645abd9` · 검토 2026-11-15.** 수치와 YAML은 학습용 예시다. 실기체 성능·안전 검증 결과가 아니며, 설치된 패키지의 파라미터와 대조해야 한다.
 
-<details class="post-toc" id="목차">
-<summary>목차</summary>
-
-1. [컨트롤러 비교](#1-컨트롤러-비교)
-2. [구동 모델과 제한](#2-구동-모델과-제한)
-3. [Pure Pursuit와 RPP](#3-pure-pursuit와-rpp)
-4. [DWB](#4-dwb)
-5. [MPPI](#5-mppi)
-6. [Goal Checker와 Progress Checker](#6-도착진행-판정)
-7. [튜닝과 비교 실험](#7-튜닝과-비교-실험)
-
-</details>
-
 ## 1. 컨트롤러 비교
 
 문헌의 local planner는 로봇 주변에서 실행할 궤적·명령을 계산하는 역할을 가리키기도 한다. Nav2에서는 이 역할을 Controller 플러그인으로 구현한다. Pure Pursuit·DWA·MPC라는 **알고리즘 계열**과 RPP·DWB·MPPI라는 **구현**을 구분해서 읽는다.

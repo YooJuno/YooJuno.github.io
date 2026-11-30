@@ -22,17 +22,6 @@ summary: "위성 측위 원리, RTK 보정, 야외 로봇의 위치 품질 확�
 <figcaption>GPS III SV10 운송 준비. Amanda Flower / U.S. Space Force · 퍼블릭 도메인. <a href="https://www.dvidshub.net/image/9470840/gps-iii-buckley-space-force-base">원본</a></figcaption>
 </figure>
 
-<details class="post-toc" id="목차">
-<summary>목차</summary>
-
-1. [측위 원리](#측위-원리)
-2. [측위 오차](#측위-오차)
-3. [RTK](#rtk)
-4. [보정 통신](#보정-통신)
-5. [좌표와 현장 점검](#좌표와-현장-점검)
-
-</details>
-
 ## 측위 원리
 
 1. **위성 송신** — 송신 시각, 위성 식별 코드, 궤도 정보를 방송한다.
