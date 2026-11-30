@@ -23,22 +23,6 @@ LiDAR ground segmentation은 포인트 클라우드에서 **지면에 해당하�
 - [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)
 - [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)
 
-<details class="post-toc" id="목차">
-<summary>목차</summary>
-
-1. [지면과 주행 가능 영역](#1-지면과-주행-가능-영역)
-2. [기본 분리 방식](#2-기본-분리-방식)
-3. [GSeg3D 논문과 구현](#3-gseg3d-논문과-구현)
-4. [FugSeg 논문과 구현](#4-fugseg-논문과-구현)
-5. [비교와 선택 기준](#5-비교와-선택-기준) · [LiDAR Studio 적용](#52-lidar-studio의-구현)
-6. [ROS 2 적용](#6-ros-2-적용)
-7. [센서별 튜닝](#7-센서별-튜닝)
-8. [평가 지표와 실험](#8-평가-지표와-실험)
-9. [실패 사례](#9-실패-사례)
-10. [참고 자료](#10-참고-자료)
-
-</details>
-
 ## 1. 지면과 주행 가능 영역
 
 ### 1.1 서로 다른 판단
