@@ -1,34 +1,56 @@
 ---
-title: "Deep Tracking Control의 발 디딤 계획과 보행 추종"
+title: "Deep Tracking Control"
 slug: "deep-tracking-control"
 date: "2026-11-30"
 category: "Control"
 tags: [DTC, MPC, Reinforcement Learning, ANYmal, Legged Locomotion]
-summary: "모델 기반 최적화로 발 디딤을 계획하고 강화학습 정책으로 추종하는 4족 보행 제어 구조."
+summary: "모델이 계획한 발 디딤 위치를 강화학습 정책으로 추종하는 4족 보행 제어."
 ---
 
-발을 놓을 수 있는 면이 좁은 징검다리에서는 접촉 위치를 정확히 골라야 한다. 실제로 발을 디디는 순간에는 지면이 미끄럽거나, 계획에 사용한 높이와 접촉 높이가 달라질 수도 있다. ETH Zürich의 Deep Tracking Control(DTC)은 이 두 문제를 **모델 기반 발 디딤 계획**과 **강화학습 기반 추종**으로 다룬다. [Deep Tracking Control 논문](https://arxiv.org/abs/2309.15462)
+징검다리에서는 발을 놓을 자리가 좁다. 발판이 움직이면 착지한 뒤에도 균형을 잡아야 한다. Deep Tracking Control(DTC)은 **발 디딤은 모델로 계획하고, 실제 보행은 강화학습 정책으로 추종하는** 방식이다.
 
-## 계획기와 추종 정책
+<figure class="post-figure">
 
-| 단계 | 처리 | 결과 |
-| --- | --- | --- |
-| 지형 인식 | 주변 고도 지도에서 바닥의 높이와 지지 가능한 영역을 얻는다. | 계획기가 사용할 지형 형상 |
-| 모델 기반 계획 | 제한된 미래 구간의 지형, 발 접촉과 로봇 운동 조건을 고려해 궤적을 최적화한다. 실제 제어에서는 새 관측에 맞춰 반복해서 계획하는 MPC 방식을 쓴다. | 기준 보행과 발 디딤 위치 |
-| 학습 기반 추종 | 정책이 계획된 발 위치와 로봇 상태, 지형 관측을 사용해 실행할 동작을 결정한다. | 상황에 맞춘 관절 동작과 발 디딤 추종 |
+![ANYmal이 좁은 보, 계단, 징검다리 등 여러 지형을 지나는 사진](./dtc-terrain.webp)
 
-계획기는 어느 발을 어디에 놓을지 미리 정할 수 있다. 추종 정책은 관절과 몸체 상태를 보면서 발이 늦게 닿거나 지면이 움직이는 상황에 대응한다. 논문의 정책은 최적화된 발 위치를 관측에 사용하고, 최적화기가 계산한 몸체 자세 전체에 의존하지 않는 방식으로 설계됐다. 이 선택은 저자들이 다른 궤적 최적화기로 바꿔 실험했을 때 추종을 유지한 이유 중 하나다. [논문 본문](https://arxiv.org/html/2309.15462v2)
+<figcaption>ANYmal의 여러 지형 보행 시험. 논문 그림 1.</figcaption>
+</figure>
 
-## 시뮬레이션 학습과 실제 실행
+## 발 디딤 계획과 추종
 
-학습 중에는 궤적 최적화기가 기준 발 디딤을 만든다. 정책은 시뮬레이션에서 그 발 위치를 추종하며, 관측과 실제 접촉이 어긋나는 경우에도 균형을 유지하도록 연습한다. 예를 들어 지도에 높이 오차가 있는 경우를 학습하면, 실제 실행 중 계획과 접촉이 크게 어긋났을 때 몸체와 관절에서 얻는 감각을 활용할 수 있다.
+1. **계획.** 궤적 최적화기 TAMOLS가 [고도 지도](/blog/elevation-mapping-cupy/)에서 발을 놓을 위치를 계산한다. 실행 중에는 새 관측을 반영해 계획을 반복 갱신한다.
+2. **추종.** 정책은 목표 발 위치와 현재 발에서 목표까지의 높이 표본, 관절·몸체 상태를 읽고 관절 목표 위치를 출력한다.
+3. **학습.** 시뮬레이션에서 지도 높이 오차를 경험하며 발이 예상과 다르게 닿았을 때도 관절과 몸체 감각을 이용해 균형을 잡도록 학습한다. [논문 제어 구조](https://arxiv.org/html/2309.15462v2#S4)
 
-실행 시에는 주변 지형이 바뀔 때마다 계획을 갱신하고, 추종 정책은 들어오는 로봇 상태에 맞춰 동작을 계산한다. 이 구조에서 고도 지도의 역할은 발판 후보를 제공하는 것이다. 계획기의 지형 표현, 센서 좌표와 관측 타이밍은 함께 맞아야 한다. [고도 지도 처리 방식](/blog/elevation-mapping-cupy/)
+<figure class="post-figure">
 
-## 논문에서 확인한 성능과 프로젝트 적용 범위
+![궤적 최적화기와 추종 정책이 시뮬레이션 학습과 실물에서 연결되는 도식](./dtc-architecture.webp)
 
-논문 저자는 ANYmal에서 발판이 드문 지형과 접촉 불확실성이 큰 지형을 평가했다. 시뮬레이션 장애물 코스에서 목표 진행 속도 **1m/s**로 통과했고, 실물 시험에서는 폭 **0.6m**의 틈 네 개가 이어진 경로와 길이 **1.8m**의 보를 각각 네 번 통과했다고 보고했다. 시험 횟수와 지형 조건은 해당 논문의 실험 설정에 해당한다. [실험 조건과 비교 결과](https://arxiv.org/html/2309.15462v2)
+<figcaption>시뮬레이션 학습과 실물 제어 구조. 논문 그림 8.</figcaption>
+</figure>
 
-3D Navigation 제안에서는 계단 앞에서 고도 지도로 발 위치를 판단하고, 계획한 보행을 추종하는 제어 후보로 DTC를 검토했다. 실제 프로젝트에서 실행한 제어 실험은 공개 Go2 예제를 활용한 시뮬레이션 보행 학습이었다. Gazebo에서 계단 고도 지도와 평면 경계도 확인했다. [프로젝트와 실험 범위](/blog/quadruped-elevation-mapping/)
+## ANYmal 실험
 
-DTC에서 정책이 추종하는 기준은 모델 기반 최적화기가 계산한 발 위치다. 다른 후보인 PGTT의 공개 구현은 주변 높이 지도와 각 다리의 보행 위상을 관절 정책에 입력한다. [Phase-Guided Terrain Traversal](/blog/phase-guided-terrain-traversal/)
+논문 저자의 ANYmal은 시뮬레이션 장애물 코스를 **1m/s**로 통과했다. 실물에서는 폭 **0.6m**인 틈 네 개를 연달아 건너는 경로와 길이 **1.8m**의 보를 각각 네 번 통과했다. [논문 실험 결과](https://arxiv.org/html/2309.15462v2#S2)
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem">
+
+<figure class="post-figure">
+
+![ANYmal이 높이가 다른 징검다리와 움직이는 나무 발판을 밟는 장면](./dtc-stepping-stones.webp)
+
+<figcaption>높이가 다른 징검다리와 고정되지 않은 발판. 논문 그림 6.</figcaption>
+</figure>
+
+<figure class="post-figure">
+
+![ANYmal이 흔들리는 발판, 미끄러운 지면과 센서로 관측하지 못한 계단을 지나는 장면](./dtc-robustness.webp)
+
+<figcaption>움직이는 발판, 미끄러운 지면, 센서로 관측하지 못한 계단. 논문 그림 2.</figcaption>
+</figure>
+
+</div>
+
+층간 이동 프로젝트에서는 DTC를 제어 후보로 검토했다. 프로젝트의 보행 학습은 공개 Go2 예제로 진행했다. Isaac Lab에서는 GPU 제약으로 학습을 지속하기 어려웠고, MuJoCo에서는 약 6시간 학습한 뒤에도 안정적인 기본 보행을 얻기 어려웠다. [Go2 MuJoCo 예제](https://github.com/darshmenon/quadruped-dog-rl)
+
+그림 출처는 Fabian Jenelten, Junzhe He, Farbod Farshidian, Marco Hutter의 [DTC: Deep Tracking Control](https://arxiv.org/html/2309.15462v2)이며 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)을 따른다.
