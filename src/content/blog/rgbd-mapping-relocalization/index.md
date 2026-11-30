@@ -1,5 +1,5 @@
 ---
-title: "카메라 SLAM 실험 · 맵핑, 루프 클로징, 재위치추정"
+title: "카메라 SLAM과 Nav2 주행"
 slug: "rgbd-mapping-relocalization"
 date: "2026-11-29"
 updated: "2026-11-30"
