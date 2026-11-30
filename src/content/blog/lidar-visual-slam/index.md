@@ -34,7 +34,11 @@ KITTI 02의 **5.07 km 실제 도로 주행**에서 스테레오 카메라와 Vel
 
 ## Back End
 
-RTAB-Map에서 **동일한 odometry와 그래프 최적화 설정**을 사용했다. 인접 키프레임은 공유 odometry로 연결하고, 재방문 edge를 받아들이면 전체 Pose Graph를 갱신한다. RTAB-Map은 영상과 LiDAR 등록 전략을 바꿔 실행할 수 있고 같은 형식으로 그래프와 격자를 저장한다. [RTAB-Map 등록 전략](https://introlab.github.io/rtabmap/api/latest/classrtabmap_1_1Rtabmap.html)
+RTAB-Map을 선택한 이유는 **같은 Pose Graph에서 영상 정합과 영상 + LiDAR ICP를 비교할 수 있기 때문**이다. 두 모드에서 공유 odometry로 인접 노드를 연결한다. 재방문 edge를 추가하면 동일한 최적화 설정으로 전체 Pose Graph를 갱신하고 보정된 자세로 지도를 만든다. 두 모드 모두 같은 형식으로 그래프와 격자를 저장한다. [RTAB-Map 등록 전략](https://introlab.github.io/rtabmap/api/latest/classrtabmap_1_1Rtabmap.html)
+
+## Loop Closure
+
+Front End는 영상에서 재방문 후보를 검색하고 상대 자세를 검증한다. Back End는 검증된 상대 자세를 Pose Graph의 edge로 사용한다.
 
 | 설정 | Place Recognition | 재방문 상대 자세 |
 | --- | --- | --- |
@@ -42,8 +46,6 @@ RTAB-Map에서 **동일한 odometry와 그래프 최적화 설정**을 사용했
 | Stereo + LiDAR | 영상 단어 검색 | 영상으로 초기 자세를 구하고 LiDAR ICP로 보정 |
 
 ICP는 점군을 0.40 m voxel로 줄인 뒤 최대 2.0 m 이내의 대응을 찾는다. 설정한 최소 대응 비율은 20%다. [C++ 설정](https://github.com/YooJuno/lidar-visual-slam/blob/main/cpp/replay.cpp)
-
-## Loop Closure
 
 입력은 스테레오 4,661프레임이다. 융합 실행에서 933개 시점의 실제 스캔을 불러왔다. 두 모드에 공통으로 남은 그래프 자세 **933개**를 같은 KITTI 기준과 3D 강체 정렬해 비교했다.
 
@@ -55,7 +57,6 @@ ICP는 점군을 0.40 m voxel로 줄인 뒤 최대 2.0 m 이내의 대응을 찾
 
 <figcaption>위는 앞선 통과, 아래는 재방문이다. 두 영상이 연결되면 Pose Graph는 전체 구간의 자세를 다시 계산한다.</figcaption>
 </figure>
-
 
 <figure class="post-figure">
 
