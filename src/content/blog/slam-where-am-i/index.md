@@ -87,7 +87,7 @@ Monocular를 제외한 두 방식은 한 번의 입력으로 깊이 정보를 �
 
 ## 이미지 만으로 3차원 정보를 얻는 것이 어떻게 가능한가?
 
-### [Image Projection]
+### Image Projection
 
 2D 세계인 이미지와 3D 세계인 실제 세계와의 관계를 설명한다. 아래의 내부·외부 파라미터를 알면 3D 점을 2D 이미지에 투영할 수 있다. 반대로 2D 픽셀에서 3D 점을 구하려면 깊이나 다른 시점의 관측 같은 추가 정보가 필요하다.
 
@@ -145,7 +145,7 @@ Monocular를 제외한 두 방식은 한 번의 입력으로 깊이 정보를 �
 - 2D point ⇒ 이미지 상의 점의 좌표로 확인 가능
 - **3D point⇒ 이미지들 간의 유사함을 이용하여 상대적인 위치를 추정해나감(Tracking).**
 
-### [Triangulation]
+### Triangulation
 
 서로 다른 시점에서 점 P를 바라보는 매칭쌍의 관계를 이용하여 점 P의 3차원 위치 정보를 알아낸다.
 
@@ -154,7 +154,9 @@ Monocular를 제외한 두 방식은 한 번의 입력으로 깊이 정보를 �
 - 이 때 이미지 상의 점 p1, p2는 Feature Extraction으로 획득하며, Feature Matching을 통해 이 두 점이 같은 같은 Feature임을 알 수 있다.
 - 이 과정을 다 수 반복하여 다수의 3차원 점을 획득한다.
 
-### [Feature Point]
+<div id="feature-point" class="post-heading-anchor" aria-hidden="true"></div>
+
+### Feature Extraction과 Matching
 
 Computer Vision에서는 특징이 가지는 픽셀을 표현하고 있음.
 
@@ -166,7 +168,7 @@ Computer Vision에서는 특징이 가지는 픽셀을 표현하고 있음.
     
     - **SIFT** : 이미지 피라미드를 이용하여 특징점의 크기 변화에도 추출이 용이함.
     - **ORB** : 속도에 중점을 두는 알고리즘으로 비교적 빠른 추출 속도를 보임.
-    - **Bag of words**
+    - **Bag of Words**
         
         추출한 Feature들을 군집화 “**bag**” 안에 분류되어 저장됨. 저장된 Feature는 추후에 SLAM 전반에서 사용됨. 일종의 Database라고 이해하면 쉽다.
         
@@ -178,7 +180,7 @@ Computer Vision에서는 특징이 가지는 픽셀을 표현하고 있음.
     
     - 위의 사진처럼 Feature 쌍을 추출하여 Triangulation을 거쳐 점 P의 좌표를 얻어낼 수 있다.
 
-이 처럼 **feature**를 추출하여 사용하는 SLAM을 **feature-based SLAM**이라 한다. 이와는 다르게 영상에서 feature를 추출하지 않고 Pixel정보를 그대로 사용하는 방식을 **Direct SLAM**이라 한다. ORB feature를 사용하는 ORB-SLAM은 feature-base SLAM 방식이며 아래에서는 ORB-SLAM에 대해 더 자세히 다룰 예정이다.
+이 처럼 **feature**를 추출하여 사용하는 SLAM을 **feature-based SLAM**이라 한다. 이와는 다르게 영상에서 feature를 추출하지 않고 Pixel정보를 그대로 사용하는 방식을 **Direct SLAM**이라 한다. ORB feature를 사용하는 ORB-SLAM은 feature-based SLAM 방식이며 아래에서는 ORB-SLAM에 대해 더 자세히 다룰 예정이다.
 
 ![](./image_15.png)
 
@@ -193,7 +195,9 @@ https://blog.naver.com/dnjswns2280/222086846193
 
 https://jaehoon-daddy.tistory.com/42
 
-### [Perspective n Points ⇒ SolvePnP()]
+<div id="perspective-n-points-solvepnp" class="post-heading-anchor" aria-hidden="true"></div>
+
+### Perspective-n-Point (PnP)
 
 **Triangulation**을 통해 알아낸 다수의 3차원 점을 사용하여 3차원 공간에서 카메라의 위치, 자세 성분을 알아낼 수 있다.
 
@@ -207,7 +211,7 @@ https://jaehoon-daddy.tistory.com/42
 
 https://jaehoon-daddy.tistory.com/48
 
-### [**Bundle Adjustment]**
+### Bundle Adjustment
 
 초기 위치, 자세 추정이 끝났다면 이 후에 들어오는 전체 이미지에 대한 위치, 자세를 최적화 하여 오차를 수정해야한다. SLAM 에서는 **BA** 방식을 사용하여 3D Point들의 오차와 Camera Parameter의 오차를 줄여나가 위치 및 자세를 최적화 한다.
 
@@ -217,7 +221,9 @@ https://jaehoon-daddy.tistory.com/48
 
 아래 예시는 ORB feature를 사용하는 ORB-SLAM에 대한 내용임.
 
-### **Tracking,** **Local Mapping**, **Loop Closing 세 개의 쓰레드로 구성**
+<div id="tracking-local-mapping-loop-closing-세-개의-쓰레드로-구성" class="post-heading-anchor" aria-hidden="true"></div>
+
+### Tracking · Local Mapping · Loop Closure
 
 ![](./image_6-1.png)
 
@@ -225,14 +231,14 @@ https://jaehoon-daddy.tistory.com/48
 
 ### 1. Tracking
 
-영상에서 특징점을 추출하여 Key frame을 생성하고, 카메라의 위치, 자세를 추정하는 과정
+영상에서 특징점을 추출해 카메라 자세를 추정하고, 지도에 추가할 Keyframe을 선별한다.
 
-**1. Key frame 추출**
+**1. Keyframe Selection**
 
-- 입력으로 들어오는 모든 frame을 사용하는 것이 아닌, 지도 생성에 유의미한 frame만을 **선별하여** 사용하는데, 이 때 사용되는 frame을 **Key frame**이라 한다.
-- Key frame을 추출하는 이유
+- 입력으로 들어오는 모든 frame을 사용하는 것이 아닌, 지도 생성에 유의미한 frame만을 **선별하여** 사용하는데, 이 때 사용되는 frame을 **Keyframe**이라 한다.
+- Keyframe을 선별하는 이유
     
-    일반 카메라의 경우 대부분 30fps의 frame rate(1초에 30장)로 영상을 촬영한다. 1초 동안 30장, 1분 동안 1800장, 10분 동안 18000장의 이미지를 입력 받게 되는 것이다. 모든 이미지의 정보를 사용하면 더 좋은 Map을 만들 수 있겠지만, 실제로는 연산량이 과도하게 많아져 실시간성을 보장하지 못하게 된다. 또한 Noise가 있는 이미지가 입력으로 들어오는 경우 결과에 악영향을 미치기도 한다. 이러한 이유로 Key frame을 선별하여 Map을 생성한다.
+    일반 카메라의 경우 대부분 30fps의 frame rate(1초에 30장)로 영상을 촬영한다. 1초 동안 30장, 1분 동안 1800장, 10분 동안 18000장의 이미지를 입력 받게 되는 것이다. 모든 이미지의 정보를 사용하면 더 좋은 Map을 만들 수 있겠지만, 실제로는 연산량이 과도하게 많아져 실시간성을 보장하지 못하게 된다. 또한 Noise가 있는 이미지가 입력으로 들어오는 경우 결과에 악영향을 미치기도 한다. 이러한 이유로 Keyframe을 선별하여 Map을 생성한다.
     
 
 **2. Pose Estimation**
@@ -248,46 +254,48 @@ https://jaehoon-daddy.tistory.com/48
 
 ### 2. Local Mapping
 
-Map에 대해 중복되는 Key frame과 Tracking 후의 point들을 최적화 하는 쓰레드.
+Local Mapping은 새 Keyframe의 관측점과 주변 Keyframe의 자세를 최적화하는 스레드다.
 
 ⇒ 생성 중인 Map을 최적화 하는 단계.
 
-1. **Key frame 입력**
-    - Tracking 과정에서 생성된 Key Frame을 입력으로 받는다.
+1. **Keyframe 입력**
+    - Tracking 과정에서 생성된 Keyframe을 입력으로 받는다.
 2. **Map point 선별**
-    - Tracking 후에 생긴 Map Point와 삽입된 Key Frame을 비교하여 Bad points 제거
+    - Tracking 후에 생긴 Map Point와 삽입된 Keyframe을 비교하여 Bad points 제거
         - Bad point? : 흐릿하거나 Tracking에 도움이 되지 못하는 점을 의미
 3. **새로운 Map point 생성**
     - 현재 입력 frame과 겹치는 부분이 있는 프레임들을 탐색
     - 두 frame에서 찾은 Map Point 쌍을 사용하여 Triangulation 진행
 4. **Local Bundle Adjustment (Local BA)**
-    - 현재 Key frame과 주변 Key frame의 카메라 위치·자세, 이들이 관측한 3D Map Point를 함께 최적화하여 재투영 오차를 줄인다.
-5. **Key frame 선별**
-    - 관측하는 Map Point의 대부분이 다른 Key frame들에서도 충분히 관측되는 중복 Key frame을 제거한다.
+    - 현재 Keyframe과 주변 Keyframe의 카메라 위치·자세, 이들이 관측한 3D Map Point를 함께 최적화하여 재투영 오차를 줄인다.
+5. **Keyframe 선별**
+    - 관측하는 Map Point의 대부분이 다른 Keyframe들에서도 충분히 관측되는 중복 Keyframe을 제거한다.
 
-**⇒ 이 과정을 통해 Map 생성에 유의미한 Key frame만을 선별하고 Map의 error를 줄여나갈 수 있다.**
+**⇒ 이 과정을 통해 Map 생성에 유의미한 Keyframe만을 선별하고 Map의 error를 줄여나갈 수 있다.**
 
 [출처] https://www.youtube.com/watch?v=KEKtvMgrDhE&list=PLoJdZ7VvEiRNUxlIXlgy7Fh8ziyt4Hw50&index=6
 
-### 3. Loop Closing
+<div id="3-loop-closing" class="post-heading-anchor" aria-hidden="true"></div>
 
-현재 입력으로 들어오는 이미지에 대한 공간이 이전에 방문했던 곳인지 **Place recognition**으로 ****판별. 맞다면 현재 Map과 이전에 만들어둔 Map을 통합하는 쓰레드.
+### 3. Loop Closure
 
-- **Place recognition?**
+**Place Recognition**으로 이전에 방문한 장소를 찾고, 확인된 재방문 제약으로 지도와 궤적을 보정한다.
+
+- **Place Recognition**
     
-    **Visual vocabulary**를 사용하여 Key frame에 대한 이미지의 특징을 표현하고, 이를 **Recognition Database**와 비교하여 동일 장소인지 판단.
+    **Visual Vocabulary**를 사용하여 Keyframe에 대한 이미지의 특징을 표현하고, 이를 **Recognition Database**와 비교하여 동일 장소인지 판단.
     
-    - **Visual vocabulary** : 이미지의 특징을 표현한 Data(**Bag of words** 방법 중 하나)
+    - **Visual Vocabulary** : 이미지의 특징을 표현한 Data(**Bag of Words** 방법 중 하나)
     - **Recognition Database** : Visual vocabulary를 저장하는 DB
 
-**⇒ Loop Closing을 통해 Map 생성 시에 누적되었던 오차를 줄일 수 있다.**
+**Loop Closure로 지도에 누적된 오차를 줄인다.**
 
 [https://youtu.be/pRB5YoNmsb0?si=E-h33BORQeR-v7sj&t=195](https://youtu.be/pRB5YoNmsb0?si=E-h33BORQeR-v7sj&t=195)
 
 [https://youtu.be/5zQJG2tFnDs?si=v084hugRC9VO75Sy&t=40](https://youtu.be/5zQJG2tFnDs?si=v084hugRC9VO75Sy&t=40)
 
 - 빨간색 점 : 현재 입력 이미지에서 뽑힌 Feature Point중 Map의 Point와 같은 점들
-- 초록색(or 파란색) : 카메라의 경로를 나타내며 정확히는 Key frame의 위치다.
+- 초록색(or 파란색) : 카메라의 경로를 나타내며 정확히는 Keyframe의 위치다.
 - 하얀색 점(or 검은색) : Map에 저장된 Map point들
 
 [출처] https://www.youtube.com/watch?v=kupF_cQNgZ4&list=PLoJdZ7VvEiRNUxlIXlgy7Fh8ziyt4Hw50&index=7
@@ -296,8 +304,8 @@ Map에 대해 중복되는 Key frame과 Tracking 후의 point들을 최적화 �
 
 - SLAM은 입력으로 들어오는 데이터를 사용하여 실시간으로 Map을 생성하고 위치를 추정한다.
 - 이전의 입력과 현재 입력을 비교하여 상대적인 현재 위치를 추정한다. 현재 위치를 잃어버리면 Global relocalization을 통해 현재 위치를 지도에서 찾는다.
-- 지도는 Key Frame을 선별하여 생성한다. 생성한 지도는 저장했다가 다시 불러올 수 있다.
-- 이전에 방문 했던 곳을 재 방문 했을 때는 Loop Closing이 일어나며 누적된 Map의 오차를 수정한다.
+- 지도는 Keyframe을 선별하여 생성한다. 생성한 지도는 저장했다가 다시 불러올 수 있다.
+- 같은 장소를 다시 관측하면 Loop Closure로 누적 오차를 보정한다.
 
 # SfM과의 비교
 

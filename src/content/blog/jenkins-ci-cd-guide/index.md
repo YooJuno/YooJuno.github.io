@@ -53,7 +53,9 @@ Jenkins는 CI와 배포 작업을 실행·조정한다. 애플리케이션의 �
 
 `npm ci`는 lockfile을 바탕으로 설치하며 `package.json`과 불일치하면 실패한다. 의존성 오류를 숨기려고 CI에서 lockfile을 다시 생성하기보다, 변경을 로컬에서 검토해 함께 커밋한다. [npm ci 공식 문서](https://docs.npmjs.com/cli/v11/commands/npm-ci/).
 
-## 4. 작업 연결 설정
+<div id="4-작업-연결-설정" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 4. Pipeline과 SCM 설정
 
 - **Agent:** 아래 예시의 `linux-node22`는 예시 label이다. 실제 등록된 Agent와 일치시킨다. 해당 Agent에는 Git과 이 저장소 요구 범위를 만족하는 Node·npm이 준비돼 있어야 한다.
 - **Pipeline 종류:** Multibranch Pipeline 또는 Pipeline from SCM으로 저장소와 `Jenkinsfile`을 연결한다.

@@ -1,5 +1,5 @@
 ---
-title: "EKF 센서 융합"
+title: "EKF Sensor Fusion"
 slug: "ekf-sensor-fusion"
 date: "2026-11-12"
 category: "Perception"
@@ -20,7 +20,7 @@ EKF(Extended Kalman Filter)는 **운동 모델의 예측을 센서 관측으로 
 <summary>목차</summary>
 
 1. [기준 논문](#1-기준-논문)
-2. [센서 퓨전의 기본 개념](#2-센서-퓨전의-기본-개념)
+2. [Sensor Fusion 기본 개념](#2-센서-퓨전의-기본-개념)
 3. [1차원 계산 예제](#3-1차원-계산-예제)
 4. [2D 로봇의 예측 모델](#4-2d-로봇의-예측-모델)
 5. [관측 보정과 이상치 처리](#5-관측-보정과-이상치-처리)
@@ -54,7 +54,9 @@ EKF(Extended Kalman Filter)는 **운동 모델의 예측을 센서 관측으로 
 
 아래 예제는 위치 x·y와 yaw의 학습용 모델이며 패키지 내부 모델과는 다르다.
 
-## 2. 센서 퓨전의 기본 개념
+<div id="2-센서-퓨전의-기본-개념" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 2. Sensor Fusion 기본 개념
 
 ![이전 상태와 공분산에 운동 모델을 적용한 뒤 관측 잔차와 Kalman gain으로 보정하는 EKF 처리 흐름](./ekf-cycle.svg)
 
@@ -68,7 +70,7 @@ EKF(Extended Kalman Filter)는 **운동 모델의 예측을 센서 관측으로 
 | `f` | 상태 전이 함수 | 속도·회전으로 다음 위치 예측 |
 | `h` | 관측 함수 | 상태에서 센서가 측정하는 값 계산 |
 | `P` | 상태 추정 오차 공분산 | 위치·방향 오차의 크기와 상관관계 |
-| `Q_d` | 한 예측 구간의 과정 잡음 공분산 | 입력 잡음·모델 오차의 상태 영향 |
+| `Q_d` | 한 예측 구간의 process noise 공분산 | 입력 잡음·모델 오차의 상태 영향 |
 | `R` | 관측 잡음 공분산 | 위치 측정 오차의 분산 |
 
 예제에서는 휠 속도·자이로 각속도를 예측 입력 `u`로 사용한다. ROS 설정에서는 같은 물리량을 상태 보정 관측으로 사용한다. 센서의 역할은 추정기 설계에 따라 달라진다.
@@ -89,7 +91,7 @@ EKF는 평균·공분산을 유지하고 현재 추정점 주변에서 비선형
 
 ### 2.3 표준편차·분산·공분산
 
-**표준편차는 값이 평균 주변에 퍼지는 규모, 분산은 그 표준편차의 제곱**이다. 센서 퓨전에서는 주로 측정 오차나 추정 오차의 퍼짐을 다룬다.
+**표준편차는 값이 평균 주변에 퍼지는 규모, 분산은 그 표준편차의 제곱**이다. Sensor Fusion에서는 주로 측정 오차나 추정 오차의 퍼짐을 다룬다.
 
 예를 들어 x 위치 오차의 표준편차가 `0.2 m`라면 분산은 `0.04 m²`다. 이 값은 “오차가 최대 20 cm”라는 상한이 아니라 분포의 퍼짐을 나타낸다.
 
@@ -244,7 +246,9 @@ F = ∂f/∂x = [ 1  0  -v Δt sin(ψ) ]
 
 방향이 0이면 `F[1,2]=vΔt`다. 작은 yaw 오차가 다음 y 위치 오차로 전달된다. **평균 상태는 비선형 함수 `f`로 이동시키고, 오차는 그 주변의 Jacobian `F`로 전파한다**는 구분이 핵심이다.
 
-### 4.3 과정 잡음과 시간 간격
+<div id="43-과정-잡음과-시간-간격" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 4.3 Process Noise와 시간 간격
 
 입력 속도·각속도의 오차 공분산을 `M`이라고 하면, 이 예제의 입력 잡음은 다음처럼 상태 공간으로 전달된다.
 
@@ -259,7 +263,7 @@ P⁻  = F P⁺ Fᵀ + Q_d
 
 여기서는 **매 갱신 구간에 일정하게 적용되는 입력 오차의 분산**을 `M`으로 둔다. 연속시간 백색 잡음의 spectral density를 사용하는 관성 항법 모델은 이산화 방식이 다르다. 위 식만 보고 모든 `Q`에 `Δt²`를 곱하지 않는다.
 
-실제 미끄럼·관절 유격·자이로 bias 같은 오차가 이 모델에 없으면, 입력 잡음만으로는 설명이 부족하다. 모델에 상태를 추가할지, 과정 잡음으로 근사할지 구분해야 한다.
+실제 미끄럼·관절 유격·자이로 bias 같은 오차가 이 모델에 없으면, 입력 잡음만으로는 설명이 부족하다. 모델에 상태를 추가할지, process noise로 근사할지 구분해야 한다.
 
 ## 5. 관측 보정과 이상치 처리
 
@@ -304,7 +308,9 @@ P⁺ = (I - KH) P⁻ (I - KH)ᵀ + K R Kᵀ
 
 공분산의 대칭성과 양의 준정부호 특성을 수치적으로 유지하는 데 유리하다. 역행렬 계산 대신 선형 시스템을 풀고, 부동소수점 오차로 생긴 작은 비대칭을 정리한다. [Jazzy EKF 구현](https://github.com/cra-ros-pkg/robot_localization/blob/fea7fc3dcad81c533121e4aa2fb1087a0565d8cc/src/ekf.cpp)
 
-### 5.4 이상치 게이팅
+<div id="54-이상치-게이팅" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 5.4 NIS Gating
 
 잔차 크기를 관측 불확실성으로 정규화한 값이 NIS(Normalized Innovation Squared)다.
 
@@ -319,7 +325,7 @@ NIS = νᵀ S⁻¹ ν
 - 초기 위치가 크게 틀리면 관측을 계속 거부해 회복하지 못할 수 있다. 초기화·재초기화 정책이 별도로 필요하다.
 - timestamp 지연이나 좌표계 오류도 큰 NIS를 만든다. 이를 센서 잡음으로만 처리하면 원인을 놓친다.
 
-`robot_localization`의 `*_rejection_threshold`는 구현상 **거리 임계값을 제곱해** 이 값과 비교한다. 이 글의 NumPy 함수에 넣는 NIS 임계값 `9.21`과 같은 숫자 설정이 아니다. [게이팅 구현](https://github.com/cra-ros-pkg/robot_localization/blob/fea7fc3dcad81c533121e4aa2fb1087a0565d8cc/src/filter_base.cpp)
+`robot_localization`의 `*_rejection_threshold`는 구현상 **거리 임계값을 제곱해** 이 값과 비교한다. 이 글의 NumPy 함수에 넣는 NIS 임계값 `9.21`과 같은 숫자 설정이 아니다. [Gating 구현](https://github.com/cra-ros-pkg/robot_localization/blob/fea7fc3dcad81c533121e4aa2fb1087a0565d8cc/src/filter_base.cpp)
 
 ## 6. NumPy 실습
 
@@ -338,11 +344,11 @@ python3 src/content/blog/ekf-sensor-fusion/ekf_demo.py
 | 속도·각속도 잡음 표준편차 | `0.08 m/s`, `0.02 rad/s` |
 | 외부 x·y 위치 관측 | 1초마다, 각 축 표준편차 `0.30 m` |
 | 추가 이상치 | 30초 시점의 관측에 `[5, -5] m` 추가 |
-| 게이팅 | 위치 2차원 NIS `9.21` |
+| NIS gating | 위치 2차원 NIS `9.21` |
 
 위치 관측은 참값에 합성 잡음을 더한 것이다. 실제 GNSS 드라이버나 지도 정합기를 구현한 예제는 아니다. 모든 값은 같은 world 좌표계·같은 시각을 사용한다.
 
-보정 함수의 핵심 부분은 다음과 같다. 이 코드는 전체 예제에서 발췌했으며, 변수 생성과 게이팅을 포함한 완전한 실행 코드는 위 링크에서 확인한다.
+보정 함수의 핵심 부분은 다음과 같다. 이 코드는 전체 예제에서 발췌했으며, 변수 생성과 gating을 포함한 완전한 실행 코드는 위 링크에서 확인한다.
 
 ```python
 innovation = measurement - observation_jacobian @ state
@@ -378,7 +384,7 @@ corrected_covariance = (
 1. 실제 위치 관측 잡음은 그대로 두고, 필터에 전달하는 `R`만 100배 줄여 NIS와 거부 횟수를 확인한다.
 2. 위치 관측을 1초에서 5초 간격으로 줄여, 관측 사이의 위치 오차와 공분산을 비교한다.
 3. 측정 각속도에 일정한 bias를 더한다. 이 예제에는 bias 상태가 없으므로 직접 추정하지 못한다.
-4. 게이팅을 끄거나 임계값을 크게 바꿔, 30초 시점의 잘못된 관측이 경로에 미치는 영향을 확인한다.
+4. NIS gating을 끄거나 임계값을 크게 바꿔, 30초 시점의 잘못된 관측이 경로에 미치는 영향을 확인한다.
 
 이 실험은 참값과 예측에 같은 운동 모델을 사용한다. 실제 검증에서는 독립 기준 궤적과 지연·미끄럼·외부 파라미터 오차를 포함한다.
 
@@ -492,4 +498,4 @@ IMU의 중력 제거는 장착 자세·orientation 유효성·드라이버 출�
 - [Moore·Stouch, IAS-13, 2014 — robot_localization 원논문](https://github.com/cra-ros-pkg/robot_localization/blob/fea7fc3dcad81c533121e4aa2fb1087a0565d8cc/doc/robot_localization_ias13_revised.pdf): 센서 선택·공통 상태 표현·Joseph form.
 - [robot_localization, Jazzy 소스 기준점](https://github.com/cra-ros-pkg/robot_localization/tree/fea7fc3dcad81c533121e4aa2fb1087a0565d8cc): `filter_common.hpp`, `ekf.cpp`, `filter_base.cpp`, 센서 구성 문서.
 - [REP-105](https://github.com/ros-infrastructure/rep/blob/master/rep-0105.rst), [REP-145](https://github.com/ros-infrastructure/rep/blob/master/rep-0145.rst): 좌표계와 IMU 인터페이스.
-- [지면 분리: GSeg3D와 FugSeg](/blog/lidar-ground-segmentation/): 추정 자세·센서 좌표계가 지면 분리에 미치는 영향.
+- [Ground Segmentation: GSeg3D와 FugSeg](/blog/lidar-ground-segmentation/): 추정 자세·센서 좌표계가 지면 분리에 미치는 영향.

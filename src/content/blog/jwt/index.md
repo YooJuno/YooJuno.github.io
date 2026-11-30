@@ -7,10 +7,10 @@ tags:
   - Web
   - 보안
   - 인증
-summary: "서명·클레임 검증과 토큰 저장·갱신·폐기."
+summary: "서명과 claims 검증과 토큰 저장·갱신·폐기."
 ---
 
-JWT(JSON Web Token)는 **클레임을 전달하는 토큰 형식**이다. 인증 시스템에서는 발급자·사용 대상·유효 기간을 검증하고, 저장·갱신·폐기 정책을 별도로 관리한다. [RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519).
+JWT(JSON Web Token)는 **claim을 전달하는 토큰 형식**이다. 인증 시스템에서는 발급자·사용 대상·유효 기간을 검증하고, 저장·갱신·폐기 정책을 별도로 관리한다. [RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519).
 
 ## 1. JWT·JWS·JWE
 
@@ -21,14 +21,16 @@ base64url(header).base64url(payload).base64url(signature)
 ```
 
 - **Header:** 알고리즘 식별자 `alg`, 키 식별자 `kid`, 토큰 타입 등의 메타데이터.
-- **Payload:** 사용자 식별자·대상·만료 시각 등의 클레임.
+- **Payload:** 사용자 식별자·대상·만료 시각 등의 claim.
 - **Signature:** 앞의 두 부분을 결합한 데이터의 위변조를 검증하기 위한 값.
 
 JWS의 payload는 Base64URL로 인코딩돼 토큰 보유자가 읽을 수 있다. 비밀번호·비밀키·불필요한 개인정보는 제외한다. 암호화된 JWT는 JWE로 표현하며, 여기서는 서명된 JWS를 다룬다. [JWT 표현 방식](https://datatracker.ietf.org/doc/html/rfc7519#section-3).
 
-## 2. 클레임 검증
+<div id="2-클레임-검증" class="post-heading-anchor" aria-hidden="true"></div>
 
-| 클레임 | 의미 | 검증·관리 항목 |
+## 2. Claims 검증
+
+| Claim | 의미 | 검증·관리 항목 |
 | --- | --- | --- |
 | `iss` | 발급자 | 허용한 발급자와 일치 여부 |
 | `sub` | 주체 식별자 | 발급자 내 사용자 식별·계정 매핑 |
@@ -38,13 +40,13 @@ JWS의 payload는 Base64URL로 인코딩돼 토큰 보유자가 읽을 수 있�
 | `iat` | 발급 시각 | 서비스의 발급 시점 정책 충족 여부 |
 | `jti` | 토큰 식별자 | 중복 사용 탐지·폐기 이력 조회 |
 
-NumericDate는 Unix epoch 기준 **초** 단위다. `Date.now()`의 밀리초 값과 구분한다. 필수 클레임은 애플리케이션의 토큰 프로파일에서 정한다. [RFC 7519 클레임](https://datatracker.ietf.org/doc/html/rfc7519#section-4).
+NumericDate는 Unix epoch 기준 **초** 단위다. `Date.now()`의 밀리초 값과 구분한다. 필수 claim은 애플리케이션의 토큰 프로파일에서 정한다. [RFC 7519 Claims](https://datatracker.ietf.org/doc/html/rfc7519#section-4).
 
 API는 `role`·`scope`와 함께 대상 리소스의 접근 권한을 검사한다. 로그인 여부와 개별 주문의 수정 권한은 별개다.
 
 ## 3. 서버 검증 절차
 
-검증 라이브러리에 알고리즘·키·클레임 정책을 명시한다. Payload 디코딩과 서명 검증은 별도 절차다.
+검증 라이브러리에 알고리즘·키·claim 정책을 명시한다. Payload 디코딩과 서명 검증은 별도 절차다.
 
 1. 토큰의 크기·형식과 이 용도에서 허용하는 토큰 타입을 확인한다.
 2. 서버 설정의 알고리즘 허용 목록을 적용한다. 토큰의 `alg`를 그대로 신뢰하지 않는다.
@@ -90,7 +92,7 @@ OAuth 공개 클라이언트의 Refresh Token은 rotation 또는 sender-constrai
 
 ## 7. 세션·OAuth·OIDC
 
-서버 세션도 저장소를 공유하면 수평 확장이 가능하다. 반대로 JWT를 선택하면 키 배포·토큰 폐기·클레임 최신성 관리가 추가된다. 단일 서비스이고 즉시 세션 종료가 중요하다면 불투명한 세션 ID가 더 단순할 수 있다.
+서버 세션도 저장소를 공유하면 수평 확장이 가능하다. 반대로 JWT를 선택하면 키 배포·토큰 폐기·claim 갱신 정책가 추가된다. 단일 서비스이고 즉시 세션 종료가 중요하다면 불투명한 세션 ID가 더 단순할 수 있다.
 
 OAuth 2.0은 위임 인가에 관한 프레임워크이고, OIDC는 그 위에 인증 계층을 정의한다. OIDC의 **ID Token은 클라이언트가 로그인 결과를 확인하는 용도**이므로, 이를 그대로 API용 Access Token처럼 사용하지 않는다. OAuth Access Token이 항상 JWT인 것도 아니다. [OIDC ID Token](https://openid.net/specs/openid-connect-core-1_0.html#IDToken).
 

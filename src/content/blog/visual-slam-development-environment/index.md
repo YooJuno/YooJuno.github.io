@@ -37,7 +37,7 @@ Monocular와 Stereo 실행 파일을 혼동하지 않는다. 카메라만 사용
 
 ATE를 계산할 때는 기준 궤적·타임스탬프 연관·좌표 정렬·스케일 보정 사용 여부를 함께 기록한다. 서로 다른 정렬 조건으로 나온 숫자를 직접 비교하지 않는다.
 
-## 3. stella_vslam: mapping과 localization
+## 3. stella_vslam Mapping과 Localization
 
 core 라이브러리, examples 실행 파일, 선택한 viewer의 버전을 맞춘다. Vocabulary·영상·설정 파일 경로를 각각 지정한다.
 
@@ -67,7 +67,7 @@ Isaac ROS는 릴리스에 따라 ROS 배포판·JetPack·CUDA·컨테이너 구�
 ## 5. 실행 전 체크리스트
 
 - 입력 토픽·파일 형식·색상·해상도·프레임률.
-- 카메라 내부 파라미터·왜곡 모델·stereo baseline·camera–IMU 외부 파라미터.
+- Camera intrinsics·왜곡 모델·stereo baseline·camera–IMU extrinsics.
 - 타임스탬프 단위·센서 동기화·ROS clock 기준.
 - optical frame·base frame·TF 방향과 좌표축.
 - 코드·설정·Vocabulary·맵 파일 버전과 해시.

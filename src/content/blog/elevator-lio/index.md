@@ -39,10 +39,12 @@ summary: "엘리베이터의 수직 운동을 분리하는 LiDAR–IMU 추정 �
 
 *159–183초 구간. 정차 후 추정 높이는 출발 높이보다 약 4.0 m 높았다.* [Zhang 외, Elevator-LIO Dataset](https://huggingface.co/datasets/xiaofan0100/Elevator-LIO-Dataset) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-## 상태 모델과 IMU 전파
+<div id="상태-모델과-imu-전파" class="post-heading-anchor" aria-hidden="true"></div>
+
+## State Model과 IMU Propagation
 
 - 공개 구현의 반복 오차 상태 칼만 필터(IESKF)는 21차원 오차 상태를 사용한다. 여기에는 로봇의 자세·위치·속도, IMU 바이어스, 중력 벡터, 엘리베이터의 수직 변위·속도·가속도가 포함된다. [상태 정의](https://github.com/xiaofan4122/Elevator-LIO/blob/4868796/include/support/type.h#L31-L44)
-- 엘리베이터는 수직축을 따라 평행 이동한다고 가정한다. 아래 식에서 <code>R</code>은 IMU 좌표계의 벡터를 건물 기준 좌표계로 회전시키는 행렬이고, <code>e_z</code>는 위쪽 방향의 단위벡터다. [IMU 전파 코드](https://github.com/xiaofan4122/Elevator-LIO/blob/4868796/src/estimator/IMUProcess.cpp#L288-L319)
+- 엘리베이터는 수직축을 따라 평행 이동한다고 가정한다. 아래 식에서 <code>R</code>은 IMU 좌표계의 벡터를 건물 기준 좌표계로 회전시키는 행렬이고, <code>e_z</code>는 위쪽 방향의 단위벡터다. [IMU propagation 코드](https://github.com/xiaofan4122/Elevator-LIO/blob/4868796/src/estimator/IMUProcess.cpp#L288-L319)
 
 ~~~text
 a_world = R · (f_imu − b_a) + g
@@ -62,7 +64,9 @@ z_e⁺    = z_e + v_e · Δt + ½ a_e · Δt²
 - <code>f_imu</code>는 IMU 비력, <code>b_a</code>는 가속도 바이어스다. 회전과 중력 보정 후 엘리베이터 가속도 <code>a_e</code>를 빼면 로봇의 상대 가속도 <code>a_rel</code>이 된다.
 - 엘리베이터 내부에서 정지한 로봇의 <code>a_rel</code>은 0에 가깝다. 엘리베이터가 등속으로 이동하는 동안에는 가속도 <code>a_e</code>가 거의 0이다. 앞서 추정한 속도 <code>v_e</code>를 적분해 변위 <code>z_e</code>를 갱신한다.
 
-## LiDAR 점–평면 정합
+<div id="lidar-점평면-정합" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Point-to-Plane Registration
 
 - 스캔의 점 <code>p</code>를 지도 좌표로 옮기고, ikd-tree에서 찾은 이웃 점으로 국소 평면을 맞춘다. 평면 위의 점을 <code>q</code>, 단위 법선을 <code>n</code>이라 하면 잔차는 <code>r = nᵀ(p − q)</code>다. IESKF는 이 잔차로 자세와 위치를 반복 갱신한다. [잔차와 야코비안](https://github.com/xiaofan4122/Elevator-LIO/blob/4868796/src/estimator/ESEKF.cpp#L1359-L1377)
 - 수직 벽 가까이에서 스캔을 위아래로 이동시켜도 벽까지의 거리는 거의 같다. 바닥과 천장의 법선은 수직 방향이어서 높이 오차가 잔차에 반영된다.
@@ -92,7 +96,7 @@ z_e⁺    = z_e + v_e · Δt + ½ a_e · Δt²
 ## 건물 기준 오도메트리 계산
 
 1. **IMU 예측** · 보정한 IMU 가속도에서 필터가 추정한 엘리베이터 가속도를 빼고 적분해 로봇의 상대 위치 <code>p_rel</code>을 예측한다. 엘리베이터 가속도는 별도로 적분해 수직 변위 <code>z_e</code>를 예측한다.
-2. **LiDAR 보정** · 엘리베이터 내부의 점–평면 잔차로 <code>p_rel</code>과 자세를 갱신한다. 이 갱신은 교차 공분산을 통해 <code>z_e</code>에도 반영된다.
+2. **LiDAR 보정** · 엘리베이터 내부의 point-to-plane residual로 <code>p_rel</code>과 자세를 갱신한다. 이 갱신은 교차 공분산을 통해 <code>z_e</code>에도 반영된다.
 3. **위치 합성** · 건물 기준 위치는 <code>p_world = p_rel + z_e · e_z</code>다. 수직 평행 이동 모델이므로 x·y 위치와 자세는 그대로 쓰고, <code>/LIO/odom_imu</code>의 <code>pose.pose.position.z</code>에 <code>p_z + z_e</code>를 발행한다. [논문 식 (31)](https://arxiv.org/html/2605.24495v1#S5.E31) · [발행 코드](https://github.com/xiaofan4122/Elevator-LIO/blob/4868796/src/node/publish.cpp#L17-L46)
 4. **정차 후 전환** · 엘리베이터의 수직 속도와 가속도가 0인 조건으로 변위를 보정한다. 보정한 <code>z_e</code>를 <code>p_z</code>에 더하고 엘리베이터 상태를 초기화해 도착 층 높이에서 일반 LIO를 이어간다.
 

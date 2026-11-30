@@ -8,7 +8,7 @@ tags:
   - ICP
   - KISS ICP
   - Odometry
-summary: "ICP의 대응점과 자세 갱신, KISS-ICP의 스캔 보정·적응형 거리 상한, 실제 LiDAR 오도메트리 영상."
+summary: "ICP의 대응점과 자세 갱신, KISS-ICP의 scan deskewing·adaptive correspondence threshold, 실제 LiDAR 오도메트리 영상."
 ---
 
 ## ICP란
@@ -24,7 +24,7 @@ ICP는 **Iterative Closest Point**의 약자다. 서로 다른 위치에서 찍�
 
 ## KISS-ICP의 처리 흐름
 
-KISS는 논문에서 **Keep It Small and Simple**을 뜻한다. KISS-ICP는 point-to-point ICP를 중심에 두고, 자세 예측과 스캔 왜곡 보정, 복셀 샘플링, 적응형 대응 거리, 강건 가중치를 결합한다. 연속된 3D LiDAR 스캔을 받아 센서의 **6자유도 오도메트리**를 낸다. 출력에는 3차원 위치와 회전이 들어간다. [Vizzo 외, IEEE RA-L 2023][paper]
+KISS는 논문에서 **Keep It Small and Simple**을 뜻한다. KISS-ICP는 point-to-point ICP를 중심에 두고, 자세 예측과 scan deskewing, voxel downsampling, adaptive correspondence threshold, robust kernel을 결합한다. 연속된 3D LiDAR 스캔을 받아 센서의 **6자유도 오도메트리**를 낸다. 출력에는 3차원 위치와 회전이 들어간다. [Vizzo 외, IEEE RA-L 2023][paper]
 
 | 단계 | 처리 | 다음 단계로 넘기는 값 |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ KISS는 논문에서 **Keep It Small and Simple**을 뜻한다. KISS-ICP는 poin
 
 ## 실제 LiDAR 오도메트리 GIF
 
-공개 Office1 기록의 첫 20초에서 Livox LiDAR 패킷 다섯 개씩을 묶어 200개 스캔을 만들었다. XYZ 점과 점별 시각으로 KISS-ICP v1.3.0을 실행했다. 스캔 왜곡 보정을 켰고, 거리 범위는 0.5~30 m, 기준 복셀은 0.30 m로 설정했다.
+공개 Office1 기록의 첫 20초에서 Livox LiDAR 패킷 다섯 개씩을 묶어 200개 스캔을 만들었다. XYZ 점과 점별 시각으로 KISS-ICP v1.3.0을 실행했다. scan deskewing을 켰고, 거리 범위는 0.5~30 m, 기준 복셀은 0.30 m로 설정했다.
 
 <details>
 <summary>KISS-ICP 실행 GIF 보기</summary>
@@ -48,7 +48,9 @@ KISS는 논문에서 **Keep It Small and Simple**을 뜻한다. KISS-ICP는 poin
 
 *데이터는 [Zhang 외의 Elevator-LIO Dataset, Office1][office1] 일부를 사용했다. [CC BY 4.0][dataset-license]*
 
-## 자세 예측과 스캔 왜곡 보정
+<div id="자세-예측과-스캔-왜곡-보정" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Pose Prediction과 Scan Deskewing
 
 스캔 `k`의 센서 좌표를 오도메트리 좌표로 옮기는 변환을 `T[k]`로 두자. 직전 두 자세에서 구한 상대 변환 `Δ = inv(T[k−2]) · T[k−1]`를 한 번 더 적용해 현재 자세의 초기값 `T_pred = T[k−1] · Δ`를 만든다. 이전 두 스캔 사이에 센서가 전진하며 오른쪽으로 돌았다면, 이번에도 비슷한 이동과 회전을 했다고 보고 ICP를 시작한다. 스캔 간격이나 움직임이 급하게 바뀌면 이 초기값이 실제 자세에서 멀어질 수 있다. [파이프라인 코드][pipeline]
 
@@ -60,16 +62,20 @@ LiDAR 점은 한 스캔 안에서도 서로 다른 시각에 찍힌다. 센서�
 
 ROS 2 bag에서는 `PointCloud2`의 `time`, `t`, `timestamp`, `time_stamp` 같은 점별 시각 필드를 확인한다. `header.stamp`는 메시지 전체의 시각이다. 점별 시각이 없거나 deskew 옵션을 끄면 v1.3.0은 왜곡 보정을 건너뛴다. 드라이버가 이미 보정한 점군을 공급하는지도 함께 확인한다. [전처리 코드][preprocessing] · [ROS 2 시각 필드][ros-timing]
 
-## 참조 점군과 복셀 샘플링
+<div id="참조-점군과-복셀-샘플링" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Voxel Downsampling과 Local Map
 
 복셀은 공간을 일정한 크기의 정육면체로 나눈 셀이다. 기준 복셀 크기를 `v`라고 하면, v1.3.0은 전처리한 점군에 두 번 샘플링을 적용한다. 첫 번째 `0.5v` 결과는 참조 점군에 추가한다. 이 결과를 `1.5v`에서 다시 줄인 점군은 ICP의 입력으로 넣는다. 예를 들어 `v = 1 m`로 설정하면 참조 점군 갱신에는 0.5 m, ICP 입력을 줄일 때는 1.5 m 복셀을 사용한다. 참조 쪽에는 더 많은 점을 남겨 구조를 보존하고, 반복 계산에 쓰는 입력 점은 줄인다. [파이프라인 코드][pipeline]
 
 논문에서 *local map*이라 부르는 참조 점군은 다음 스캔을 맞추기 위한 데이터다. 복셀 좌표를 키로 쓰는 해시 테이블에 보관하고, 센서에서 멀어진 복셀은 제거한다. 정합할 점이 들어간 셀과 이웃 셀만 보면 주변 후보를 빠르게 찾을 수 있다. 복셀을 지나치게 크게 잡으면 좁은 경계나 작은 구조의 점이 뭉개질 수 있다. [논문 III-B·C][paper] · [복셀 해시 코드][voxel-map]
 
-## 대응점 탐색과 자세 갱신
+<div id="대응점-탐색과-자세-갱신" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Correspondence Search와 Pose Update
 
 1. **대응점 탐색.** 현재 자세 `T`로 스캔 점 `p`를 옮긴다. 해당 복셀과 이웃 복셀에서 가장 가까운 참조 점 `q`를 찾는다. 두 점 사이 거리가 허용 범위를 넘으면 이 쌍은 제외한다.
-2. **자세 갱신.** 남은 점 쌍의 잔차 `T·p − q`가 작아지도록 이동과 회전을 함께 보정한다. 큰 잔차를 가진 쌍은 강건 커널로 가중치를 낮춘다. 갱신한 자세에서 대응점을 다시 찾고, 수렴 조건이나 최대 반복 횟수에 도달할 때까지 반복한다.
+2. **자세 갱신.** 남은 점 쌍의 잔차 `T·p − q`가 작아지도록 이동과 회전을 함께 보정한다. 큰 잔차를 가진 쌍은 robust kernel로 가중치를 낮춘다. 갱신한 자세에서 대응점을 다시 찾고, 수렴 조건이나 최대 반복 횟수에 도달할 때까지 반복한다.
 
 잔차는 점과 점 사이의 3차원 차이다. 센서의 자세가 정해지면 갱신용 점군을 그 자세로 변환해 다음 스캔의 참조 데이터에 넣는다. [논문 III-C·E][paper] · [정합 코드][registration]
 
@@ -77,7 +83,9 @@ ROS 2 bag에서는 `PointCloud2`의 `time`, `t`, `timestamp`, `time_stamp` 같�
 
 *개념도. 상한이 0.90 m라면 0.20 m 쌍은 채택하고 1.10 m 쌍은 제외한다. 상한을 통과한 쌍에는 잔차에 따라 가중치를 준다.*
 
-## 적응형 대응 거리
+<div id="적응형-대응-거리" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Adaptive Correspondence Threshold
 
 대응 거리를 너무 작게 잡으면 예측 자세가 조금만 빗나가도 쓸 만한 점 쌍이 사라진다. 너무 크게 잡으면 서로 다른 기둥이나 벽에도 대응이 붙는다. KISS-ICP는 스캔마다 **예측 자세와 ICP 결과가 얼마나 달랐는지** 기록하고, 그 차이로 다음 스캔의 거리 상한을 계산한다. [논문 III-D][paper]
 
@@ -89,13 +97,13 @@ e = ‖Δt‖ + 2R·sin(θ/2)
 대응 거리 상한 = 3σ
 ```
 
-예를 들어 회전 오차가 1°, `R = 20 m`라면 회전 항은 약 0.35 m다. 같은 회전이라도 거리가 먼 점이 더 크게 움직인다는 뜻이다. 예측 오차를 바탕으로 한 상한으로 후보를 먼저 거르고, 통과한 후보 중 큰 잔차의 영향은 강건 커널이 줄인다. [임계값 코드][threshold] · [파이프라인 코드][pipeline]
+예를 들어 회전 오차가 1°, `R = 20 m`라면 회전 항은 약 0.35 m다. 같은 회전이라도 거리가 먼 점이 더 크게 움직인다는 뜻이다. 예측 오차를 바탕으로 한 상한으로 후보를 먼저 거르고, 통과한 후보 중 큰 잔차의 영향은 robust kernel이 줄인다. [임계값 코드][threshold] · [파이프라인 코드][pipeline]
 
 ## 논문의 KITTI 비교
 
-저자들은 KITTI raw의 대응 시퀀스에서 동일 계열 파이프라인에 스캔 왜곡 보정 방식을 달리 적용했다. 오차는 경로의 여러 구간에서 구한 **상대 오차의 평균**이다. [논문 표 V][paper]
+저자들은 KITTI raw의 대응 시퀀스에서 동일 계열 파이프라인에 scan deskewing 방식을 달리 적용했다. 오차는 경로의 여러 구간에서 구한 **상대 오차의 평균**이다. [논문 표 V][paper]
 
-| 스캔 왜곡 보정 | 평균 상대 이동 오차 | 평균 처리율 |
+| Scan Deskewing | 평균 상대 이동 오차 | 평균 처리율 |
 | --- | ---: | ---: |
 | 보정 없음 | 0.91% | 51 Hz |
 | IMU에서 추정한 운동으로 보정 | 0.51% | 38 Hz |
