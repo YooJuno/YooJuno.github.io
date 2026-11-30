@@ -16,7 +16,7 @@ summary: "KITTI 1.23km 도로의 루프 클로징, 2D 점유지도 생성, 같�
 
 - **구현** · OpenCV ORB, PnP-RANSAC, SciPy 포즈 그래프를 사용한 카메라 SLAM.
 - **KITTI** · 실제 도로 1.23km와 695m에서 루프 엣지 23개와 3개를 검증하고 50cm 점유지도를 생성.
-- **AMCL·Nav2** · KITTI 07 지도에서 가상 라이다로 위치를 추정하며 49.47m를 폐루프 주행.
+- **AMCL·Nav2** · KITTI 07 지도에서 가상 라이다로 위치를 추정하며 49.49m를 폐루프 주행.
 - **Málaga** · 약 270m 도로에서 후보 인덱스를 바꿔 자세 반환 **21/52 → 52/52**, 질의 지연 중앙값 **112 → 19ms**.
 - **코드·설치·결과 파일** · [RGB-D Map Lab 메인 README](https://github.com/YooJuno/rgbd-map-lab)
 
@@ -80,27 +80,29 @@ summary: "KITTI 1.23km 도로의 루프 클로징, 2D 점유지도 생성, 같�
 
 ## KITTI 지도에서 AMCL·Nav2 주행
 
+- **지도 위 빨간 점들** · 주행 중 수신한 `/amcl_pose`를 약 1초 간격으로 표시. 가장 큰 점은 현재 추정 위치.
+- **확대창의 빨간 점들** · AMCL이 실시간 발행한 `/particle_cloud`의 입자. 수신 메시지 409개에서 메시지당 최대 120개를 골라 표시. 가로·세로 0은 현재 추정 위치. [Nav2 ParticleCloud 메시지](https://api.nav2.org/msgs/jazzy/particlecloud.html)
+
+![KITTI 07 주행의 빨간 AMCL 추정점들과 오른쪽 확대창에 표시한 실시간 입자 분포](./kitti07-amcl-nav2.gif)
+
 - **환경** · ROS 2 Jazzy, Nav2 1.3.14. KITTI 07의 50cm 점유지도를 MapServer로 로드. 차동구동 모델이 벽시계 시간으로 동작.
 - **센서 입력** · 같은 지도의 점유 셀에 360° 가상 라이다를 쏴 약 10Hz로 `/scan`을 발행. 휠 `/odom`에는 전진 속도와 회전 바이어스를 주입. 시작 자세 힌트에도 약 0.63m·6°의 오차를 적용.
 - **위치 추정** · AMCL이 휠 오도메트리로 입자를 이동시키고, 레이저 끝점과 지도 장애물 사이 거리로 가중치 갱신. AMCL은 `map → odom`, 시뮬레이터는 `odom → base_link`와 `base_link → laser`를 제공. [Nav2 AMCL](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/others/configuring_amcl/)
 - **계획·제어** · NavFn A*가 미관측 공간을 피해서 경로를 생성. Regulated Pure Pursuit가 보정된 자세를 사용해 `/cmd_vel`을 출력. 시뮬레이터는 그 명령으로 움직여 다음 라이다 관측을 생성. [NavFn](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/planners_plugins/configuring_navfn/) · [Regulated Pure Pursuit](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/controller_plugins/configuring_regulated_pp/)
 
-![KITTI 07 지도 위에서 Nav2 경로, AMCL 위치, 휠 오도메트리와 기준 궤적을 비교하는 주행 GIF](./kitti07-amcl-nav2.gif)
-
 | 측정 항목 | 결과 |
 | --- | ---: |
-| 실제 동작한 시뮬레이션 이동거리 | **49.47m** |
-| 목표 제출부터 종료까지 | **44.70초** |
+| 실제 동작한 시뮬레이션 이동거리 | **49.49m** |
+| 목표 제출부터 종료까지 | **44.73초** |
 | Nav2 액션 결과 | 성공 |
-| 최종 위치와 목표 사이 거리 | 0.76m |
-| AMCL 위치 RMSE | **0.32m** |
-| 바이어스를 넣은 휠 오도메트리 위치 RMSE | 5.02m |
+| 최종 위치와 목표 사이 거리 | 0.74m |
+| AMCL 위치 RMSE | **0.29m** |
+| 바이어스를 넣은 휠 오도메트리 위치 RMSE | 5.06m |
 | 금지 셀로 인한 이동 차단 | 0회 |
 
-- **측정** · 목표를 제출한 뒤 기록 시점마다 최신 AMCL 자세와 시뮬레이터 기준 자세를 비교. Nav2는 AMCL 추정 자세를 바탕으로 도착을 판정. 표의 0.76m는 기준 자세와 목표 사이 거리.
+- **측정** · 목표를 제출한 뒤 기록 시점마다 최신 AMCL 자세와 시뮬레이터 기준 자세를 비교. Nav2는 AMCL 추정 자세를 바탕으로 도착을 판정. 표의 0.74m는 기준 자세와 목표 사이 거리.
 - **반복 실행** · 같은 설정으로 한 번 더 목표에 도착. AMCL 위치 RMSE 0.33m, 최종 목표 위치 오차 0.80m. [실행 결과 JSON](https://github.com/YooJuno/rgbd-map-lab/blob/main/docs/results/kitti07/amcl-nav2-repeat-metrics.json)
-- **현재 위치** · 파란 원과 `AMCL` 라벨은 추정 위치, 청록색 `+`는 시뮬레이션 기준 위치.
-- **궤적** · 보라색은 Nav2 계획 경로, 파란 점선은 AMCL, 청록색 실선은 시뮬레이션 기준, 주황색은 휠 오도메트리. 오른쪽에 주행 명령, 위치 오차, 목표까지 남은 거리를 표시. [주행 MP4](/content/videos/blog/rgbd-mapping-relocalization/kitti07-amcl-nav2.mp4?v=amcl-marker)
+- **경로** · 보라색은 Nav2 계획 경로, 청록색은 시뮬레이션 기준 경로, 주황색은 휠 오도메트리. [주행 MP4](/content/videos/blog/rgbd-mapping-relocalization/kitti07-amcl-nav2.mp4?v=amcl-particles)
 - **평가 범위** · 가상 라이다와 AMCL이 같은 점유지도를 사용. 이 결과는 해당 시뮬레이션 구간의 성능이며 실제 차량·센서와 다른 도로 구간은 별도 검증 대상. [Docker 실행·영상 생성 명령](https://github.com/YooJuno/rgbd-map-lab#kitti-07-저장-지도에서-amcl과-nav2-주행)
 
 ## Málaga · 2D 점유지도와 저장 지도 재위치추정
