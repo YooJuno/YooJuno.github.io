@@ -39,6 +39,9 @@ summary: "위성 측위 원리, RTK 보정, 야외 로봇의 위치 품질 확�
 2. **의사거리 계산** — 코드가 도착한 지연에 빛의 속도를 곱한다. 시계 오차와 대기 지연이 포함된다.
 3. **3D 위치 계산** — 한 위성 시스템에서 위치 `x, y, z`와 수신기 시계 오차를 풀려면 일반적으로 위성 네 개 이상이 필요하다. [FAA GPS 동작 원리](https://www.faa.gov/about/office_org/headquarters_offices/ato/service_units/techops/navservices/gnss/gps/howitworks) · [GPS.gov 삼변측량](https://www.gps.gov/trilateration)
 
+- **숫자로 보기** — 빛은 10 ns 동안 약 3 m 이동한다. 수신기 시계가 10 ns 앞서면 같은 수신기의 거리 관측에 약 3 m의 공통 편향이 생긴다. 수신기는 위성별 관측을 함께 풀어 위치와 시계 편향을 동시에 추정한다.
+- **그림 읽기** — 각 위성을 중심으로 측정 거리만큼 떨어진 지점은 구면을 이룬다. 여러 구면의 교차가 위치 후보를 좁히고, 실제 수신기는 시계 편향과 관측 잡음까지 고려해 가장 잘 맞는 위치를 구한다.
+
 <figure class="post-figure post-figure--diagram">
 
 ![세 위성이 각각 만들어 내는 거리 구면과 수신기 위치의 기하학 개념도](./trilateration.png)
@@ -71,6 +74,8 @@ summary: "위성 측위 원리, RTK 보정, 야외 로봇의 위치 품질 확�
 - **대기 지연** — 전리층·대류권을 지나며 도착 시각이 달라진다. 다중 주파수는 전리층 지연 추정에 도움이 된다.
 - **가림과 다중경로** — 건물·수목이 신호를 막거나, 벽·지면에서 반사된 신호가 거리를 왜곡한다. 로버 주변 반사는 RTK에서도 남을 수 있다. [GPS.gov 정확도](https://www.gps.gov/gps-accuracy) · [NOAA RTK 가이드](https://www.ngs.noaa.gov/PUBS_LIB/NGSRealTimeUserGuidelines.v2.0.pdf)
 
+- **건물 옆에서 위치가 밀리는 이유** — 직접 신호가 벽에 가리고 반사 신호만 들어오면 수신기는 실제보다 긴 경로를 측정할 수 있다. 건물 양쪽에서 보고되는 위성 수가 같아도 관측 방향과 신호 품질에 따라 오차가 달라진다.
+
 <figure class="post-figure">
 
 ![협곡에서 GPS 수신기에 도달하는 직접 신호와 암벽 반사 신호](./multipath.png)
@@ -84,6 +89,15 @@ summary: "위성 측위 원리, RTK 보정, 야외 로봇의 위치 품질 확�
 2. **차분** — 두 수신기와 두 위성 사이의 관측 차이로 시계 오차를 제거하고, 가까운 수신기에 공통인 대기 오차를 줄인다.
 3. **정수 모호성 추정** — GPS L1 반송파 한 주기는 약 19 cm. 수신기는 위상의 소수 주기를 읽고, 신호 경로에 들어 있는 완전한 주기 수를 추정한다. [ESA RTK 원리](https://gssc.esa.int/navipedia/index.php/RTK_Fundamentals)
 
+<details>
+<summary>위상의 정수 모호성과 이중 차분</summary>
+
+- **위상은 반복된다** — 신호 경로 길이가 한 파장만큼 달라지면 반송파 위상은 같은 값으로 되돌아온다. GPS L1의 ¼주기는 약 4.8 cm이며, 위상만 보면 `N × 19 cm + 4.8 cm`에서 `N`이 얼마인지 모른다. 실제 수신기는 여러 위성의 코드와 위상 관측을 함께 써서 정수 후보를 좁힌다.
+- **같은 위성, 다른 수신기** — 기준국과 로버가 같은 위성에서 측정한 값의 차이를 취하면 그 위성의 시계 오차가 소거된다.
+- **다른 위성으로 한 번 더 차분** — 두 위성에 대해 위 차이를 한 번 더 빼면 두 수신기의 시계 오차도 소거된다. 기선이 길어질수록 양쪽 대기 지연이 달라져 남는 오차가 커질 수 있다. [ESA RTK 원리](https://gssc.esa.int/navipedia/index.php/RTK_Fundamentals)
+
+</details>
+
 | 상태 | 의미 |
 | --- | --- |
 | Standalone | 수신기 자체 관측으로 위치 계산 |
@@ -91,6 +105,7 @@ summary: "위성 측위 원리, RTK 보정, 야외 로봇의 위치 품질 확�
 | RTK Fixed | 검증한 정수 모호성 해를 채택 |
 
 - **Fixed 품질** — 기준국 좌표가 틀리면 로버 위치도 밀린다. 반사·신호 단절·오래된 보정은 정수 해를 잃는 원인이 된다.
+- **Float 복귀** — 위상 추적이 끊겨 누적 주기 수가 바뀌는 현상을 `cycle slip`이라 한다. 해당 관측의 정수 모호성을 다시 풀어야 하며, 유효한 관측이 부족하면 수신기가 Float로 내려갈 수 있다. Fixed 상태라도 기준점과 비교해 절대 오차를 확인한다. [NOAA RTK 가이드](https://www.ngs.noaa.gov/PUBS_LIB/NGSRealTimeUserGuidelines.v2.0.pdf)
 - **상태 확인** — ZED-F9P의 GGA 품질값은 Fixed `4`, Float `5`. ROS `NavSatFix`와 함께 수신기 진단을 기록한다. [u-blox ZED-F9P 매뉴얼](https://content.u-blox.com/sites/default/files/ZED-F9P_IntegrationManual_UBX-18010802.pdf) · [ROS NavSatStatus](https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/NavSatStatus.msg)
 
 <figure class="post-figure">
@@ -126,6 +141,9 @@ summary: "위성 측위 원리, RTK 보정, 야외 로봇의 위치 품질 확�
 - **CORS·VRS** — CORS는 상시관측소, VRS는 여러 기준국 관측으로 로버 근처에 가상 기준점을 만드는 네트워크 RTK 방식. 서비스에 따라 현재 위치를 NMEA GGA로 전송한다. [BKG NTRIP](https://igs.bkg.bund.de/ntrip/about) · [국토지리정보원 GNSS 서비스포털](https://geodesy.ngii.go.kr/portal/dashboard)
 - **다른 방식** — DGNSS는 코드 차분, PPK는 기록한 기준국·로버 관측의 후처리, PPP는 정밀 위성 궤도·시계 정보를 사용하는 측위. [ESA GNSS 보강 기법](https://gssc.esa.int/navipedia/index.php/GNSS_Augmentation) · [ESA PPP](https://gssc.esa.int/navipedia/index.php/Precise_Point_Positioning) · [USGS GPS 개요](https://water.usgs.gov/usgs/osw/gps/index.html)
 
+- **로봇에서의 실제 흐름** — `기준국 → caster → NTRIP 클라이언트 → GNSS 수신기`. 수신기가 RTCM을 자기 위성 관측과 결합해 위치를 계산하고, ROS 드라이버는 결과를 `NavSatFix`로 내보낸다. VRS에서 GGA는 로봇에서 서비스로, RTCM은 서비스에서 로봇으로 흐른다.
+- **인터넷 연결과 보정 품질 확인** — caster에 연결됐어도 수신기가 지원하는 메시지가 도착해야 한다. Float가 계속되면 수신기에 보정이 들어오는지, 보정 나이가 증가하는지, 기준국과 공통으로 관측하는 신호가 충분한지 확인한다. [u-blox ZED-F9P 매뉴얼](https://content.u-blox.com/sites/default/files/ZED-F9P_IntegrationManual_UBX-18010802.pdf)
+
 <details>
 <summary>상시관측소와 기준국망</summary>
 
@@ -152,6 +170,7 @@ summary: "위성 측위 원리, RTK 보정, 야외 로봇의 위치 품질 확�
 - **안테나** — 하늘이 열린 위치에 고정하고 차체 중심과의 거리를 실측한다. 오프셋을 반영하지 않으면 제자리 회전 중 위치가 원을 그릴 수 있다.
 - **방위** — 단일 안테나의 COG는 이동 방향이다. 정지 중 차체 yaw가 필요하면 지구 기준 IMU 방위나 이중 안테나 기선을 사용한다.
 - **검증** — 개활지·건물 옆·수목 아래에서 위치 산포, 위성 수, 보정 나이, Fixed 유지율과 재획득 시간을 기록한다. 독립 기준점을 사용하면 절대 오차도 구할 수 있다.
+- **산포와 절대 오차** — 정지 로그를 ENU로 바꾼 뒤 중앙 위치에서 얼마나 퍼졌는지 본다. 점들이 좁게 모여도 그 중심이 기준점에서 30 cm 떨어져 있다면 30 cm의 편향이 남은 것이다. 같은 지점에서 여러 번 초기화해 반복성도 확인한다.
 
 <details>
 <summary>수목 주변 측량 사진</summary>
