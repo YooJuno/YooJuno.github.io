@@ -10,25 +10,25 @@ tags:
   - SLAM
   - Loop Closure
   - Localization
-summary: "KITTI 도로 영상의 특징점 추적부터 루프 클로징, 2D 점유지도 생성, 저장 지도 재위치추정까지."
+summary: "KITTI 도로 영상으로 2D 점유지도를 만들고, Málaga와 TUM에서 저장 지도 재위치추정을 평가했다."
 ---
 
-스테레오·RGB-D 영상으로 카메라 자세와 지도를 만드는 특징점 기반 Visual SLAM을 Python으로 구현했다. OpenCV로 깊이와 영상 대응을 구하고 SciPy로 키프레임의 자세를 보정한다. KITTI 07의 695m 도로 주행을 따라 **카메라 이동 추정 → 재방문으로 궤적 보정 → 2D 점유지도 생성** 순서로 살펴본다. 마지막에는 저장한 특징 지도로 카메라 위치를 다시 찾는다.
+스테레오·RGB-D 영상용 특징점 기반 Visual SLAM을 Python으로 구현했다. OpenCV로 깊이와 특징점 대응을 구하고 SciPy로 키프레임 자세를 보정한다. KITTI 07의 695m 주행 영상으로 카메라 궤적과 2D 점유지도를 만들었다.
 
-## 1. 특징점 대응에서 카메라 이동까지
+## 특징점 추적
 
 ![KITTI 07 현재 카메라 영상 한 장 위에 이전 위치는 청록색, 현재 위치는 빨간색으로 표시하고 실제 특징점 대응을 선으로 연결](./kitti07-vslam-features.gif)
 
 - **GIF 읽기** · 한 장의 현재 영상 위에서 청록색 고리는 직전 프레임의 픽셀 좌표, 빨간 점은 현재 프레임의 픽셀 좌표다. 선 하나가 같은 특징의 두 위치를 잇는다. `accepted`는 자세 계산에 사용한 대응 수, `shown`은 화면에 표시한 수다. 이동이 뚜렷한 대응을 프레임당 최대 15쌍 표시했다.
 - **실측 구간** · KITTI 07의 101.02–113.91초. 125프레임 모두에서 직전 프레임을 기준으로 자세를 추정했다. 프레임 간격 중앙값은 104ms, 인라이어 수 중앙값은 720개다. [13초 MP4](/content/videos/blog/visual-slam/kitti07-vslam-features.mp4?v=tracks) · [프레임별 대응 기록](https://github.com/YooJuno/visual-slam/blob/main/docs/results/kitti07/feature-trace.csv)
 
-### 픽셀 대응으로 6자유도 자세 계산
+### 6자유도 자세 추정
 
 1. **깊이 계산** · 같은 시각의 정합된 좌우 카메라 영상에서 StereoSGBM으로 물체가 좌우로 얼마나 어긋나는지 구한다. 이 차이인 시차를 `깊이 = 초점거리 × 카메라 간격 ÷ 시차`로 환산한다. KITTI 카메라 간격은 0.537m이며 좌우 일관성 검사를 통과한 3.5–60m 깊이를 사용했다. RGB-D 기록에서는 영상에 정합된 센서 깊이를 읽는다.
 2. **시간상 대응** · 왼쪽 영상에서 모서리 같은 ORB 특징과 이진 기술자를 뽑는다. 해밍 거리로 직전 영상과 현재 영상의 기술자를 비교해 대응을 찾는다. 직전 영상에서 깊이가 있는 특징은 카메라 내부 파라미터를 사용해 3D로 역투영한다. 따라서 한 쌍은 **이전 카메라 기준 3D 점과 현재 영상의 2D 픽셀**로 구성된다.
 3. **자세 계산** · PnP-RANSAC으로 3D 점을 현재 영상에 잘 맞춰 투영하는 회전과 이동을 구한다. 현재 프레임에 유효한 깊이가 있으면 깊이 일관성도 검사한다. 화면에 충분히 퍼진 인라이어로 자세를 다시 맞추고, 상대 자세를 누적해 궤적을 만든다. 직전 영상과의 추적이 끊기면 최근 키프레임 매칭과 양방향 Lucas–Kanade 광류로 복구를 시도한다. [특징점과 자세 계산 코드](https://github.com/YooJuno/visual-slam/blob/main/src/rgbd_map_lab/features.py) · [시각 오도메트리 코드](https://github.com/YooJuno/visual-slam/blob/main/src/rgbd_map_lab/mapping.py)
 
-## 2. 재방문으로 궤적 보정
+## 루프 클로징
 
 프레임 사이의 작은 자세 오차가 누적되면 출발점 부근으로 돌아와도 궤적이 떨어져 보인다. 루프 클로징은 같은 장소의 과거 영상과 현재 영상 사이에서 상대 자세를 다시 재고, 포즈 그래프에 장거리 제약을 추가한다.
 
@@ -47,7 +47,7 @@ summary: "KITTI 도로 영상의 특징점 추적부터 루프 클로징, 2D 점
 
 - **평가** · 각 시퀀스에서 1,101프레임을 모두 추적했다. 동일한 원시 오도메트리를 입력하고 재방문 엣지 사용 여부만 바꿨다. 추정 궤적을 KITTI 기준에 스케일 고정 3D 강체 정렬한 뒤 위치 RMSE를 계산했다. 루프 엣지 수는 검증된 키프레임 쌍 수다. [KITTI 06 결과](https://github.com/YooJuno/visual-slam/tree/main/docs/results/kitti06) · [KITTI 07 결과](https://github.com/YooJuno/visual-slam/tree/main/docs/results/kitti07)
 
-## 3. 보정된 자세에서 2D 점유지도 만들기
+## 2D 점유지도 생성
 
 각 키프레임에서 얻은 깊이 점을 보정된 카메라 자세로 공통 좌표계에 놓는다. 도로면을 기준으로 점의 높이를 재고, 위에서 내려다본 격자에 관측을 누적한다. 아래 그림의 1–3은 KITTI 07의 107.47초 키프레임, 4는 같은 위치를 전체 기록에서 누적한 결과다. 파란 마름모는 해당 카메라 위치다.
 
@@ -60,7 +60,7 @@ summary: "KITTI 도로 영상의 특징점 추적부터 루프 클로징, 2D 점
 
 PGM은 셀 상태를, YAML은 셀 크기와 격자 원점의 좌표를 담는다. 같은 보정 자세를 사용해 3D 점군 `map.ply`와 재위치추정에 쓸 특징 지도 `feature_map.npz`도 저장한다. [전체 KITTI 07 지도 미리보기](https://github.com/YooJuno/visual-slam/blob/main/docs/media/kitti07-loop-closure.png)
 
-## 4. 저장 지도에서 카메라 위치 다시 찾기
+## 재위치추정
 
 1. **후보 검색** · 질의 영상의 전체 ORB 특징을 히스토그램으로 만들어 저장한 키프레임과 비교한다. 깊이가 없는 특징도 후보 검색에 기여한다.
 2. **자세 검증** · 상위 후보의 저장된 3D 랜드마크와 질의 영상의 2D 특징으로 PnP를 풀고 영상에서 기하학적으로 맞는지 확인한다. 통과한 상대 자세를 키프레임의 지도 자세와 합쳐 질의 카메라의 6자유도 자세를 구한다. [재위치추정 코드](https://github.com/YooJuno/visual-slam/blob/main/src/rgbd_map_lab/relocalization.py)
@@ -84,7 +84,7 @@ PGM은 셀 상태를, YAML은 셀 크기와 격자 원점의 좌표를 담는다
 
 </details>
 
-## 재현과 출처
+## 재현 방법과 출처
 
 - **실행 순서** · KITTI 영상 다운로드 → 스테레오 깊이 변환 → `--loop-mode off`와 `global` 비교 → `--grid`로 지도 저장 → 그림과 GIF 렌더링. RGB-D 재위치추정과 데이터셋별 명령도 메인 README에 정리했다. [visual-slam 실행 명령](https://github.com/YooJuno/visual-slam#kitti-장거리-도로와-루프-클로징)
 - **KITTI** · Andreas Geiger, Philip Lenz, Raquel Urtasun 및 KITTI 팀. 영상과 기준 궤적에 실험 결과를 합성했다. [KITTI 데이터와 인용](https://www.cvlibs.net/datasets/kitti/) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
