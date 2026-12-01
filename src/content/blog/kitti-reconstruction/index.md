@@ -1,5 +1,5 @@
 ---
-title: "Lite Any Stereo V2로 도로 3D 복원"
+title: "Lite Any Stereo V2"
 slug: "kitti-reconstruction"
 date: "2026-12-01"
 updated: "2026-12-01"
