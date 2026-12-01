@@ -1,5 +1,5 @@
 ---
-title: "KITTI 02 3D Reconstruction"
+title: "도로 3D 복원"
 slug: "kitti-reconstruction"
 date: "2026-12-01"
 updated: "2026-12-01"
