@@ -1,5 +1,6 @@
 export const BLOG_CATEGORIES = [
   'Perception',
+  'Reconstruction',
   'Planning',
   'Control',
   '시스템 통합',
@@ -10,6 +11,7 @@ export const BLOG_CATEGORIES = [
 ]
 
 export const normalizeBlogCategory = value => {
+  if (value === 'reconstruction') return 'Reconstruction'
   const category = value === '로보틱스' ? '시스템 통합' : value
   return BLOG_CATEGORIES.includes(category) ? category : ''
 }
