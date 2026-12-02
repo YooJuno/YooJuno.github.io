@@ -33,21 +33,21 @@
       <path d="M369 686H467"/>
     </g>
     <path d="M150 535V579H690V535M420 535V579" fill="none" stroke="#525252" stroke-width="3"/>
-    <g text-anchor="middle" font-size="25.9">
-      <text x="150" y="193" font-weight="600">센서 입력</text><text x="150" y="226" font-size="24.9">LiDAR · 이동 추정</text>
-      <text x="420" y="193" font-weight="600">LeGO-LOAM</text><text x="420" y="226" font-size="24.9">정합 · 최적화</text>
-      <text x="690" y="193" font-weight="600">저장 지도</text><text x="690" y="226" font-size="24.9">키프레임 · 점군</text>
+    <g text-anchor="middle" font-size="24">
+      <text x="150" y="193" font-weight="600">센서 입력</text><text x="150" y="226" font-size="22">LiDAR · 이동 추정</text>
+      <text x="420" y="193" font-weight="600">LeGO-LOAM</text><text x="420" y="226" font-size="22">정합 · 최적화</text>
+      <text x="690" y="193" font-weight="600">저장 지도</text><text x="690" y="226" font-size="22">키프레임 · 점군</text>
       <text x="150" y="438" font-weight="600">MCL 3DL</text>
-      <text x="150" y="471" font-size="24.9">특징 · odom 입력</text>
-      <text x="150" y="505" font-size="24.9">현재 자세 추정</text>
+      <text x="150" y="471" font-size="22">특징 · odom 입력</text>
+      <text x="150" y="505" font-size="22">현재 자세 추정</text>
       <text x="420" y="438" font-weight="600">Perception 3D</text>
-      <text x="420" y="471" font-size="24.9">실시간 센서</text>
-      <text x="420" y="505" font-size="24.9">지면 · 장애물 정보</text>
+      <text x="420" y="471" font-size="22">실시간 센서</text>
+      <text x="420" y="505" font-size="22">지면 · 장애물 정보</text>
       <text x="690" y="438" font-weight="600">P2P Move Base</text>
-      <text x="690" y="471" font-size="24.9">목표 접수</text>
-      <text x="690" y="505" font-size="24.9">계획 · 제어 상태</text>
-      <text x="230" y="679" font-weight="600">글로벌 플래너</text><text x="230" y="712" font-size="24.9">지면 경로</text>
-      <text x="610" y="679" font-weight="600">로컬 플래너</text><text x="610" y="712" font-size="24.9">후보 궤적 · 충돌 검사</text>
+      <text x="690" y="471" font-size="22">목표 접수</text>
+      <text x="690" y="505" font-size="22">계획 · 제어 상태</text>
+      <text x="230" y="679" font-weight="600">글로벌 플래너</text><text x="230" y="712" font-size="22">지면 경로</text>
+      <text x="610" y="679" font-weight="600">로컬 플래너</text><text x="610" y="712" font-size="22">후보 궤적 · 충돌 검사</text>
     </g>
   </g>
 </svg>
