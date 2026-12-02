@@ -1,5 +1,5 @@
 ---
-title: "Isaac ROS와 Jetson 가속 파이프라인"
+title: "Isaac ROS"
 slug: "isaac-ros"
 date: "2026-12-02"
 category: "시스템 통합"
