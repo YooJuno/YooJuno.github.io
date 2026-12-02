@@ -45,7 +45,7 @@ summary: "여러 시점의 사진에서 밀도와 색을 학습하고 새 시점
 
 ![NeRF 원 논문의 도식. 광선 위 샘플의 위치와 방향을 신경망에 넣어 색과 밀도를 얻고, 색을 합성해 촬영 영상과 비교한다.](./nerf-rendering.webp)
 
-<figcaption>광선의 샘플 좌표와 방향이 왼쪽에서 들어온다. 가운데는 신경망이 예측한 밀도·색과 광선에 따른 밀도의 변화, 오른쪽은 합성한 픽셀과 실제 픽셀의 차이를 보여준다. <a href="https://doi.org/10.1145/3503250">Mildenhall 외, Communications of the ACM, 그림 2</a>. 게재판 PDF에서 도판만 추출. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+<figcaption>광선의 샘플 좌표와 방향이 왼쪽에서 들어온다. 가운데는 신경망이 예측한 밀도·색과 광선에 따른 밀도의 변화, 오른쪽은 합성한 픽셀과 실제 픽셀의 차이를 보여준다. <a href="https://www.cs.jhu.edu/~misha/ReadingSeminar/Papers/Mildenhall21.pdf#page=2">Mildenhall 외, Communications of the ACM, 그림 2</a>. 게재판 PDF에서 도판만 추출. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
 </figure>
 
 1. **광선 계산**. 픽셀 좌표와 카메라 파라미터에서 광선 방향을 구하고, 카메라 자세로 장면 좌표계에 옮긴다. 카메라 중심 `o`에서 방향 `d`로 뻗는 광선은 `r(t) = o + t·d`다.
@@ -85,7 +85,7 @@ wᵢ = Tᵢ × αᵢ
 
 ![Ship, Lego, Microphone, Materials 합성 장면에서 원본 테스트 영상과 NeRF, LLFF, SRN, Neural Volumes 결과를 비교한 그림.](./nerf-synthetic-results.webp)
 
-<figcaption>왼쪽은 물체 전체, 오른쪽은 같은 테스트 시점의 확대 비교다. 확대 열은 기준 렌더링, NeRF, LLFF, SRN, Neural Volumes 순이다. 배의 밧줄과 마이크 철망에서 차이를 볼 수 있다. <a href="https://doi.org/10.1145/3503250">Mildenhall 외, Communications of the ACM, 그림 5</a>. 게재판 PDF에서 도판만 추출. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+<figcaption>왼쪽은 물체 전체, 오른쪽은 같은 테스트 시점의 확대 비교다. 확대 열은 기준 렌더링, NeRF, LLFF, SRN, Neural Volumes 순이다. 배의 밧줄과 마이크 철망에서 차이를 볼 수 있다. <a href="https://www.cs.jhu.edu/~misha/ReadingSeminar/Papers/Mildenhall21.pdf#page=5">Mildenhall 외, Communications of the ACM, 그림 5</a>. 게재판 PDF에서 도판만 추출. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
 </figure>
 
 ### 실제 촬영 장면
@@ -96,7 +96,7 @@ wᵢ = Tᵢ × αᵢ
 
 ![실제로 촬영한 Fern, T-Rex, Orchid 장면. 실제 테스트 사진과 NeRF, LLFF, SRN의 확대 결과를 나란히 비교한다.](./nerf-real-results.webp)
 
-<figcaption>확대 열은 실제 테스트 사진, NeRF, LLFF, SRN 순이다. Fern에서는 잎 사이 배경, T-Rex에서는 갈비뼈와 뒤쪽 난간의 분리를 비교할 수 있다. <a href="https://doi.org/10.1145/3503250">Mildenhall 외, Communications of the ACM, 그림 6</a>. 게재판 PDF에서 도판만 추출. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+<figcaption>확대 열은 실제 테스트 사진, NeRF, LLFF, SRN 순이다. Fern에서는 잎 사이 배경, T-Rex에서는 갈비뼈와 뒤쪽 난간의 분리를 비교할 수 있다. <a href="https://www.cs.jhu.edu/~misha/ReadingSeminar/Papers/Mildenhall21.pdf#page=6">Mildenhall 외, Communications of the ACM, 그림 6</a>. 게재판 PDF에서 도판만 추출. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
 </figure>
 
 원 논문 표 1에서 NeRF의 평균 PSNR은 위 합성 데이터에서 **31.01 dB**, 전방 지향 실사 데이터에서 **26.50 dB**였다. 실사에서 NeRF는 LLFF보다 PSNR이 높았고, LPIPS는 LLFF가 더 낮았다. 장면 종류와 평가 지표에 따라 읽어야 할 차이가 달라진다. [원 논문 표 1][nerf-table]

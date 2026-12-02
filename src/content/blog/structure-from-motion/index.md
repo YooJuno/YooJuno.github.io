@@ -39,7 +39,7 @@ OpenDroneMap의 Aukerman 사진 두 장에서 같은 산책로와 개울이 다�
 
 ![같은 산책로와 개울이 보이는 공개 드론 사진 두 장. 동일하게 관측한 특징점 일곱 쌍을 번호로 표시했다.](./aukerman-feature-matches.jpg)
 
-<figcaption>같은 번호가 대응되는 특징점이다. 검증을 통과한 대응 중 7쌍을 표시했다. OpenDroneMap, Aukerman 데이터셋. 원본 사진 축소 및 대응점 표기. <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/license.txt">CC0 1.0</a> · <a href="https://github.com/OpenDroneMap/odm_data_aukerman/tree/master/images">원본 사진</a></figcaption>
+<figcaption>같은 번호가 대응되는 특징점이다. 검증을 통과한 대응 중 7쌍을 표시했다. OpenDroneMap, Aukerman 데이터셋. 원본 사진 축소 및 대응점 표기. <a href="https://raw.githubusercontent.com/OpenDroneMap/odm_data_aukerman/master/license.txt">CC0 1.0</a> · <a href="https://github.com/OpenDroneMap/odm_data_aukerman/tree/master/images">원본 사진</a></figcaption>
 </figure>
 
 **매칭 수와 시차**. 연속 영상에서 간격이 좁으면 매칭을 찾기 쉽지만 두 광선의 각도도 작아진다. 반대로 프레임을 너무 멀리 건너뛰면 같은 점이 화면에서 사라진다. 영상에서는 중첩이 유지되는 범위에서 프레임 간격을 정하고, 회전 구간·재방문 이미지에서 관측이 이어지는지 함께 확인한다. [COLMAP 촬영·매칭 안내][colmap-sfm]
@@ -173,7 +173,7 @@ colmap model_converter \
 
 ![Aukerman 드론 데이터셋의 정사영상. 여러 사진에서 부분적으로 보였던 산책로와 수계를 하나의 위에서 본 영상으로 합쳤다.](./aukerman-orthomosaic.webp)
 
-<figcaption>위 특징점 매칭에 사용한 사진들이 포함된 Aukerman 데이터셋의 최종 정사영상. <a href="https://github.com/OpenDroneMap/odm_data_aukerman">OpenDroneMap 공개 예제</a>. WebP로 변환. <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/license.txt">CC0 1.0</a></figcaption>
+<figcaption>위 특징점 매칭에 사용한 사진들이 포함된 Aukerman 데이터셋의 최종 정사영상. <a href="https://github.com/OpenDroneMap/odm_data_aukerman">OpenDroneMap 공개 예제</a>. WebP로 변환. <a href="https://raw.githubusercontent.com/OpenDroneMap/odm_data_aukerman/master/license.txt">CC0 1.0</a></figcaption>
 </figure>
 
 [sfm-paper]: https://openaccess.thecvf.com/content_cvpr_2016/html/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.html
@@ -189,7 +189,7 @@ colmap model_converter \
 [colmap-cli]: https://colmap.github.io/cli.html#example
 [colmap-data]: https://colmap.github.io/datasets.html
 [ba]: https://thoth.inrialpes.fr/people/triggs/pubs/Triggs-hdr-papers.pdf
-[ceres]: https://github.com/ceres-solver/ceres-solver/blob/master/docs/source/nnls_tutorial.rst#bundle-adjustment
+[ceres]: https://raw.githubusercontent.com/ceres-solver/ceres-solver/master/docs/source/nnls_tutorial.rst
 [aukerman]: https://github.com/OpenDroneMap/odm_data_aukerman
 [brighton]: https://arxiv.org/html/2304.02420v1
 [nerf-blog]: https://yoojuno.github.io/blog/nerf/
