@@ -14,21 +14,49 @@ tags:
 summary: "Isaac ROS 5.1의 전체 공식 패키지와 주행·인식·조작·정책 실행 구성."
 ---
 
-Isaac ROS는 NVIDIA가 제공하는 ROS 2 패키지 모음이다. 카메라를 연결하는 드라이버부터 영상 처리, 객체 인식, 위치 추정과 지도 작성, 로봇팔 경로 계획, 학습 정책 실행까지 포함한다. 노드는 영상·점군·텐서·자세를 ROS 2 토픽으로 주고받고, 가속을 지원하는 연산과 전송에는 GPU를 쓴다. 아래 구성과 패키지 목록은 **Isaac ROS 5.1** 기준이다. [NVIDIA 공식 인덱스][packages]
+Isaac ROS는 NVIDIA의 GPU 가속 ROS 2 패키지 모음이다. 아래는 **Isaac ROS 5.1** 기준이다.
 
-## 기능 구성
+[전체 패키지 159개](#저장소별-패키지) · [NVIDIA 공식 인덱스][packages]
 
-| 작업 | 패키지와 결과 |
+## 패키지와 용도
+
+| 패키지 이름 | 하는 일 |
 | --- | --- |
-| 센서 연결 | SIPL 카메라 드라이버와 RealSense·ZED 설정. 영상·캘리브레이션 토픽을 후속 노드에 연결한다. |
-| 영상·깊이 처리 | Image Pipeline에서 왜곡·크기를 보정하고, SGM·ESS·FoundationStereo에서 좌우 영상의 시차를 구한다. |
-| 객체 인식 | AprilTag와 객체 검출기는 표식이나 2D 박스를 찾는다. 분할 모델은 마스크를, 자세 추정 모델은 물체의 3D 위치와 방향을 내보낸다. |
-| 위치 추정과 지도 | cuVSLAM은 영상에서 연속 자세를 추정한다. 별도 전역 위치 추정 노드는 기존 지도에서 현재 위치를 찾고, nvblox는 깊이와 자세로 장애물 거리 지도를 쌓는다. |
-| 로봇팔 조작 | GraspGenX가 파지 후보를 생성한다. MoveIt 2의 cuMotion 플래너는 파지 목표까지 가는 관절 궤적을 구한다. |
-| 데이터와 실행 | Teleop과 Physical AI로 시범을 기록하고, Data Tools로 학습 데이터로 변환한다. Deploy는 학습된 정책을 로봇에서 실행한다. |
-| 운용과 성능 | Cloud Control은 로봇과 관제 사이에서 작업과 상태를 교환한다. H.264 압축, Jetson 상태 확인, 파이프라인 벤치마크도 제공한다. |
+| [<code>isaac_ros_<wbr>sipl_<wbr>camera</code>][pkg-isaac-ros-sipl-camera] | 지원되는 GMSL2·CoE 카메라에서 영상과 캘리브레이션 정보를 발행한다. |
+| [<code>isaac_ros_<wbr>image_<wbr>proc</code>][pkg-isaac-ros-image-proc] | 카메라 영상의 왜곡 보정, 크기 조정, 색상 형식 변환을 담당한다. |
+| [<code>isaac_ros_<wbr>depth_<wbr>image_<wbr>proc</code>][pkg-isaac-ros-depth-image-proc] | 깊이 영상과 카메라 모델로 3D 점군을 만든다. |
+| [<code>isaac_ros_<wbr>stereo_<wbr>image_<wbr>proc</code>][stereo] | 보정한 좌우 영상의 SGM 시차를 계산하고 깊이·점군으로 변환한다. |
+| [`isaac_ros_ess`][pkg-isaac-ros-ess]<br>[<code>isaac_ros_<wbr>foundationstereo</code>][pkg-isaac-ros-foundationstereo] | 좌우 영상에서 ESS·FoundationStereo 모델로 시차 텐서를 추정한다. |
+| [<code>isaac_ros_<wbr>dnn_<wbr>stereo_<wbr>decoder</code>][pkg-isaac-ros-dnn-stereo-decoder] | 모델의 시차 텐서와 보정 정보로 ROS 시차 영상 `DisparityImage`를 발행한다. |
+| [`isaac_ros_cuvslam`][cuvslam] | 카메라 영상과 필요에 따라 IMU를 받아 오도메트리와 SLAM 자세를 추정한다. |
+| [<code>isaac_ros_<wbr>visual_<wbr>global_<wbr>localization</code>][visual-localizer] | 스테레오 영상으로 저장된 시각 지도상의 전역 자세를 찾는다. |
+| [<code>isaac_ros_<wbr>occupancy_<wbr>grid_<wbr>localizer</code>][grid-localizer] | 2D LiDAR 관측을 기존 점유 지도에 맞춰 전역 자세를 찾는다. |
+| [`isaac_ros_nvblox`][nvblox] | nvblox의 ROS 2 구성요소를 묶는 메타패키지다. |
+| [`nvblox_ros`][pkg-nvblox-ros] | 깊이·카메라 자세 등을 받아 3D 지도와 장애물 거리장을 만든다. |
+| [`nvblox_nav2`][nvblox-nav2] | nvblox의 2D 거리 슬라이스를 Nav2 로컬 코스트맵에 반영한다. |
+| [<code>isaac_ros_<wbr>dnn_<wbr>image_<wbr>encoder</code>][pkg-isaac-ros-dnn-image-encoder] | 크기·정규화·배열 순서를 모델에 맞춘 입력 텐서를 만든다. |
+| [<code>isaac_ros_<wbr>tensor_<wbr>rt</code>][pkg-isaac-ros-tensor-rt]<br>[`isaac_ros_triton`][pkg-isaac-ros-triton] | 각각 TensorRT와 Triton으로 추론해 출력 텐서를 발행한다. |
+| [`isaac_ros_apriltag`][apriltag] | 카메라에서 AprilTag를 검출하고 ID와 자세를 구한다. |
+| [<code>isaac_ros_<wbr>detectnet</code>][pkg-isaac-ros-detectnet]<br>[`isaac_ros_rtdetr`][rtdetr]<br>[`isaac_ros_yolov8`][pkg-isaac-ros-yolov8] | 영상 속 객체의 2D 박스와 클래스 점수를 구한다. |
+| [<code>isaac_ros_<wbr>grounding_<wbr>dino</code>][pkg-isaac-ros-grounding-dino] | 입력한 텍스트가 가리키는 객체를 2D 박스로 찾는다. |
+| [`isaac_ros_unet`][pkg-isaac-ros-unet]<br>[<code>isaac_ros_<wbr>segformer</code>][pkg-isaac-ros-segformer] | 영상의 픽셀을 클래스별로 분할한다. |
+| [<code>isaac_ros_<wbr>segment_<wbr>anything</code>][pkg-isaac-ros-segment-anything]<br>[<code>isaac_ros_<wbr>segment_<wbr>anything2</code>][pkg-isaac-ros-segment-anything2] | 프롬프트를 바탕으로 객체 마스크를 생성한다. |
+| [<code>isaac_ros_<wbr>centerpose</code>][pkg-isaac-ros-centerpose]<br>[`isaac_ros_dope`][pkg-isaac-ros-dope]<br>[<code>isaac_ros_<wbr>foundationpose</code>][foundationpose] | 영상 등에서 물체의 3D 위치와 회전을 추정한다. |
+| [`isaac_ros_cumotion`][pkg-isaac-ros-cumotion]<br>[<code>isaac_ros_<wbr>cumotion_<wbr>moveit</code>][pkg-isaac-ros-cumotion-moveit] | 로봇팔의 충돌을 고려해 궤적을 계획하고 MoveIt 2와 연동한다. |
+| [<code>isaac_ros_<wbr>graspgenx</code>][grasp] | 분할된 물체 점군으로 파지 자세 후보를 구한다. |
+| [`isaac_ros_teleop`][pkg-isaac-ros-teleop]<br>[<code>isaac_ros_<wbr>unitree_<wbr>g1_<wbr>recorder</code>][pkg-isaac-ros-unitree-g1-recorder] | 원격조작을 연결하고, G1 예제에서는 시범 데이터를 MCAP으로 저장한다. |
+| [<code>isaac_ros_<wbr>mcap_<wbr>lerobot_<wbr>converter</code>][pkg-isaac-ros-mcap-lerobot-converter] | 기록한 MCAP rosbag을 LeRobot 데이터셋으로 변환한다. |
+| [`isaac_ros_deploy`][deploy] | 정책 배포 구성요소를 묶는 메타패키지다. |
+| [<code>isaac_ros_<wbr>deploy_<wbr>ros2_<wbr>control</code>][deploy-reference] | 학습한 정책을 `ros2_control` 제어 루프에 연결한다. |
+| [<code>isaac_ros_<wbr>mission_<wbr>client</code>][pkg-isaac-ros-mission-client] | VDA 5050 관제의 작업 요청과 로봇의 진행 상태를 주고받는다. |
+| [<code>isaac_ros_<wbr>vda5050_<wbr>client</code>][pkg-isaac-ros-mission-client] | VDA 5050 작업을 Nav2 주행 액션에 연결한다. |
+| [<code>isaac_ros_<wbr>h264_<wbr>encoder</code>][pkg-isaac-ros-h264-encoder]<br>[<code>isaac_ros_<wbr>h264_<wbr>decoder</code>][pkg-isaac-ros-h264-decoder] | ROS 2 영상의 H.264 인코딩과 디코딩을 담당한다. |
+| [<code>isaac_ros_<wbr>jetson_<wbr>stats</code>][pkg-isaac-ros-jetson-stats] | Jetson의 전력·온도·CPU/GPU 사용량을 ROS 2에서 확인한다. |
+| [<code>isaac_ros_<wbr>benchmark</code>][run-benchmark] | rosbag 재생으로 노드·그래프의 처리량과 지연을 측정한다. |
 
-소스 저장소 이름과 ROS 패키지 이름은 서로 다를 수 있다. 시각 SLAM의 저장소는 `isaac_ros_visual_slam`, 5.1의 실행 패키지는 `isaac_ros_cuvslam`이다. 오도메트리 토픽은 `visual_slam/tracking/odometry`를 사용한다. [저장소별 패키지](#저장소별-패키지) · [cuVSLAM API][cuvslam]
+시각 SLAM의 소스 저장소는 `isaac_ros_visual_slam`, 실행 패키지는 `isaac_ros_cuvslam`이다. 오도메트리 토픽은 `visual_slam/tracking/odometry`다. [cuVSLAM API][cuvslam]
+
+Buildfarm의 cuVSLAM 예제에서는 `ros-lyrical-isaac-ros-examples`를 추가로 설치한다. 실제 카메라를 쓰는 예제에는 `ros-lyrical-isaac-ros-realsense` 또는 `ros-lyrical-isaac-ros-zed`가 쓰인다. [cuVSLAM 설치와 실행][quickstart]
 
 ## 센서와 시뮬레이션
 
@@ -163,9 +191,6 @@ NVIDIA의 5.1 **1080p Stereo Disparity Graph** 측정값은 AGX Thor T5000에서
 
 5.1 공식 인덱스의 **23개 저장소**에서 `v5.1-0` 태그의 `package.xml`을 대조해 **159개 패키지**를 정리했다. 실행 노드와 함께 메시지, 런치, 모델 설치, 테스트 패키지도 포함한다. 공식 문서에 별도로 소개된 항목은 해당 문서로 연결했다. 토픽·파라미터와 설치 절차는 5.1 문서를 기준으로 확인한다. [NVIDIA 전체 인덱스][packages] · [릴리스 소스 예시][manifest-tag]
 
-<details>
-<summary>Isaac ROS 5.1 전체 패키지 목록</summary>
-
 - **[AprilTag](https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_apriltag/index.html)** — `isaac_ros_apriltag`
 - **[Benchmark](https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_benchmark/index.html)** — `isaac_ros_apriltag_benchmark`, `isaac_ros_benchmark`, `isaac_ros_centerpose_benchmark`, `isaac_ros_detectnet_benchmark`, `isaac_ros_dnn_image_encoder_benchmark`, `isaac_ros_dope_benchmark`, `isaac_ros_ess_benchmark`, `isaac_ros_foundationpose_benchmark`, `isaac_ros_foundationstereo_benchmark`, `isaac_ros_franka_cumotion_benchmark`, `isaac_ros_franka_ompl_benchmark`, `isaac_ros_grounding_dino_benchmark`, `isaac_ros_h264_decoder_benchmark`, `isaac_ros_h264_encoder_benchmark`, `isaac_ros_image_proc_benchmark`, `isaac_ros_moveit_benchmark`, `isaac_ros_occupancy_grid_localizer_benchmark`, `isaac_ros_rtdetr_benchmark`, `isaac_ros_segformer_benchmark`, `isaac_ros_segment_anything2_benchmark`, `isaac_ros_segment_anything_benchmark`, `isaac_ros_stereo_image_proc_benchmark`, `isaac_ros_tensor_rt_benchmark`, `isaac_ros_triton_benchmark`, `isaac_ros_unet_benchmark`, `isaac_ros_ur5_cumotion_benchmark`, `isaac_ros_ur5_ompl_benchmark`, `ur5_gripper_moveit_config`, `ur5_robotiq_85_description`
 - **[Cloud Control](https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_cloud_control/index.html)** — `isaac_ros_cloud_control_interface`, `isaac_ros_humanoid_task_server`, `isaac_ros_json_info_generator`, `isaac_ros_mega_controller`, `isaac_ros_mega_node_monitor`, `isaac_ros_mission_client`, `isaac_ros_mqtt_bridge`, `isaac_ros_scene_recorder`, `isaac_ros_scene_recorder_interface`, `isaac_ros_vda5050_client`, `isaac_ros_vda5050_client_bringup`, `vda5050_action_handler`, `vda5050_action_handler_plugins`, `vda5050_msgs`
@@ -191,10 +216,6 @@ NVIDIA의 5.1 **1080p Stereo Disparity Graph** 측정값은 AGX Thor T5000에서
 - **[SIPL Camera](https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_sipl_camera/index.html)** — `isaac_ros_sipl_camera`
 - **[Teleop](https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_teleop/index.html)** — `isaac_ros_teleop`, `isaac_teleop_core`, `teleop_ros2_interfaces`
 - **[Visual SLAM](https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_visual_slam/index.html)** — `isaac_ros_cuvslam`, `isaac_ros_visual_slam_interfaces`
-
-</details>
-
-Buildfarm의 cuVSLAM 예제에서는 `ros-lyrical-isaac-ros-examples`를 추가로 설치한다. 실제 카메라를 쓰는 예제에는 `ros-lyrical-isaac-ros-realsense` 또는 `ros-lyrical-isaac-ros-zed`가 쓰인다. [cuVSLAM 설치와 실행][quickstart]
 
 관련 글 · [Isaac Sim·Isaac Lab](/blog/isaac-sim-lab/) · [ROS 2 통신과 CLI](/blog/ros2-communication-cli/) · [Jetson CUDA 전력 모드별 벤치마크](/blog/jetson-cuda-power-benchmark/) · [Nav2 구성과 실행 흐름](/blog/nav2-navigation-study/)
 
@@ -249,3 +270,31 @@ Buildfarm의 cuVSLAM 예제에서는 `ros-lyrical-isaac-ros-examples`를 추가�
 [fleet]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_cloud_control/isaac_ros_mission_client/isaac_ros_mission_client.html
 [run-benchmark]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_benchmark/isaac_ros_benchmark/index.html
 [manifest-tag]: https://github.com/NVIDIA-ISAAC-ROS/isaac_ros_visual_slam/tree/v5.1-0
+[pkg-isaac-ros-sipl-camera]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_sipl_camera/isaac_ros_sipl_camera/index.html
+[pkg-isaac-ros-image-proc]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_image_pipeline/isaac_ros_image_proc/index.html
+[pkg-isaac-ros-depth-image-proc]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_image_pipeline/isaac_ros_depth_image_proc/index.html
+[pkg-isaac-ros-ess]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_dnn_stereo_depth/isaac_ros_ess/index.html
+[pkg-isaac-ros-foundationstereo]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_dnn_stereo_depth/isaac_ros_foundationstereo/index.html
+[pkg-isaac-ros-dnn-stereo-decoder]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_dnn_stereo_depth/isaac_ros_dnn_stereo_decoder/index.html
+[pkg-nvblox-ros]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_nvblox/nvblox_ros/index.html
+[pkg-isaac-ros-dnn-image-encoder]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_dnn_inference/isaac_ros_dnn_image_encoder/index.html
+[pkg-isaac-ros-tensor-rt]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_dnn_inference/isaac_ros_tensor_rt/index.html
+[pkg-isaac-ros-triton]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_dnn_inference/isaac_ros_triton/index.html
+[pkg-isaac-ros-detectnet]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_object_detection/isaac_ros_detectnet/index.html
+[pkg-isaac-ros-yolov8]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_object_detection/isaac_ros_yolov8/index.html
+[pkg-isaac-ros-grounding-dino]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_object_detection/isaac_ros_grounding_dino/index.html
+[pkg-isaac-ros-unet]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_image_segmentation/isaac_ros_unet/index.html
+[pkg-isaac-ros-segformer]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_image_segmentation/isaac_ros_segformer/index.html
+[pkg-isaac-ros-segment-anything]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_image_segmentation/isaac_ros_segment_anything/index.html
+[pkg-isaac-ros-segment-anything2]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_image_segmentation/isaac_ros_segment_anything2/index.html
+[pkg-isaac-ros-centerpose]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_pose_estimation/isaac_ros_centerpose/index.html
+[pkg-isaac-ros-dope]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_pose_estimation/isaac_ros_dope/index.html
+[pkg-isaac-ros-cumotion]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_cumotion/isaac_ros_cumotion/index.html
+[pkg-isaac-ros-cumotion-moveit]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_cumotion/isaac_ros_cumotion_moveit/index.html
+[pkg-isaac-ros-teleop]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_teleop/isaac_ros_teleop/index.html
+[pkg-isaac-ros-unitree-g1-recorder]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_physical_ai/isaac_ros_unitree_g1_recorder/index.html
+[pkg-isaac-ros-mcap-lerobot-converter]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_data_tools/isaac_ros_mcap_lerobot_converter/index.html
+[pkg-isaac-ros-mission-client]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_cloud_control/isaac_ros_mission_client/index.html
+[pkg-isaac-ros-h264-encoder]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_compression/isaac_ros_h264_encoder/index.html
+[pkg-isaac-ros-h264-decoder]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_compression/isaac_ros_h264_decoder/index.html
+[pkg-isaac-ros-jetson-stats]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_jetson/isaac_ros_jetson_stats/index.html
