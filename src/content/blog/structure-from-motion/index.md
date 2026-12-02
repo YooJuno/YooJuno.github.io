@@ -163,12 +163,26 @@ colmap model_analyzer --path "$scene/sparse/0"
 
 Aukerman 공개 드론 사진 `DSC00234.JPG`부터 `DSC00243.JPG`까지 10장을 1,600 × 1,200 px로 줄여 PyCOLMAP 4.2.1에서 시험했다. `SIMPLE_RADIAL` 카메라 하나를 공유하고 CPU에서 특징점을 추출해 전수 매칭과 증분 복원을 실행했다. 아래는 이 입력과 설정의 결과다. [공개 사진][aukerman] · [COLMAP 4.2.1][colmap-release]
 
+<figure class="post-figure">
+
+![같은 COLMAP 실습에 넣은 드론 사진 두 장. 왼쪽에는 연못과 산책로가 있고, 오른쪽에는 풀밭과 나무 경계가 보인다.](./aukerman-colmap-inputs.webp)
+
+<figcaption>실습에 사용한 드론 사진. 왼쪽 DSC00235는 모델 0, 오른쪽 DSC00242는 모델 1에 등록됐다. 두 사진을 축소해 나란히 배치했다. <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/images/DSC00235.JPG">OpenDroneMap, Aukerman 왼쪽 원본</a> · <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/images/DSC00242.JPG">오른쪽 원본</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></figcaption>
+</figure>
+
 | 모델 | 등록 이미지 | 희소 3D 점 | 평균 트랙 길이 | 평균 재투영 오차 |
 | --- | ---: | ---: | ---: | ---: |
 | `sparse/0` | 6장 | 598점 | 3.17 | 0.27 px |
 | `sparse/1` | 5장 | 217점 | 3.06 | 0.30 px |
 
 두 모델에는 `DSC00239.JPG`가 공통으로 등록됐다. 평균 재투영 오차는 각 모델 안에서 관측과 복원이 얼마나 잘 맞는지 보여준다. 두 결과를 하나의 장면으로 쓰려면 양쪽 구간에서 함께 보이는 지형을 담은 사진을 보충하고 복원을 다시 확인한다.
+
+<figure class="post-figure">
+
+![두 희소 모델에 공통으로 등록된 드론 사진. 풀밭을 가로지르는 산책로와 나무 옆 도로가 함께 찍혀 있다.](./aukerman-colmap-shared-frame.webp)
+
+<figcaption>두 모델에 공통으로 들어간 드론 사진 DSC00239. 실습에 쓴 사진을 축소했다. <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/images/DSC00239.JPG">OpenDroneMap, Aukerman 원본</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></figcaption>
+</figure>
 
 ## 결과 점검
 

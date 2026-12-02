@@ -35,6 +35,13 @@ Isaac ROS는 NVIDIA가 제공하는 ROS 2 패키지 모음이다. 카메라를 �
 - **실제 센서**에서는 해당 RealSense·ZED·SIPL 구성의 지원 모델과 Jetson을 먼저 맞춘다. 영상 옆에 같은 해상도와 프레임의 `CameraInfo`가 붙는지, 스테레오 좌우와 IMU의 타임스탬프가 동기화됐는지 확인한다. `isaac_ros_image_proc`에서 영상 왜곡과 크기를 처리하고, `isaac_ros_depth_image_proc`로 깊이 영상과 카메라 모델을 점군으로 바꿀 수 있다. [센서 설정][sensors] · [Image Pipeline][image-pipeline]
 - **Isaac Sim**은 ROS 2 Bridge를 통해 가상 카메라와 센서 메시지를 보낸다. 5.1의 Isaac Sim 6.0 구성에는 x86에서 시뮬레이터와 노드를 함께 실행하는 방식과, 시뮬레이터는 x86에서 실행하고 Isaac ROS 노드는 Jetson에서 실행하는 방식이 있다. 기존 그래프에 연결할 때는 센서 토픽 이름, TF, 시뮬레이션 시간 사용을 맞춘다. [공식 실행 환경][system-setup]
 
+<figure class="post-figure post-figure--diagram">
+
+![삼각대에 올려놓은 Intel RealSense D435의 전면.](./realsense-d435.webp)
+
+<figcaption>RealSense D435 실물. 여러 센서를 한 하우징에 배치한 스테레오 깊이 카메라다. 원본의 방향을 맞추고 축소했다. <a href="https://commons.wikimedia.org/wiki/File:Intel_Realsense_depth_camera_D435.jpg">Marc Auledas, 원본 사진</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption>
+</figure>
+
 ## GPU 버퍼와 ROS 2 전송
 
 1080p RGB8 카메라 두 대가 각각 초당 30장을 보내면 영상 픽셀만 초당 약 **373 MB**다. `1920 × 1080 × 3 × 30 × 2`로 계산한 값이다. 카메라 보정, 깊이 계산, 지도를 각 노드에 맡길 때 영상 전체를 경계마다 복사하면 그만큼 메모리 대역폭을 다시 쓴다. 연속된 GPU 노드끼리 같은 버퍼를 참조하면 이 비용을 줄일 수 있다. [ROS 2 버퍼 개념][buffers]
@@ -48,10 +55,31 @@ Isaac ROS는 NVIDIA가 제공하는 ROS 2 패키지 모음이다. 카메라를 �
 
 ![보정한 좌우 영상을 cuVSLAM과 스테레오 깊이 노드에 보낸다. 촬영 시점의 카메라 자세와 깊이 영상 및 CameraInfo를 nvblox에 넣고, 거리 슬라이스를 Nav2 코스트맵에 연결한다.](./stereo-nav-pipeline.png)
 
+<figure class="post-figure">
+
+![실내 복도의 이동 로봇을 찍은 스테레오 카메라의 왼쪽과 오른쪽 사진. 로봇과 선반의 위치가 두 사진에서 조금씩 달라진다.](./stereo-camera-inputs.webp)
+
+<figcaption>Isaac ROS의 공식 스테레오 예제에서 쓰는 좌우 입력. 로봇과 멀리 있는 벽의 가로 위치 차이를 비교할 수 있다. 두 원본을 축소해 나란히 배치했다. <a href="https://github.com/NVIDIA-ISAAC-ROS/isaac_ros_dnn_stereo_depth/tree/v5.1-0/resources/examples">NVIDIA Isaac ROS 5.1, 예제 사진</a> · <a href="/content/images/blog/media-licenses/isaac-ros-stereo.txt">Apache 2.0</a></figcaption>
+</figure>
+
 1. **왜곡 보정 및 깊이 계산.** 캘리브레이션으로 좌우 영상을 정렬한다. 좌우 영상에서 대응점의 가로 픽셀 차이를 구하고, 두 카메라의 주점 차이를 보정하면 시차 `d`가 된다. 초점거리가 `f`(px), 카메라 사이 거리가 `B`(m)이면 깊이는 `Z = f × B / d`(m)다. `DisparityNode`가 시차를 계산하고 `DisparityToDepthNode`가 이를 깊이 영상으로 바꾼다. [스테레오 처리 API][stereo] · [ROS 시차 메시지][disparity]
 2. **촬영 시점의 자세.** 이 예에서는 같은 좌우 영상으로 cuVSLAM의 오도메트리를 얻는다. nvblox가 깊이를 적분하려면 깊이 영상 타임스탬프의 카메라 TF와 해당 영상에 맞는 `CameraInfo`가 필요하다. 이미 `robot_localization` 등에서 `odom → base_link`를 발행한다면 해당 TF의 발행 주체를 하나로 두고, 필요할 때 cuVSLAM 출력을 융합 입력으로 쓴다. [cuVSLAM 좌표계와 파라미터][frames] · [nvblox 입력][nvblox-topics] · [REP-105][rep105]
 3. **로컬 코스트맵 갱신.** nvblox는 3D 지도에서 설정한 높이 구간의 장애물을 모아 2D 거리장(ESDF)을 계산한다. 각 위치에서 가장 가까운 장애물까지의 부호 있는 거리를 담아 2D 슬라이스로 발행한다. `nvblox_nav2` 플러그인이 이 값을 Nav2 코스트맵의 비용으로 반영한다. [nvblox 높이 설정][nvblox-config] · [nvblox와 Nav2][nvblox-nav2]
 
+
+<figure class="post-figure">
+
+![RealSense 실시간 화면 왼쪽에 추적 중인 특징점이 보이고, 오른쪽에 모니터와 책상이 포함된 누적 3D 메시가 보인다.](./nvblox-live-realsense.webp)
+
+<figcaption>RealSense의 추적 화면과 누적 메시. NVIDIA의 PyCuVSLAM·nvblox 실시간 예제에서 한 프레임을 발췌했다. <a href="https://nvidia-isaac.github.io/nvblox/v0.0.10/pages/torch_examples_realsense.html">NVIDIA nvblox, RealSense 데모</a> · <a href="/content/images/blog/media-licenses/nvblox.txt">Apache 2.0</a></figcaption>
+</figure>
+
+<figure class="post-figure post-figure--diagram">
+
+![RViz 화면에 실내 선반의 3D 메시와 바닥의 2D 코스트맵, 녹색 주행 경로를 겹쳐 표시한다.](./nvblox-nav2-example.webp)
+
+<figcaption>3D 메시, Nav2의 2D 코스트맵, 녹색 주행 경로를 겹쳐 본 RViz 화면. NVIDIA 데모 영상에서 발췌했다. <a href="https://github.com/nvidia-isaac/nvblox/blob/5bd2d73da901ce0ba279c997a4c1f9f632b9309c/docs/images/readme_nav2.gif">NVIDIA nvblox, Nav2 데모</a> · <a href="/content/images/blog/media-licenses/nvblox.txt">Apache 2.0</a></figcaption>
+</figure>
 
 ### 저장된 지도에서의 위치 추정
 
@@ -60,6 +88,13 @@ cuVSLAM의 오도메트리는 프레임 간 이동으로 연속한 자세를 제
 ### 학습 기반 스테레오 깊이
 
 위 스테레오 처리에서 SGM 대신 ESS나 FoundationStereo로 시차를 추정할 수 있다. 모델의 **시차 텐서와 `CameraInfo`**를 `isaac_ros_dnn_stereo_decoder`에 넣으면 필터링한 `stereo_msgs/msg/DisparityImage`가 나온다. 이후 깊이 변환 노드에서 미터 단위 깊이로 바꿔 nvblox 같은 후속 노드에 연결한다. 모델을 바꿀 때는 입력 해상도, 시차 범위, 실제 프레임 지연도 함께 확인한다. [DNN 스테레오 패키지][dnn-stereo] · [시차 디코더 API][stereo-decoder] · [깊이 변환][stereo]
+
+<figure class="post-figure">
+
+![FoundationStereo가 책상과 도로 등 여러 장면을 처리한 결과. 위 행은 컬러 영상, 가운데는 색으로 표시한 시차, 아래는 복원 점군이다.](./foundationstereo-qualitative.webp)
+
+<figcaption>FoundationStereo의 실제 촬영 장면. 위부터 RGB 영상, 시차 지도, 복원한 3D 점군이다. 원본을 축소해 WebP로 변환했다. <a href="https://arxiv.org/html/2501.09898v2#S0.F1">Bowen Wen 외, FoundationStereo 그림 1</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
 
 ## 객체 인식과 추론
 
@@ -73,6 +108,13 @@ cuVSLAM의 오도메트리는 프레임 간 이동으로 연속한 자세를 제
 | 물체의 3D 위치와 방향 | CenterPose·DOPE·FoundationPose. 예를 들어 FoundationPose는 보정된 RGB 영상, 깊이, 객체 마스크, 카메라 모델과 물체 메시로 자세를 추정한다. |
 
 [AprilTag][apriltag] · [객체 검출][detection] · [영상 분할][segmentation] · [FoundationPose API][foundationpose]
+
+<figure class="post-figure">
+
+![LINEMOD의 실제 입력 사진과 세 방법의 추정 자세를 비교한다. 각 칸에는 흰색 물체 모델이 추정된 위치와 방향에 겹쳐 표시된다.](./foundationpose-linemod.webp)
+
+<figcaption>LINEMOD 사진 위에 각 방법이 추정한 물체 자세를 겹쳐 비교했다. FoundationPose 논문의 참조 이미지 기반 평가다. WebP로 변환했다. <a href="https://arxiv.org/html/2312.08344v2#S4.F5">Bowen Wen 외, FoundationPose 그림 5</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
 
 ## 로봇팔 조작
 
