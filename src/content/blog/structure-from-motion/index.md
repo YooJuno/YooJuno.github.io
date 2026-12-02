@@ -1,0 +1,139 @@
+---
+title: "Structure from Motion (SfM)"
+slug: "structure-from-motion"
+date: "2026-12-02"
+category: "Reconstruction"
+tags:
+  - SfM
+  - COLMAP
+  - Camera Pose
+  - Bundle Adjustment
+summary: "겹치는 사진에서 특징점을 연결하고, 카메라의 위치·방향과 희소 3D 점을 추정하는 과정. 삼각측량, 재투영 오차, COLMAP 실행 예시."
+---
+
+**Structure from Motion**(SfM)은 여러 위치에서 찍은 사진으로 **카메라 자세**와 **장면의 희소 3D 점**을 함께 추정한다. 예를 들어 건물 모서리가 세 사진에 나타나면 그 모서리를 공통 기준으로 삼아 촬영 위치와 3D 위치를 맞춘다. COLMAP의 증분 SfM은 먼저 두 이미지를 복원하고, 같은 점이 보이는 나머지 이미지를 차례로 추가한다. [Schönberger·Frahm, CVPR 2016][sfm-paper]
+
+## 입력과 결과
+
+| 항목 | 내용 |
+| --- | --- |
+| **입력 이미지** | 서로 겹치는 사진 또는 동영상 프레임. 한 카메라를 여러 위치로 옮겨서 촬영 가능 |
+| **카메라 내부 파라미터** | 초점거리, 주점, 렌즈 왜곡. 보정값을 주거나 선택한 카메라 모델에서 일부를 추정 |
+| **프레임별 카메라 자세** | 등록된 이미지의 위치와 방향. 같은 장면 좌표계에서 표현 |
+| **희소 점군과 트랙** | 삼각측량으로 구한 3D 특징점과 각 점을 관측한 이미지·픽셀 목록 |
+
+영상만으로도 시작할 수 있다. 촬영할 때는 같은 무늬나 모서리가 여러 프레임에 들어오도록 화면을 겹치고, 카메라 위치를 옆이나 사선으로 옮겨 시차를 확보한다. 건물을 찍는다면 정면과 두 사선에서 같은 창틀이 보이게 찍는 식이다. [COLMAP 촬영과 희소 복원 안내][colmap-sfm]
+
+## 특징점 대응
+
+- **검출과 기술자**. 이미지에서 코너나 질감이 뚜렷한 위치를 찾고, 주변 밝기 패턴을 수치 벡터로 표현한다. COLMAP의 대표적인 선택은 SIFT다. 픽셀 위치가 달라져도 벡터가 비슷한 점을 다른 이미지에서 찾을 수 있다.
+- **이미지 쌍 매칭**. 두 이미지의 기술자를 비교해 같은 3D 점으로 보이는 후보를 고른다. 이미지 수가 적으면 모든 쌍을 비교하는 `exhaustive_matcher`를 쓸 수 있다. 영상에서는 `sequential_matcher`가 파일명 순서에 따라 인접 프레임을 비교한다.
+- **기하 검증**. 대응 후보가 두 카메라 사이의 에피폴라 기하를 따르는지 확인한다. 한 이미지의 점을 지정하면 다른 이미지에서 그 점이 놓일 수 있는 위치는 에피폴라 선 위로 제한된다. RANSAC으로 모델을 추정하고 관계에서 크게 벗어난 후보를 걸러낸다. [논문 §4][sfm-paper] · [COLMAP 매칭 방식][colmap-match]
+
+## 카메라 자세와 삼각측량
+
+### 초기 이미지 쌍
+
+1. **쌍 선택**. 검증된 대응점과 시차가 충분한 두 이미지를 고른다. 위치가 거의 같은 프레임은 특징점이 잘 맞아도 깊이 추정에는 약하다.
+2. **상대 자세 추정**. 내부 파라미터를 알고 있으면 대응점을 정규화하고 Essential Matrix `E = [t]× R`에서 두 카메라의 상대 회전 `R`과 이동 방향을 구할 수 있다. 단안 이미지 쌍으로 얻는 이동량에는 임의의 스케일이 남는다.
+3. **삼각측량**. 두 이미지의 같은 특징점에서 각각 광선을 만든다. 광선이 만나는 부근의 위치를 3D 점으로 추정한다. 재투영 오차가 크거나 카메라 뒤에 생긴 점은 제거한다. [논문 §5][sfm-paper] · [COLMAP 희소 복원 절차][colmap-sparse]
+
+<figure class="post-figure">
+
+![같은 특징점을 두 카메라에서 관측하는 삼각측량 도식. 아래는 카메라 간 거리, 왼쪽은 특징점 깊이.](./triangulation.png)
+
+<figcaption>같은 특징점을 서로 다른 위치에서 보면 두 관측 광선으로 깊이를 제약할 수 있다.</figcaption>
+</figure>
+
+두 카메라가 평행하고 이미지 행이 정렬된 경우, 같은 점의 가로 픽셀 좌표 차이를 시차 `d`로 쓸 수 있다. 예를 들어 초점거리 `f = 800 px`, 카메라 간 거리 `b = 0.20 m`, 시차 `d = 80 px`라면 깊이 `Z`는 2 m다. 일반 SfM에서는 각 카메라의 회전과 위치를 반영한 투영 행렬로 삼각측량한다. [다시점 기하 강의 자료][sfm-tutorial]
+
+```text
+Z = f × b / d = 800 × 0.20 / 80 = 2.0 m
+```
+
+### 이미지 등록
+
+- **2D–3D 대응**. 새 사진의 특징점을 이미 복원한 3D 점과 연결한다. 같은 점을 본 이미지와 픽셀을 추적하는 트랙이 이 연결에 쓰인다.
+- **카메라 자세 추정**. 대응하는 3D 점이 새 이미지의 관측 위치에 투영되도록 PnP로 위치와 방향을 구한다. RANSAC으로 어긋난 대응을 거른다.
+- **점군 확장**. 새 카메라에서 추가로 관측한 특징을 다른 이미지와 매칭해 삼각측량한다. 그 결과 이후 이미지 등록에 사용할 3D 점이 늘어난다. [논문 §5][sfm-paper]
+
+## Bundle Adjustment
+
+**재투영 오차**는 추정한 3D 점을 카메라에 다시 투영한 위치와 이미지에서 실제로 관측한 위치의 차이다. Bundle Adjustment(BA)는 여러 이미지의 오차가 함께 줄어들도록 카메라 자세와 3D 점을 공동으로 갱신한다. 설정에 따라 공유 초점거리나 왜곡 파라미터도 조정한다. 큰 오차에 전체 결과가 끌려가지 않도록 강건 손실을 적용할 수 있다. [Triggs 외, Bundle Adjustment 원전][ba] · [Ceres 예제][ceres]
+
+```text
+재투영 오차 = 투영 함수(카메라 자세, 내부 파라미터, 3D 점) − 관측 픽셀
+```
+
+<figure class="post-figure">
+
+![합성 데이터에서 카메라 자세와 3D 점을 최적화하기 전후. 관측 위치와 재투영 위치 사이 간격이 7.81 px RMS에서 0.54 px RMS로 줄었다.](./bundle-adjustment.png)
+
+<figcaption>합성 예제. 카메라 3대가 점 45개를 관측했다. 처음 두 카메라를 고정하고 세 번째 카메라 자세와 3D 점을 조정하자, 세 번째 이미지의 재투영 RMS가 7.81 px에서 0.54 px로 줄었다. 그림은 그중 15개 점을 표시한다.</figcaption>
+</figure>
+
+증분 SfM은 새 이미지와 관측점을 공유하는 일부 카메라에 국소 BA를 적용한다. 복원이 진행되면 전체 카메라와 점을 대상으로 다시 최적화한다. 픽셀 오차는 관측 일관성을 보여준다. 실제 거리 정확도는 기준 길이나 실측 점군에 정렬해 확인한다. [COLMAP 논문 §5][sfm-paper] · [좌표 정합 안내][colmap-align]
+
+## 좌표계와 스케일
+
+- **COLMAP의 자세**. `images.txt`의 회전 `R`과 벡터 `t`는 세계 좌표를 카메라로 옮긴다. 세계 좌표계에서 카메라 위치는 `t`가 가리키는 값과 다르며, `−Rᵀt`로 구한다. 카메라 로컬 축은 오른쪽이 `+X`, 아래가 `+Y`, 정면이 `+Z`다. [COLMAP 출력 형식][colmap-images]
+- **절대 스케일**. 장면의 점과 카메라 간 거리를 모두 두 배로 늘려도 이미지상의 투영은 같다. 단안 SfM 결과를 미터로 사용하려면 실측 길이, 알려진 기준점, 또는 같은 공간의 LiDAR·오도메트리와 정렬할 수 있는 대응이 필요하다. [BA 원전 §9][ba] · [COLMAP 좌표 정합][colmap-align]
+- **여러 대의 카메라**. 전후방 리그를 처리할 때는 각 카메라의 내부 파라미터, 센서 장착 위치·방향, 같은 시점에 해당하는 프레임을 맞춘다. 시야가 반대라면 각 카메라의 연속 영상에서 특징점 트랙을 확보하고, 알려진 장착 변환으로 자세를 연결할 수 있다. [COLMAP 멀티 카메라 리그][colmap-rigs]
+
+```text
+X_camera = R × X_world + t
+C_world  = −Rᵀ × t
+```
+
+## COLMAP 실행 예시
+
+COLMAP이 설치된 환경에서 `./sfm-run/images/`에 사진을 넣는다. 사진 수가 적은 장면에서 특징점 추출, 이미지 쌍 매칭, 희소 복원을 차례로 실행하는 예다. [COLMAP CLI 문서][colmap-cli]
+
+```bash
+scene=./sfm-run
+mkdir -p "$scene/sparse"
+
+colmap feature_extractor \
+  --database_path "$scene/database.db" \
+  --image_path "$scene/images"
+
+colmap exhaustive_matcher \
+  --database_path "$scene/database.db"
+
+colmap mapper \
+  --database_path "$scene/database.db" \
+  --image_path "$scene/images" \
+  --output_path "$scene/sparse"
+```
+
+- **`cameras.bin`**. 카메라 모델과 내부 파라미터.
+- **`images.bin`**. 등록된 이미지별 자세와 2D 관측.
+- **`points3D.bin`**. 3D 점의 위치, 색, 재투영 오차, 관측 트랙.
+
+예를 들어 `sparse/0/`에 첫 번째 모델이 만들어진다. 사진 묶음 사이에 대응점이 부족하면 여러 하위 폴더로 모델이 나뉠 수 있다. 실습에는 COLMAP이 공개한 South Building 사진으로 같은 절차를 따라갈 수 있다. [COLMAP 파일 형식][colmap-format] · [공개 예제 데이터][colmap-data]
+
+## 결과 점검
+
+| 확인할 항목 | 해석 |
+| --- | --- |
+| **등록된 이미지 수** | 빠진 이미지가 특정 위치에 몰렸다면 그 구간의 사진 겹침, 흔들림, 반복 무늬를 확인 |
+| **카메라 궤적과 점군 배치** | 실제 촬영 순서와 배치를 비교. 한 장면이 여러 덩어리로 나뉘면 서로 연결할 수 있는 이미지가 있는지 확인 |
+| **트랙 길이와 재투영 오차** | 같은 특징을 여러 시점에서 일관되게 봤는지 확인. 이동 거리가 짧거나 제자리 회전 위주라면 오차가 작아도 깊이가 불안정할 수 있음 |
+
+SfM의 **카메라 자세와 희소 점군**은 다음 단계의 입력이 된다. Multi-View Stereo는 이 자세로 이미지 간 깊이를 구해 더 촘촘한 점군을 만든다. 3D Gaussian Splatting은 희소 점에 가우시안을 배치하고, 같은 카메라 자세로 사진을 다시 그리면서 가우시안을 학습한다. [COLMAP 밀집 복원][colmap-dense] · [3D Gaussian Splatting 글][gs-blog]
+
+[sfm-paper]: https://openaccess.thecvf.com/content_cvpr_2016/html/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.html
+[sfm-tutorial]: https://demuc.de/tutorials/cvpr2017/
+[colmap-sfm]: https://colmap.github.io/tutorial.html#structure-from-motion
+[colmap-sparse]: https://colmap.github.io/tutorial.html#sparse-reconstruction
+[colmap-match]: https://colmap.github.io/tutorial.html#feature-matching-and-geometric-verification
+[colmap-dense]: https://colmap.github.io/tutorial.html#dense-reconstruction
+[colmap-format]: https://colmap.github.io/format.html
+[colmap-images]: https://colmap.github.io/format.html#images-txt
+[colmap-align]: https://colmap.github.io/faq.html#geo-registration
+[colmap-rigs]: https://colmap.github.io/rigs.html#workflow
+[colmap-cli]: https://colmap.github.io/cli.html#example
+[colmap-data]: https://colmap.github.io/datasets.html
+[ba]: https://thoth.inrialpes.fr/people/triggs/pubs/Triggs-hdr-papers.pdf
+[ceres]: https://github.com/ceres-solver/ceres-solver/blob/master/docs/source/nnls_tutorial.rst#bundle-adjustment
+[gs-blog]: https://yoojuno.github.io/blog/gaussian-splatting/
