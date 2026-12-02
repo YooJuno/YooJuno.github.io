@@ -8,7 +8,7 @@
     "Windows x64",
     "macOS 15+ · Apple Silicon"
   ],
-  "revision": "8d99702468cf691d225f98f71ddb4df9cadc033a",
+  "revision": "263a143eeba072fba38cf4659b97da0465cc98cc",
   "purpose": "공개 예제나 직접 녹화한 점군에서 여러 오픈소스 알고리즘과 학습 모델을 바로 시험할 수 있게 만들었습니다. 같은 프레임에서 결과를 눈으로 비교하고, nuScenes 정답 데이터에서 정확도와 처리 시간의 차이까지 확인할 수 있습니다.",
   "readings": [
     {
@@ -229,7 +229,7 @@
         { "name": "L-CAS People", "description": "Velodyne VLP-16으로 기록한 실내 보행자 예제입니다. 18초 동안 움직이는 두 사람을 볼 수 있습니다." },
         { "name": "Ouster SDK", "description": "OS0·OS1·OS2의 128채널 주행 PCAP과 센서 보정 데이터를 제공합니다. 센서마다 다른 수직 시야를 확인할 수 있습니다." },
         { "name": "Patchwork++", "description": "6개 스캔으로 구성된 약 12MB 미리보기입니다." },
-        { "name": "외부 자료 · MOVIN (SOS LAB ML-X)", "description": "수평 120° × 수직 35°, 20 Hz로 촬영한 실내 기록입니다. 배경을 제거한 사람 점군을 연구팀 페이지에서 HDF5로 내려받을 수 있습니다. LiDAR Studio에서 재생하려면 BIN 또는 PCD로 변환합니다.", "url": "https://github.com/MOVIN3D/ELMO_SIGASIA2024#download-datasets" },
+        { "name": "MOVIN (SOS LAB ML-X)", "description": "앱의 Open → Examples에서 Indoor human motion을 선택하면 연구팀 원본의 일부(29 MB)를 받아 1,200프레임을 20 Hz로 1분 동안 재생합니다. 전방형 ML-X(수평 120° × 수직 35°)로 촬영한 실내 기록으로, 배경을 제거한 사람 점군이 들어 있습니다.", "url": "https://github.com/MOVIN3D/ELMO_SIGASIA2024#download-datasets" },
         { "name": "내 데이터", "description": "BIN·NPY·PCD·LiDAR PCAP 파일이나 점군 폴더를 열 수 있습니다. Jazzy 배포본은 ROS 2 bag도 읽습니다." }
       ]
     },
@@ -415,5 +415,5 @@
       "note": "파일·Ethernet·PCAP 지원. AWML ShortRange·CenterPoint tiny와 CPU 런타임 포함."
     }
   ],
-  "sourceNote": "새 앱 예제는 v0.2.107부터, 녹화 전환 시 검출 설정 유지와 화면 밖 라벨 개선은 v0.2.108부터 적용됩니다. 벤치마크 캡처에는 nuScenes Mini의 실제 평가 리포트를 사용했습니다."
+  "sourceNote": "MOVIN(SOS LAB ML-X) 앱 예제는 v0.2.109부터 제공됩니다. 녹화 전환 시 검출 설정 유지와 화면 밖 라벨 개선은 v0.2.108부터 적용됩니다. 벤치마크 캡처에는 nuScenes Mini의 실제 평가 리포트를 사용했습니다."
 }
