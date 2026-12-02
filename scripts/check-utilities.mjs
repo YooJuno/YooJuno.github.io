@@ -63,6 +63,7 @@ export function validateUtilities(root) {
           check(item && typeof item.name === 'string' && item.name.trim() && !names.has(item.name.trim()), '분석 기능의 세부 항목 이름 또는 중복을 확인하세요.')
           names.add(item.name.trim())
           check(typeof item.description === 'string' && item.description.trim(), '분석 기능의 세부 항목 설명을 입력하세요.')
+          check(item.url === undefined || (typeof item.url === 'string' && item.url.startsWith('https://') && URL.canParse(item.url)), '분석 기능의 세부 항목 링크는 실제 HTTPS 주소여야 합니다.')
         }
       }
     }

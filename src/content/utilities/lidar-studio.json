@@ -8,7 +8,7 @@
     "Windows x64",
     "macOS 15+ · Apple Silicon"
   ],
-  "revision": "453d082a94c5159b89614cf274ac2d403cdda3ed",
+  "revision": "8d99702468cf691d225f98f71ddb4df9cadc033a",
   "purpose": "공개 예제나 직접 녹화한 점군에서 여러 오픈소스 알고리즘과 학습 모델을 바로 시험할 수 있게 만들었습니다. 같은 프레임에서 결과를 눈으로 비교하고, nuScenes 정답 데이터에서 정확도와 처리 시간의 차이까지 확인할 수 있습니다.",
   "readings": [
     {
@@ -221,11 +221,15 @@
     {
       "id": "public-datasets",
       "title": "데이터셋 가져오기",
-      "description": "공개 주행 기록을 앱에서 로그인 없이 내려받아 바로 재생할 수 있습니다. 저장한 예제는 오프라인에서 다시 열거나 앱에서 지울 수 있습니다.",
+      "description": "앱 예제는 Open → Examples에서 로그인 없이 받아 바로 재생할 수 있습니다. 저장한 예제는 오프라인에서 다시 열거나 앱에서 지울 수 있습니다.",
       "items": [
-        { "name": "UrbanV2X", "description": "Velodyne HDL-32E, Hesai XT32·AT128P로 기록한 야외 주행을 30초 또는 60초 분량으로 제공합니다." },
+        { "name": "Boreas", "description": "토론토 도심 교통 60초, 보행자 밀집 구간 20초, 눈길 주행 29초를 차량에 장착한 Velodyne Alpha Prime으로 기록했습니다." },
+        { "name": "UrbanV2X", "description": "Velodyne HDL-32E와 Hesai XT32·AT128P의 주행 예제는 30초 또는 60초로 제공됩니다. AT128P는 전방 120°를 스캔합니다. 고정형 Innovusion Jaguar로 기록한 홍콩 회전교차로 예제는 60초입니다." },
+        { "name": "HeightFusion++", "description": "고정형 RoboSense 라이다가 기록한 교차로와 도로 중간 구간을 각각 약 1분 56초씩 재생합니다." },
+        { "name": "L-CAS People", "description": "Velodyne VLP-16으로 기록한 실내 보행자 예제입니다. 18초 동안 움직이는 두 사람을 볼 수 있습니다." },
         { "name": "Ouster SDK", "description": "OS0·OS1·OS2의 128채널 주행 PCAP과 센서 보정 데이터를 제공합니다. 센서마다 다른 수직 시야를 확인할 수 있습니다." },
         { "name": "Patchwork++", "description": "6개 스캔으로 구성된 약 12MB 미리보기입니다." },
+        { "name": "외부 자료 · MOVIN (SOS LAB ML-X)", "description": "수평 120° × 수직 35°, 20 Hz로 촬영한 실내 기록입니다. 배경을 제거한 사람 점군을 연구팀 페이지에서 HDF5로 내려받을 수 있습니다. LiDAR Studio에서 재생하려면 BIN 또는 PCD로 변환합니다.", "url": "https://github.com/MOVIN3D/ELMO_SIGASIA2024#download-datasets" },
         { "name": "내 데이터", "description": "BIN·NPY·PCD·LiDAR PCAP 파일이나 점군 폴더를 열 수 있습니다. Jazzy 배포본은 ROS 2 bag도 읽습니다." }
       ]
     },
@@ -265,7 +269,8 @@
         { "name": "AWML ShortRange (quality)", "description": "TIER IV의 ConvNeXt 기반 기본 모델. 입력의 XY 범위는 각 축 ±51.2m이며 기본 최소 점수는 0.50입니다." },
         { "name": "CenterPoint tiny (fast)", "description": "Autoware의 경량 CenterPoint 모델. 빠르게 프레임을 확인하거나 CPU에서 검출할 때 선택할 수 있습니다." },
         { "name": "CenterPoint base", "description": "Autoware의 표준 CenterPoint 모델. 입력의 XY 범위는 각 축 ±76.8m이며 가중치를 별도로 설치합니다." },
-        { "name": "TransFusion LiDAR", "description": "Autoware의 LiDAR 전용 모델. XYZ와 0–255 범위의 원본 반사 강도를 사용하며 가중치를 별도로 설치합니다." }
+        { "name": "TransFusion LiDAR", "description": "Autoware의 LiDAR 전용 모델. XYZ와 0–255 범위의 원본 반사 강도를 사용하며 가중치를 별도로 설치합니다." },
+        { "name": "녹화 전환과 라벨 표시", "description": "v0.2.108부터 녹화를 바꿔도 모델, 대상 클래스, 최소 점수와 추적 설정을 유지합니다. 추적 ID는 새 녹화마다 다시 시작하며, 2D·3D에서 화면 밖에 있는 객체의 라벨은 숨깁니다." }
       ],
       "note": "클래스와 최소 점수로 결과를 즉시 필터링할 수 있습니다. 지면을 화면에서 숨긴 상태에서도 모델은 전체 정렬 점군을 받습니다."
     },
@@ -384,8 +389,8 @@
   ],
   "route": "/utilities/lidar-studio",
   "site": "",
-  "inspectedAt": "2026-11-25",
-  "reviewedAt": "2026-11-25",
+  "inspectedAt": "2026-12-02",
+  "reviewedAt": "2026-12-02",
   "sourceState": "published",
   "api": [],
   "compatibility": [
@@ -410,5 +415,5 @@
       "note": "파일·Ethernet·PCAP 지원. AWML ShortRange·CenterPoint tiny와 CPU 런타임 포함."
     }
   ],
-  "sourceNote": "기능 설명은 공개 v0.2.95 기준입니다. 벤치마크 캡처에는 nuScenes Mini의 실제 평가 리포트를 사용했습니다."
+  "sourceNote": "새 앱 예제는 v0.2.107부터, 녹화 전환 시 검출 설정 유지와 화면 밖 라벨 개선은 v0.2.108부터 적용됩니다. 벤치마크 캡처에는 nuScenes Mini의 실제 평가 리포트를 사용했습니다."
 }
