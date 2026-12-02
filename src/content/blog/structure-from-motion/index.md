@@ -15,6 +15,8 @@ summary: "겹치는 사진에서 특징점을 연결하고, 카메라의 위치�
 
 **Structure from Motion**(SfM)은 여러 위치에서 찍은 사진으로 **카메라 자세**와 **장면의 희소 3D 점**을 함께 추정한다. 예를 들어 건물 모서리가 세 사진에 나타나면 그 모서리를 공통 기준으로 삼아 촬영 위치와 3D 위치를 맞춘다. COLMAP의 증분 SfM은 먼저 두 이미지를 복원하고, 같은 점이 보이는 나머지 이미지를 차례로 추가한다. [Schönberger·Frahm, CVPR 2016][sfm-paper]
 
+사진 폴더에서 직접 복원하려면 [COLMAP 실습](#colmap-실습)으로 바로 이동할 수 있다.
+
 ## 입력과 결과
 
 | 항목 | 내용 |
@@ -109,9 +111,9 @@ X_camera = R × X_world + t
 C_world  = −Rᵀ × t
 ```
 
-## COLMAP 실행 예시
+## COLMAP 실습
 
-COLMAP이 설치된 환경에서 `./sfm-run/images/`에 사진을 넣는다. 사진 수가 적은 장면에서 특징점 추출, 이미지 쌍 매칭, 희소 복원을 차례로 실행하는 예다. [COLMAP CLI 문서][colmap-cli]
+COLMAP은 사진의 특징점과 대응을 SQLite 데이터베이스에 기록하고, 이를 이용해 카메라 자세와 희소 점군을 저장한다. GUI에서 실행할 때도 **특징점 추출 → 이미지 쌍 매칭 → 희소 복원** 순서다. `./sfm-run/images/`에 사진을 넣은 뒤, 적은 수의 이미지에 대해 아래 명령을 실행할 수 있다. [COLMAP GUI 튜토리얼][colmap-sfm] · [COLMAP CLI][colmap-cli]
 
 ```bash
 scene=./sfm-run
@@ -130,9 +132,14 @@ colmap mapper \
   --output_path "$scene/sparse"
 ```
 
+특징점 추출기는 이미지별 특징점과 기술자를 `database.db`에 쓴다. 매칭 단계는 후보를 `matches`에 저장하고, 기하 검증 정보는 `two_view_geometries`에 저장한다. `mapper`는 검증된 대응을 써서 관측이 이어지는 사진을 등록하고 점을 삼각측량한다. 사진 수가 적으면 전수 매칭을, 연속 프레임이면 인접 순서 위주인 순차 매칭을 선택할 수 있다. [COLMAP 데이터베이스][colmap-db] · [매칭 방식][colmap-match]
+
+### 희소 모델 파일
+
 - **`cameras.bin`**. 카메라 모델과 내부 파라미터.
 - **`images.bin`**. 등록된 이미지별 자세와 2D 관측.
 - **`points3D.bin`**. 3D 점의 위치, 색, 재투영 오차, 관측 트랙.
+- **`rigs.bin`·`frames.bin`**. 다중 센서 구성이나 프레임 단위의 등록을 표현하는 리그·프레임 정보. 기존 모델을 읽을 때는 이 두 파일을 생략한 형식도 지원한다. [COLMAP 파일 형식][colmap-format]
 
 예를 들어 `sparse/0/`에 첫 번째 모델이 만들어진다. 사진 묶음 사이에 대응점이 부족하면 여러 하위 폴더로 모델이 나뉠 수 있다. 실습에는 COLMAP이 공개한 South Building 사진으로 같은 절차를 따라갈 수 있다. [COLMAP 파일 형식][colmap-format] · [공개 예제 데이터][colmap-data]
 
@@ -145,6 +152,23 @@ colmap model_converter \
   --output_path "$scene/sparse-text" \
   --output_type TXT
 ```
+
+### 복원 통계
+
+모델을 열기 전에 `model_analyzer`로 등록된 이미지 수, 3D 점 수, 평균 트랙 길이와 재투영 오차를 확인할 수 있다. 여러 모델이 나오면 각각의 카메라 배치를 비교해 사용할 장면을 고른다. [COLMAP model_analyzer][colmap-analyzer]
+
+```bash
+colmap model_analyzer --path "$scene/sparse/0"
+```
+
+Aukerman 공개 드론 사진 `DSC00234.JPG`부터 `DSC00243.JPG`까지 10장을 1,600 × 1,200 px로 줄여 PyCOLMAP 4.2.1에서 시험했다. `SIMPLE_RADIAL` 카메라 하나를 공유하고 CPU에서 특징점을 추출해 전수 매칭과 증분 복원을 실행했다. 아래는 이 입력과 설정의 결과다. [공개 사진][aukerman] · [COLMAP 4.2.1][colmap-release]
+
+| 모델 | 등록 이미지 | 희소 3D 점 | 평균 트랙 길이 | 평균 재투영 오차 |
+| --- | ---: | ---: | ---: | ---: |
+| `sparse/0` | 6장 | 598점 | 3.17 | 0.27 px |
+| `sparse/1` | 5장 | 217점 | 3.06 | 0.30 px |
+
+두 모델에는 `DSC00239.JPG`가 공통으로 등록됐다. 평균 재투영 오차는 각 모델 안에서 관측과 복원이 얼마나 잘 맞는지 보여준다. 두 결과를 하나의 장면으로 쓰려면 양쪽 구간에서 함께 보이는 지형을 담은 사진을 보충하고 복원을 다시 확인한다.
 
 ## 결과 점검
 
@@ -195,3 +219,6 @@ colmap model_converter \
 [brighton]: https://arxiv.org/html/2304.02420v1
 [nerf-blog]: https://yoojuno.github.io/blog/nerf/
 [gs-blog]: https://yoojuno.github.io/blog/gaussian-splatting/
+[colmap-db]: https://colmap.github.io/database.html
+[colmap-analyzer]: https://github.com/colmap/colmap/blob/4.2.1/src/colmap/exe/model.cc#L420-L453
+[colmap-release]: https://github.com/colmap/colmap/releases/tag/4.2.1

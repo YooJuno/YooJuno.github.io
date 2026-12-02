@@ -154,7 +154,7 @@ NVIDIA의 5.1 **1080p Stereo Disparity Graph** 측정값은 AGX Thor T5000에서
 
 Buildfarm의 cuVSLAM 예제에서는 `ros-lyrical-isaac-ros-examples`를 추가로 설치한다. 실제 카메라를 쓰는 예제에는 `ros-lyrical-isaac-ros-realsense` 또는 `ros-lyrical-isaac-ros-zed`가 쓰인다. [cuVSLAM 설치와 실행][quickstart]
 
-관련 글 · [ROS 2 통신과 CLI](/blog/ros2-communication-cli/) · [Jetson CUDA 전력 모드별 벤치마크](/blog/jetson-cuda-power-benchmark/) · [Nav2 구성과 실행 흐름](/blog/nav2-navigation-study/)
+관련 글 · [Isaac Sim·Isaac Lab](/blog/isaac-sim-lab/) · [ROS 2 통신과 CLI](/blog/ros2-communication-cli/) · [Jetson CUDA 전력 모드별 벤치마크](/blog/jetson-cuda-power-benchmark/) · [Nav2 구성과 실행 흐름](/blog/nav2-navigation-study/)
 
 [packages]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/index.html
 [stereo]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_image_pipeline/isaac_ros_stereo_image_proc/index.html
