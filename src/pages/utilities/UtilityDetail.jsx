@@ -73,7 +73,7 @@ function UtilityArticle({ utility }) {
               <dl className="utility-analysis-list">
                 {section.items.map(item => (
                   <div key={item.name}>
-                    <dt>{item.name}</dt>
+                    <dt>{item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer">{item.name} <span aria-hidden="true">↗</span></a> : item.name}</dt>
                     <dd>{item.description}</dd>
                   </div>
                 ))}
