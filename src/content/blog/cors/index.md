@@ -2,6 +2,7 @@
 title: "CORS"
 slug: "cors"
 date: "2026-02-20"
+createdAt: "2026-02-20T15:22:21+09:00"
 category: "웹·보안"
 tags:
   - Web

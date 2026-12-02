@@ -1,6 +1,8 @@
 import { parseFrontMatter } from './frontMatter.js'
 import { BLOG_CATEGORIES } from './blogCategories.js'
 
+const CREATED_AT = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/
+
 export const parseBlogPost = (raw, slugFromPath) => {
   const { data, content } = parseFrontMatter(raw)
   const slug = data.slug || slugFromPath
@@ -21,6 +23,13 @@ export const parseBlogPost = (raw, slugFromPath) => {
   if (!isDate(data.date)) {
     fail('작성일은 유효한 YYYY-MM-DD 날짜여야 합니다.')
   }
+  const createdAt = data.createdAt === '' || data.createdAt === null ? undefined : data.createdAt
+  if (createdAt !== undefined) {
+    const match = typeof createdAt === 'string' && CREATED_AT.exec(createdAt)
+    if (!match || !isDate(match[1]) || !Number.isFinite(Date.parse(createdAt))) {
+      fail('createdAt은 시간대가 포함된 ISO 8601 작성 시각이어야 합니다.')
+    }
+  }
   const updated = data.updated === '' || data.updated === null ? undefined : data.updated
   if (updated !== undefined && !isDate(updated)) {
     fail('최종 수정일은 유효한 YYYY-MM-DD 날짜여야 합니다.')
@@ -33,5 +42,5 @@ export const parseBlogPost = (raw, slugFromPath) => {
   }
   if (!content.trim()) fail('본문이 비어 있습니다.')
 
-  return { ...data, slug, updated, tags: [...new Set(data.tags)], content }
+  return { ...data, slug, createdAt, updated, tags: [...new Set(data.tags)], content }
 }

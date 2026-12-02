@@ -2,6 +2,7 @@
 title: "부팅 시간과 서비스 준비 시간"
 slug: "jetson-boot-time-analysis"
 date: "2026-11-23"
+createdAt: "2026-11-23T03:35:52+09:00"
 category: "시스템 통합"
 tags: [Jetson, Linux, systemd, 부팅]
 summary: "전원 인가부터 첫 유효 응답까지 구간별 측정."

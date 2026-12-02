@@ -2,6 +2,7 @@
 title: "트레이딩 입문"
 slug: "Trading_beginner"
 date: "2026-02-05"
+createdAt: "2026-02-05T13:12:06+09:00"
 category: "트레이딩"
 tags:
   - 트레이딩

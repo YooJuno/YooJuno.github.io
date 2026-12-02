@@ -2,6 +2,7 @@
 title: "USB 없이 Ubuntu 설치: 내장 디스크 부팅"
 slug: "ubuntu-without-usb-disk"
 date: "2026-02-04"
+createdAt: "2026-02-04T11:23:31+09:00"
 category: "개발 환경·배포"
 tags:
   - Ubuntu

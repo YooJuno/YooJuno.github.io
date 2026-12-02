@@ -58,6 +58,10 @@ collections:
         time_format: false
         format: YYYY-MM-DD
         hint: 기존 글의 원래 작성일을 유지해주세요. 노션에서 이전한 글은 원문 생성일을 사용합니다.
+      - label: 최초 저장 시각
+        name: createdAt
+        widget: hidden
+        required: false
       - label: 최종 수정일
         name: updated
         widget: datetime

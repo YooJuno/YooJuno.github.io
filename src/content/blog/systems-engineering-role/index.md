@@ -2,6 +2,7 @@
 title: "로봇 시스템 엔지니어"
 slug: "systems-engineering-role"
 date: "2026-10-14"
+createdAt: "2026-10-14T12:09:20+09:00"
 category: "시스템 통합"
 tags:
   - Systems Engineering

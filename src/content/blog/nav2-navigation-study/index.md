@@ -2,6 +2,7 @@
 title: "Localization과 Global Planning"
 slug: "nav2-navigation-study"
 date: "2026-10-14"
+createdAt: "2026-10-14T10:47:44+09:00"
 category: "Planning"
 tags:
   - ROS2

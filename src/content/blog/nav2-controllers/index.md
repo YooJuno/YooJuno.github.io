@@ -2,6 +2,7 @@
 title: "컨트롤러 비교 — RPP·DWB·MPPI"
 slug: "nav2-controllers"
 date: "2026-11-15"
+createdAt: "2026-11-15T00:57:00+09:00"
 category: "Control"
 tags:
   - ROS2

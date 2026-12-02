@@ -2,6 +2,7 @@
 title: "Behavior Tree와 Recovery"
 slug: "nav2-behavior-tree"
 date: "2026-11-15"
+createdAt: "2026-11-15T00:57:00+09:00"
 category: "Planning"
 tags:
   - ROS2

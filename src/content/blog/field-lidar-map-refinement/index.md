@@ -2,6 +2,7 @@
 title: "LiDAR 지도 보정"
 slug: "field-lidar-map-refinement"
 date: "2026-11-20"
+createdAt: "2026-11-20T23:00:05+09:00"
 category: "Perception"
 tags:
   - LiDAR

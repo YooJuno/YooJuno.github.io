@@ -2,6 +2,7 @@
 title: "절전 복귀 후 장치와 통신 검증"
 slug: "linux-suspend-resume-validation"
 date: "2026-11-23"
+createdAt: "2026-11-23T03:35:52+09:00"
 category: "시스템 통합"
 tags: [Linux, Suspend, IPC, TCP]
 summary: "복귀 후 장치 입력과 IPC·TCP 응답 점검."

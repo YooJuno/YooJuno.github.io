@@ -2,6 +2,7 @@
 title: "Jenkins"
 slug: "jenkins-ci-cd-guide"
 date: "2026-02-23"
+createdAt: "2026-02-23T10:27:39+09:00"
 category: "개발 환경·배포"
 tags:
   - Jenkins

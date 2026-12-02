@@ -2,6 +2,7 @@
 title: "전력 모드별 CUDA 실행 시간 측정"
 slug: "jetson-cuda-power-benchmark"
 date: "2026-11-23"
+createdAt: "2026-11-23T03:35:52+09:00"
 category: "시스템 통합"
 tags: [Jetson, CUDA, 벤치마크]
 summary: "전력 모드별 GPU 실행 시간과 온도 비교 방법."

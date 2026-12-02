@@ -2,6 +2,7 @@
 title: "Elevator-LIO 논문 리뷰"
 slug: "elevator-lio"
 date: "2026-11-20"
+createdAt: "2026-11-20T14:29:19+09:00"
 category: "Perception"
 tags:
   - LiDAR

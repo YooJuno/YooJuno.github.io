@@ -2,6 +2,7 @@
 title: "GPS 주행"
 slug: "nav2-gps-waypoints"
 date: "2026-11-30"
+createdAt: "2026-11-30T14:36:57+09:00"
 category: "Planning"
 tags:
   - ROS2

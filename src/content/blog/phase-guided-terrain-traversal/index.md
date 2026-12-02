@@ -2,6 +2,7 @@
 title: "Phase-Guided Terrain Traversal"
 slug: "phase-guided-terrain-traversal"
 date: "2026-11-30"
+createdAt: "2026-11-30T16:52:58+09:00"
 category: "Control"
 tags: [PGTT, Go2, PPO, Elevation Mapping, MuJoCo]
 summary: "고도 지도에서 발을 들어 올릴 높이를 정하고, 다리별 보행 위상으로 관절 정책을 학습하는 방법."
