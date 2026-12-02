@@ -2,6 +2,7 @@
 title: "Deep Tracking Control"
 slug: "deep-tracking-control"
 date: "2026-11-30"
+createdAt: "2026-11-30T16:52:58+09:00"
 category: "Control"
 tags: [DTC, MPC, Reinforcement Learning, ANYmal, Legged Locomotion]
 summary: "지형에서 발 디딤을 계산하는 TAMOLS와 실시간 강화학습 추종기의 결합."

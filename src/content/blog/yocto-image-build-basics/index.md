@@ -2,6 +2,7 @@
 title: "레이어·레시피와 이미지 빌드"
 slug: "yocto-image-build-basics"
 date: "2026-11-23"
+createdAt: "2026-11-23T03:35:52+09:00"
 category: "개발 환경·배포"
 tags: [Yocto, BitBake, Linux, QEMU]
 summary: "레이어와 레시피의 역할을 QEMU 이미지로 확인."

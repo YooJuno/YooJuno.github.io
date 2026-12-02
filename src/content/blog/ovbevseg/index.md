@@ -2,6 +2,7 @@
 title: "OVBEVSeg 논문 리뷰"
 slug: "ovbevseg"
 date: "2026-11-25"
+createdAt: "2026-11-25T11:44:56+09:00"
 category: "Perception"
 tags:
   - BEV

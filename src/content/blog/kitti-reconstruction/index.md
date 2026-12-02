@@ -2,6 +2,7 @@
 title: "Lite Any Stereo V2"
 slug: "kitti-reconstruction"
 date: "2026-12-01"
+createdAt: "2026-12-01T18:59:57+09:00"
 updated: "2026-12-01"
 category: "Reconstruction"
 tags:

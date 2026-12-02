@@ -2,6 +2,7 @@
 title: "LIO (LiDAR–Inertial Odometry)"
 slug: "lio"
 date: "2026-11-21"
+createdAt: "2026-11-21T09:32:31+09:00"
 category: "Perception"
 tags:
   - LiDAR

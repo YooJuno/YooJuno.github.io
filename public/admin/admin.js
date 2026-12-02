@@ -93,14 +93,15 @@ const start = async () => {
     handler: ({ entry }) => {
       const data = entry.get('data')
       const path = entry.get('path')
-      if (path && !entry.get('newRecord')) {
+      const isNew = entry.get('newRecord')
+      if (path && !isNew) {
         const folder = path.split('/').at(-2)
         if (data.get('slug') !== folder) throw new Error('기존 글의 주소는 변경할 수 없습니다.')
       }
       if (data.get('date') > todayInSeoul()) throw new Error('작성일은 오늘 이후로 지정할 수 없습니다.')
       const updated = data.get('updated')
       if (updated && updated < data.get('date')) throw new Error('최종 수정일은 작성일보다 빠를 수 없습니다.')
-      return data
+      return isNew ? data.set('createdAt', new Date().toISOString()) : data
     },
   })
   await cms.init({ config })

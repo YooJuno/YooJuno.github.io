@@ -2,6 +2,7 @@
 title: "GitHub Actions"
 slug: "github-actions-guide"
 date: "2026-10-14"
+createdAt: "2026-10-14T12:18:28+09:00"
 category: "개발 환경·배포"
 tags:
   - GitHub Actions

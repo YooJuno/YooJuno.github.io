@@ -2,6 +2,7 @@
 title: "KISS-ICP"
 slug: "kiss-icp"
 date: "2026-11-20"
+createdAt: "2026-11-20T23:31:33+09:00"
 category: "Perception"
 tags:
   - LiDAR

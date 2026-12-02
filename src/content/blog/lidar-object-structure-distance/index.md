@@ -2,6 +2,7 @@
 title: "딥러닝 기반 거리 측정"
 slug: "lidar-object-structure-distance"
 date: "2026-11-21"
+createdAt: "2026-11-21T16:26:04+09:00"
 category: "Perception"
 tags:
   - LiDAR

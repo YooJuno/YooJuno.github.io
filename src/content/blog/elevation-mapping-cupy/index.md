@@ -2,6 +2,7 @@
 title: "Elevation Mapping"
 slug: "elevation-mapping-cupy"
 date: "2026-11-30"
+createdAt: "2026-11-30T16:52:58+09:00"
 category: "Perception"
 tags: [Elevation Mapping, CuPy, CUDA, GridMap, Terrain Perception]
 summary: "점군을 2.5D 고도 지도로 합치는 계산, 광선 추적, 평면 분할과 Gazebo 계단 실험."

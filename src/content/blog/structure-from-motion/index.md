@@ -2,6 +2,7 @@
 title: "SfM (Structure from Motion)"
 slug: "structure-from-motion"
 date: "2026-12-02"
+createdAt: "2026-12-02T10:05:17+09:00"
 updated: "2026-12-02"
 category: "Reconstruction"
 tags:

@@ -2,6 +2,7 @@
 title: "3D Object Detection — CenterPoint"
 slug: "lidar-object-detection"
 date: "2026-11-15"
+createdAt: "2026-11-15T16:42:28+09:00"
 category: "Perception"
 tags:
   - LiDAR

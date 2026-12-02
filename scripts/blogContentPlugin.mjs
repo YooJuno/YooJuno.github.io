@@ -23,10 +23,11 @@ export default function blogContentPlugin({ rootDir, readImageSize }) {
     .flatMap(entry => {
       const file = path.join(directory, entry.name, 'index.md')
       if (!fs.existsSync(file)) return []
-      const { slug, title, date, updated, category, tags, summary, content } = parseBlogPost(fs.readFileSync(file, 'utf8'), entry.name)
-      return [{ slug, title, date, updated, category, tags, summary, content, file }]
+      const { slug, title, date, createdAt, updated, category, tags, summary, content } = parseBlogPost(fs.readFileSync(file, 'utf8'), entry.name)
+      const creationTime = createdAt ? Date.parse(createdAt) : Number.MIN_SAFE_INTEGER
+      return [{ slug, title, date, creationTime, updated, category, tags, summary, content, file }]
     })
-    .sort((first, second) => second.date.localeCompare(first.date))
+    .sort((first, second) => second.date.localeCompare(first.date) || second.creationTime - first.creationTime)
 
   const metadata = ({ slug, title, date, updated, category, tags, summary }) => ({ slug, title, date, updated, category, tags, summary })
 

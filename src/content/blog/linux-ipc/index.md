@@ -2,6 +2,7 @@
 title: "IPC: 파이프·Unix 소켓·공유 메모리"
 slug: "linux-ipc"
 date: "2026-11-23"
+createdAt: "2026-11-23T07:13:38+09:00"
 category: "시스템 통합"
 tags: [Linux, IPC, Unix Socket, Shared Memory]
 summary: "프로세스 간 통신 방식의 선택 기준과 Unix 소켓 예제."

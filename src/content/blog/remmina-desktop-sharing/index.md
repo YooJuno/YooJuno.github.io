@@ -2,6 +2,7 @@
 title: "Remmina로 Ubuntu의 현재 화면 공유하기"
 slug: "remmina-desktop-sharing"
 date: "2026-11-24"
+createdAt: "2026-11-24T10:25:34+09:00"
 category: "개발 환경·배포"
 tags: [Ubuntu, Remmina, VNC, RDP]
 summary: "Ubuntu의 현재 데스크톱을 Remmina로 공유하고, Jetson에서 HDMI 더미 없이 RDP로 접속하는 방법."

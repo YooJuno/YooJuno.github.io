@@ -2,6 +2,7 @@
 title: "Isaac ROS"
 slug: "isaac-ros"
 date: "2026-12-02"
+createdAt: "2026-12-02T10:43:25+09:00"
 category: "시스템 통합"
 tags:
   - Isaac ROS

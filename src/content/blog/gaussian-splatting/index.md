@@ -2,6 +2,7 @@
 title: "3D Gaussian Splatting"
 slug: "gaussian-splatting"
 date: "2026-12-02"
+createdAt: "2026-12-02T09:15:49+09:00"
 category: "Reconstruction"
 tags:
   - Gaussian Splatting

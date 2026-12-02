@@ -2,6 +2,7 @@
 title: "EKF Sensor Fusion"
 slug: "ekf-sensor-fusion"
 date: "2026-11-12"
+createdAt: "2026-11-12T06:21:09+09:00"
 category: "Perception"
 tags:
   - EKF

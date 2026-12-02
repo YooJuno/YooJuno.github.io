@@ -2,6 +2,7 @@
 title: "GPS·GNSS·RTK"
 slug: "gnss-rtk-basics"
 date: "2026-11-30"
+createdAt: "2026-11-30T14:36:57+09:00"
 category: "Perception"
 tags:
   - GPS
