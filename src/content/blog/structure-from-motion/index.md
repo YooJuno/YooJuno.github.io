@@ -1,5 +1,5 @@
 ---
-title: "Structure from Motion (SfM)"
+title: "SfM (Structure from Motion)"
 slug: "structure-from-motion"
 date: "2026-12-02"
 updated: "2026-12-02"
