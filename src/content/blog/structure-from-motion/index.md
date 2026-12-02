@@ -2,6 +2,7 @@
 title: "Structure from Motion (SfM)"
 slug: "structure-from-motion"
 date: "2026-12-02"
+updated: "2026-12-02"
 category: "Reconstruction"
 tags:
   - SfM
@@ -30,6 +31,19 @@ summary: "겹치는 사진에서 특징점을 연결하고, 카메라의 위치�
 - **이미지 쌍 매칭**. 두 이미지의 기술자를 비교해 같은 3D 점으로 보이는 후보를 고른다. 이미지 수가 적으면 모든 쌍을 비교하는 `exhaustive_matcher`를 쓸 수 있다. 영상에서는 `sequential_matcher`가 파일명 순서에 따라 인접 프레임을 비교한다.
 - **기하 검증**. 대응 후보가 두 카메라 사이의 에피폴라 기하를 따르는지 확인한다. 한 이미지의 점을 지정하면 다른 이미지에서 그 점이 놓일 수 있는 위치는 에피폴라 선 위로 제한된다. RANSAC으로 모델을 추정하고 관계에서 크게 벗어난 후보를 걸러낸다. [논문 §4][sfm-paper] · [COLMAP 매칭 방식][colmap-match]
 
+### 공개 드론 사진의 특징점 매칭
+
+OpenDroneMap의 Aukerman 사진 두 장에서 같은 산책로와 개울이 다른 픽셀 위치에 나타난다. 가로 1,400 px로 줄인 사진에서 SIFT 특징의 최근접 거리비를 0.75로 제한하니 대응 후보 149쌍이 남았다. 두 사진의 기본행렬을 RANSAC 계열 방법으로 추정한 뒤, 1.5 px 기준의 기하 검증을 통과한 대응은 129쌍이었다. 이 수치는 아래 두 사진과 설정에서 얻은 결과다. [원본 사진과 이용 조건][aukerman]
+
+<figure class="post-figure">
+
+![같은 산책로와 개울이 보이는 공개 드론 사진 두 장. 동일하게 관측한 특징점 일곱 쌍을 번호로 표시했다.](./aukerman-feature-matches.jpg)
+
+<figcaption>같은 번호가 대응되는 특징점이다. 검증을 통과한 대응 중 7쌍을 표시했다. OpenDroneMap, Aukerman 데이터셋. 원본 사진 축소 및 대응점 표기. <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/license.txt">CC0 1.0</a> · <a href="https://github.com/OpenDroneMap/odm_data_aukerman/tree/master/images">원본 사진</a></figcaption>
+</figure>
+
+**매칭 수와 시차**. 연속 영상에서 간격이 좁으면 매칭을 찾기 쉽지만 두 광선의 각도도 작아진다. 반대로 프레임을 너무 멀리 건너뛰면 같은 점이 화면에서 사라진다. 영상에서는 중첩이 유지되는 범위에서 프레임 간격을 정하고, 회전 구간·재방문 이미지에서 관측이 이어지는지 함께 확인한다. [COLMAP 촬영·매칭 안내][colmap-sfm]
+
 ## 카메라 자세와 삼각측량
 
 ### 초기 이미지 쌍
@@ -56,6 +70,15 @@ Z = f × b / d = 800 × 0.20 / 80 = 2.0 m
 - **2D–3D 대응**. 새 사진의 특징점을 이미 복원한 3D 점과 연결한다. 같은 점을 본 이미지와 픽셀을 추적하는 트랙이 이 연결에 쓰인다.
 - **카메라 자세 추정**. 대응하는 3D 점이 새 이미지의 관측 위치에 투영되도록 PnP로 위치와 방향을 구한다. RANSAC으로 어긋난 대응을 거른다.
 - **점군 확장**. 새 카메라에서 추가로 관측한 특징을 다른 이미지와 매칭해 삼각측량한다. 그 결과 이후 이미지 등록에 사용할 3D 점이 늘어난다. [논문 §5][sfm-paper]
+
+<figure class="post-figure">
+
+![브라이턴 브런즈윅 스퀘어의 COLMAP 결과를 위에서 본 그림. 지면과 건물 주변의 희소 점 사이로 등록된 카메라가 빨간색으로 표시된다.](./brighton-sparse.webp)
+
+<figcaption>빨간 도형은 등록된 카메라 자세를, 점은 삼각측량한 특징점의 위치를 나타낸다. <a href="https://arxiv.org/html/2304.02420v1#Ch4.F3.sf3">Joseph Rowell, 2023, 그림 4.3(c)</a>. WebP로 변환. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
+이 그림에서 카메라는 광장 경로를 따라 촘촘히 배치돼 있다. 점은 이미지에서 반복 관측한 특징에 모인다. 희소 복원에서는 카메라가 여러 장 등록돼도 질감이 약하거나 가려진 표면의 점은 드문 경우가 있다. [Brighton 실험과 복원 결과][brighton]
 
 ## Bundle Adjustment
 
@@ -112,6 +135,16 @@ colmap mapper \
 
 예를 들어 `sparse/0/`에 첫 번째 모델이 만들어진다. 사진 묶음 사이에 대응점이 부족하면 여러 하위 폴더로 모델이 나뉠 수 있다. 실습에는 COLMAP이 공개한 South Building 사진으로 같은 절차를 따라갈 수 있다. [COLMAP 파일 형식][colmap-format] · [공개 예제 데이터][colmap-data]
 
+자세와 특징점 트랙을 직접 읽으려면 결과를 텍스트로 변환한다. `images.txt`에는 각 이미지의 회전·이동과 픽셀 관측이, `points3D.txt`에는 3D 점별 좌표와 관측한 이미지 ID가 들어간다. 카메라 자세만 추출할 때도 이 형식으로 좌표계와 등록 여부를 확인할 수 있다. [COLMAP 모델 변환과 텍스트 형식][colmap-cli] · [파일 필드][colmap-format]
+
+```bash
+mkdir -p "$scene/sparse-text"
+colmap model_converter \
+  --input_path "$scene/sparse/0" \
+  --output_path "$scene/sparse-text" \
+  --output_type TXT
+```
+
 ## 결과 점검
 
 | 확인할 항목 | 해석 |
@@ -120,7 +153,28 @@ colmap mapper \
 | **카메라 궤적과 점군 배치** | 실제 촬영 순서와 배치를 비교. 한 장면이 여러 덩어리로 나뉘면 서로 연결할 수 있는 이미지가 있는지 확인 |
 | **트랙 길이와 재투영 오차** | 같은 특징을 여러 시점에서 일관되게 봤는지 확인. 이동 거리가 짧거나 제자리 회전 위주라면 오차가 작아도 깊이가 불안정할 수 있음 |
 
-SfM의 **카메라 자세와 희소 점군**은 다음 단계의 입력이 된다. Multi-View Stereo는 이 자세로 이미지 간 깊이를 구해 더 촘촘한 점군을 만든다. 3D Gaussian Splatting은 희소 점에 가우시안을 배치하고, 같은 카메라 자세로 사진을 다시 그리면서 가우시안을 학습한다. [COLMAP 밀집 복원][colmap-dense] · [3D Gaussian Splatting 글][gs-blog]
+- **반복 무늬에서 점이 겹침**. 창문이나 복도처럼 비슷한 무늬가 반복되면 잘못된 대응 여러 개가 한 기하 모델에 들어갈 수 있다. 서로 먼 프레임이 어떻게 연결됐는지와 3D 점의 재투영을 함께 본다.
+- **경로 중간에서 모델이 나뉨**. 새 이미지가 이미 복원된 3D 점을 충분히 관측하는지 확인한다. 흔들림이 심한 구간 뒤에 같은 특징을 볼 수 있는 프레임이 남아 있다면 이미지 쌍을 추가로 검증할 수 있다. [COLMAP 매칭 방식][colmap-match]
+
+<figure class="post-figure">
+
+![동일한 브라이턴 이미지로 계산한 두 복원. 왼쪽은 광장 양쪽이 하나로 겹치고, 오른쪽은 광장 양쪽이 나뉘어 있다.](./brighton-matching-failure.webp)
+
+<figcaption>같은 입력 이미지로 계산한 두 결과. 왼쪽 복원에서는 반복적인 건물 외관이 잘못 매칭돼 광장 양쪽이 한쪽으로 합쳐졌다. <a href="https://arxiv.org/html/2304.02420v1#Ch1.F1">Joseph Rowell, 2023, 그림 1.1(a–b)</a>. 도판 두 개를 나란히 배치하고 제목 추가. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
+## 다음 단계
+
+- **밀집 점군과 메시**. Multi-View Stereo는 SfM이 추정한 카메라 자세로 이미지 간 깊이를 계산하고, 여러 깊이 지도를 융합한다. 이어서 표면 메시를 추출할 수 있다. [COLMAP 밀집 복원][colmap-dense]
+- **정사영상**. 드론 매핑에서는 여러 사진을 복원한 표면에 투영해 시점과 지형에 따른 왜곡을 보정하고, 하나의 위에서 내려다본 영상으로 합성한다.
+- **새 시점 합성**. NeRF는 카메라 자세로 픽셀 광선을 만들고, 3D Gaussian Splatting은 희소 점에 가우시안을 초기 배치한 뒤 카메라 자세로 렌더링한다. [NeRF 글][nerf-blog] · [3D Gaussian Splatting 글][gs-blog]
+
+<figure class="post-figure">
+
+![Aukerman 드론 데이터셋의 정사영상. 여러 사진에서 부분적으로 보였던 산책로와 수계를 하나의 위에서 본 영상으로 합쳤다.](./aukerman-orthomosaic.webp)
+
+<figcaption>위 특징점 매칭에 사용한 사진들이 포함된 Aukerman 데이터셋의 최종 정사영상. <a href="https://github.com/OpenDroneMap/odm_data_aukerman">OpenDroneMap 공개 예제</a>. WebP로 변환. <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/license.txt">CC0 1.0</a></figcaption>
+</figure>
 
 [sfm-paper]: https://openaccess.thecvf.com/content_cvpr_2016/html/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.html
 [sfm-tutorial]: https://demuc.de/tutorials/cvpr2017/
@@ -136,4 +190,7 @@ SfM의 **카메라 자세와 희소 점군**은 다음 단계의 입력이 된�
 [colmap-data]: https://colmap.github.io/datasets.html
 [ba]: https://thoth.inrialpes.fr/people/triggs/pubs/Triggs-hdr-papers.pdf
 [ceres]: https://github.com/ceres-solver/ceres-solver/blob/master/docs/source/nnls_tutorial.rst#bundle-adjustment
+[aukerman]: https://github.com/OpenDroneMap/odm_data_aukerman
+[brighton]: https://arxiv.org/html/2304.02420v1
+[nerf-blog]: https://yoojuno.github.io/blog/nerf/
 [gs-blog]: https://yoojuno.github.io/blog/gaussian-splatting/
