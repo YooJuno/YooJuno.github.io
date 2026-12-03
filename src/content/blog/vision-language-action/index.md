@@ -11,14 +11,14 @@ tags:
   - OpenVLA
   - Flow Matching
   - Robot Manipulation
-summary: "영상과 언어를 로봇 행동으로 바꾸는 구조. 행동 토큰, 연속 궤적, 모델별 차이와 시뮬레이션 및 실기 검증."
+summary: "영상과 언어를 로봇 행동으로 바꾸는 구조. 행동 토큰과 연속 궤적, 모델별 차이, 시뮬레이션과 로봇 실험."
 ---
 
 VLA(Vision-Language-Action)는 카메라 영상과 작업 지시로 로봇의 다음 행동을 계산한다. “파란 블록을 트레이에 넣어”라는 지시를 받으면 현재 장면에 맞는 그리퍼 이동량과 개폐 명령을 낸다. [RT-2 논문][rt2]
 
 <figure class="post-figure">
 
-![OpenVLA-OFT+ 구조와 ALOHA 양팔 로봇이 천을 접고 도구와 물체를 다루는 실기 사진](./oft-aloha.webp)
+![OpenVLA-OFT+ 구조와 ALOHA 양팔 로봇이 천을 접고 도구와 물체를 다루는 사진](./oft-aloha.webp)
 
 <figcaption>OpenVLA-OFT+의 ALOHA 실험. 외부 카메라 한 대와 손목 카메라 두 대를 사용했다. <a href="https://arxiv.org/html/2502.19645v2#S0.F1">Kim 외, 그림 1</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</figcaption>
 </figure>
@@ -42,15 +42,15 @@ VLA(Vision-Language-Action)는 카메라 영상과 작업 지시로 로봇의 �
 
 ### 이산 행동 토큰
 
-RT-2는 로봇 제어값을 토큰으로 바꿔 VLM이 순서대로 출력하도록 학습했다. OpenVLA도 행동 성분을 따로 양자화한다. 각 성분의 학습값에서 1백분위수부터 99백분위수까지를 256구간으로 나눈다. 이동 범위가 -4 cm부터 +4 cm라면 구간 폭은 약 0.31 mm다. 실기 오차에는 정책 예측, 센서 보정, 제어기 추종 오차가 함께 들어간다. [RT-2 논문][rt2] [OpenVLA 논문 §3.2][openvla]
+RT-2는 로봇 제어값을 토큰으로 바꿔 VLM이 순서대로 출력하도록 학습했다. OpenVLA도 행동 성분을 따로 양자화한다. 각 성분의 학습값에서 1백분위수부터 99백분위수까지를 256구간으로 나눈다. 이동 범위가 -4 cm부터 +4 cm라면 구간 폭은 약 0.31 mm다. 실제 동작에는 예측, 센서 보정, 제어 과정의 오차가 함께 반영된다. [RT-2 논문][rt2] [OpenVLA 논문 §3.2][openvla]
 
 FAST는 여러 시점의 행동을 묶어 압축한다. 각 성분의 시간열에 DCT를 적용하고 계수를 양자화한 뒤 BPE로 토큰화한다. π₀-FAST가 이 토큰을 생성하면 디코더가 연속 행동을 복원한다. [FAST 논문 §4][fast] [openpi 공개 안내][openpi-release]
 
 <figure class="post-figure">
 
-![FAST 연구에서 양팔 로봇으로 천을 접거나 물체를 집는 실기와 시뮬레이션 과제](./fast-robot-tasks.webp)
+![FAST 연구에서 양팔 로봇이 천을 접거나 물체를 집는 장면과 시뮬레이션 과제](./fast-robot-tasks.webp)
 
-<figcaption>FAST의 실기와 시뮬레이션 평가 과제. <a href="https://arxiv.org/html/2501.09747v1#S6.F5">Pertsch 외, 그림 5</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</figcaption>
+<figcaption>FAST의 로봇 실험과 시뮬레이션 과제. <a href="https://arxiv.org/html/2501.09747v1#S6.F5">Pertsch 외, 그림 5</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</figcaption>
 </figure>
 
 ### 연속 행동을 직접 예측하는 방법
@@ -138,25 +138,25 @@ FAST는 여러 시점의 행동을 묶어 압축한다. 각 성분의 시간열�
 
 ![Fourier GR-1 휴머노이드가 양손으로 그릇과 물체를 조작한 초기 GR00T N1 실험 사진](./groot-real-robots.webp)
 
-<figcaption>초기 GR00T N1의 Fourier GR-1 실기 평가. <a href="https://arxiv.org/html/2503.14734v2#S4.F8">Bjorck 외, 그림 8</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</figcaption>
+<figcaption>초기 GR00T N1을 Fourier GR-1에서 시험한 장면. <a href="https://arxiv.org/html/2503.14734v2#S4.F8">Bjorck 외, 그림 8</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</figcaption>
 </figure>
 
-NaVILA는 “75 cm 앞으로” 같은 중간 명령을 만들고 실제 다리 제어는 시각 기반 보행 정책에 맡긴다. 연구팀은 시뮬레이션에서 도착률과 경로를 평가하고 Go2 실기 동작을 공개했다. [NaVILA 논문][navila] [실기 영상][navila-demo]
+NaVILA는 “75 cm 앞으로” 같은 중간 명령을 만들고 다리 제어는 시각 기반 보행 정책에 맡긴다. 연구팀은 시뮬레이션에서 도착률과 경로를 평가하고 Go2가 실제 환경을 주행하는 모습도 공개했다. [NaVILA 논문][navila] [Go2 주행 영상][navila-demo]
 
 <figure class="post-figure">
 
-![NaVILA에서 보행 로봇이 지시를 따라 복도와 야외 계단, 보도를 이동한 실기 사진](./navila-go2.webp)
+![NaVILA에서 보행 로봇이 지시를 따라 복도와 야외 계단, 보도를 이동하는 사진](./navila-go2.webp)
 
 <figcaption>NaVILA의 실내외 주행. 사진 아래에 로봇에 보낸 지시가 함께 표시돼 있다. <a href="https://arxiv.org/html/2412.04453v2#S3.F7">Cheng 외, 그림 7</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</figcaption>
 </figure>
 
-DreamZero는 카메라에 다음으로 보일 장면과 로봇의 행동을 공동으로 예측한다. 결과를 볼 때는 생성 영상의 움직임과 실기에서의 작업 성공 여부를 각각 확인한다. [DreamZero 논문][dreamzero]
+DreamZero는 카메라에 다음으로 보일 장면과 로봇의 행동을 함께 예측한다. 생성 영상의 움직임과 실제 로봇의 작업 성공 여부를 각각 확인한다. [DreamZero 논문][dreamzero]
 
 <figure class="post-figure">
 
 ![DreamZero의 실제 실행 영상과 모델이 행동과 함께 생성한 미래 영상을 위아래로 비교한 장면](./dreamzero-video-action.webp)
 
-<figcaption>위쪽은 실기 실행, 아래쪽은 DreamZero가 생성한 미래 영상이다. <a href="https://arxiv.org/html/2602.15922v1#S1.F2">Ye 외, 그림 2</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</figcaption>
+<figcaption>위쪽은 실제 로봇을 촬영한 영상이고, 아래쪽은 DreamZero가 생성한 영상이다. <a href="https://arxiv.org/html/2602.15922v1#S1.F2">Ye 외, 그림 2</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</figcaption>
 </figure>
 
 ## 평가 결과 읽기
@@ -181,9 +181,9 @@ LIBERO는 배치(Spatial), 물체(Object), 목표(Goal), 장기 작업(Long)을 
 
 위 세 구성은 외부 영상과 작업 지시를 썼다. 97.1% 구성은 손목 영상을 추가했고 로봇 상태를 선택 입력으로 받는다. 네 수치 모두 실패 시연을 걸러낸 데이터로 학습한 뒤 LIBERO 네 묶음에서 평가한 평균이다. [OpenVLA-OFT 논문 표 I][oft]
 
-A100 추론 실험에서 기본 모델은 약 240 ms에 행동 1개, 외부 영상 한 장을 쓴 연속 L1 구성은 약 73 ms에 행동 8개를 생성했다. 생성 처리량은 초당 4.2개에서 109.7개로 늘었다. 실기에서는 제어 주기와 관측부터 명령 실행까지 걸린 시간을 함께 잰다. [OpenVLA-OFT 논문 표 II][oft]
+A100 추론 실험에서 기본 모델은 약 240 ms에 행동 1개, 외부 영상 한 장을 쓴 연속 L1 구성은 약 73 ms에 행동 8개를 생성했다. 생성 처리량은 초당 4.2개에서 109.7개로 늘었다. 로봇을 움직일 때는 제어 주기와 관측부터 명령 실행까지 걸린 시간을 함께 잰다. [OpenVLA-OFT 논문 표 II][oft]
 
-### 실기에서 관찰할 실패
+### 로봇 실험의 실패 사례
 
 <figure class="post-figure">
 
@@ -199,7 +199,7 @@ A100 추론 실험에서 기본 모델은 약 240 ms에 행동 1개, 외부 영�
 | 물체를 떨어뜨린 채 다음 동작으로 넘어감 | 실패 직후 재관측, 재시도 및 종료 판단 |
 | 청크 경계에서 멈추거나 흔들림 | 추론 시각, 실행한 명령 번호, 제어기 추종 오차 |
 
-성공 횟수는 전체 시도 횟수, 제한 시간, 초기 배치, 사람 개입 여부와 함께 남긴다. 시연의 행동값을 맞추는 오프라인 평가와 로봇이 실제로 움직여 새 관측을 받는 폐루프 평가를 각각 기록한다. [LIBERO-Plus 논문][libero-plus] [OpenVLA-OFT 실기 평가][oft]
+성공 횟수는 전체 시도 횟수, 제한 시간, 초기 배치, 사람 개입 여부와 함께 남긴다. 시연의 행동값을 맞추는 오프라인 평가와 로봇이 움직여 새 관측을 받는 폐루프 평가를 각각 기록한다. [LIBERO-Plus 논문][libero-plus] [OpenVLA-OFT 로봇 실험][oft]
 
 ## 처음 검증할 때 확인할 순서
 
@@ -215,7 +215,7 @@ A100 추론 실험에서 기본 모델은 약 240 ms에 행동 1개, 외부 영�
 - [OpenVLA 코드][openvla-code], [OFT 실험과 코드][oft-demo], [openpi 체크포인트][openpi-code]
 - [Open X-Embodiment][oxe-project], [DROID 수집 자료][droid-project], [LeRobotDataset][lerobot-dataset]
 - [RTC 실행 예제][rtc-demo], [LIBERO 코드와 데이터][libero-code], [Isaac GR00T][groot17]
-- [π₀.₇][pi07], [NaVILA][navila-demo], [Gemini Robotics 2][gemini2], [Helix 2.5][helix25], [DreamZero][dreamzero-demo] 실기 영상
+- 로봇 동작 영상 [π₀.₇][pi07], [NaVILA][navila-demo], [Gemini Robotics 2][gemini2], [Helix 2.5][helix25], [DreamZero][dreamzero-demo]
 
 논문 그림은 WebP로 변환했다. 큰 그림은 가로 1,600 px로 줄였다.
 
