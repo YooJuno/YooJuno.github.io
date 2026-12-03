@@ -16,6 +16,11 @@ function UtilityArticle({ utility }) {
   const localSource = utility.sourceState === 'local'
   const analysis = utility.analysis ?? []
   const examples = utility.examples ?? []
+  const sectionLinks = [
+    { id: 'installation', title: '설치' },
+    ...(examples.length ? [{ id: 'examples', title: '사용 예시' }] : []),
+    ...analysis,
+  ]
   useDocumentTitle()
 
   useEffect(() => {
@@ -25,7 +30,7 @@ function UtilityArticle({ utility }) {
     const target = document.getElementById(id)
     if (target?.closest('.utility-detail')) {
       if (target.matches('details')) target.open = true
-      if (target.matches('.utility-analysis')) target.querySelector('h2')?.focus({ preventScroll: true })
+      if (target.matches('.utility-section')) target.querySelector('h2[tabindex]')?.focus({ preventScroll: true })
       target.scrollIntoView({ behavior: 'instant', block: 'start' })
     }
   }, [location.hash, location.key])
@@ -48,8 +53,8 @@ function UtilityArticle({ utility }) {
         </header>
 
         {analysis.length > 0 && (
-          <nav className="utility-analysis-nav" aria-label="분석 기능">
-            {analysis.map(section => (
+          <nav className="utility-analysis-nav" aria-label="페이지 목차">
+            {sectionLinks.map(section => (
               <Link
                 key={section.id}
                 to={{ pathname: location.pathname, search: location.search, hash: `#${section.id}` }}
@@ -62,6 +67,28 @@ function UtilityArticle({ utility }) {
         )}
 
         <UtilityGallery screens={utility.screens} />
+
+        <section className="utility-section utility-purpose" aria-labelledby="purpose-heading">
+          <h2 id="purpose-heading">만든 목적</h2>
+          <div className="utility-section-body"><p>{utility.purpose}</p></div>
+        </section>
+
+        {examples.length > 0 && (
+          <section className="utility-section" id="examples" aria-labelledby="examples-heading">
+            <h2 id="examples-heading" tabIndex={-1}>사용 예시</h2>
+            <div className="utility-section-body utility-examples">
+              {examples.map(example => (
+                <article className="utility-example" key={example.title}>
+                  <h3>{example.title}</h3>
+                  <p className="utility-example-input"><strong>입력</strong>{example.input}</p>
+                  <ol>{example.steps.map(step => <li key={step}>{step}</li>)}</ol>
+                  <p className="utility-example-result"><strong>출력·동작</strong>{example.result}</p>
+                  <p className="utility-example-note">{example.note}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         {analysis.map(section => (
           <section className="utility-section utility-analysis" key={section.id} id={section.id} aria-labelledby={`analysis-${section.id}-heading`}>
@@ -83,28 +110,6 @@ function UtilityArticle({ utility }) {
           </section>
         ))}
 
-        <section className="utility-section utility-purpose" aria-labelledby="purpose-heading">
-          <h2 id="purpose-heading">만든 목적</h2>
-          <div className="utility-section-body"><p>{utility.purpose}</p></div>
-        </section>
-
-        {examples.length > 0 && (
-          <section className="utility-section" aria-labelledby="examples-heading">
-            <h2 id="examples-heading">사용 예시</h2>
-            <div className="utility-section-body utility-examples">
-              {examples.map(example => (
-                <article className="utility-example" key={example.title}>
-                  <h3>{example.title}</h3>
-                  <p className="utility-example-input"><strong>입력</strong>{example.input}</p>
-                  <ol>{example.steps.map(step => <li key={step}>{step}</li>)}</ol>
-                  <p className="utility-example-result"><strong>출력·동작</strong>{example.result}</p>
-                  <p className="utility-example-note">{example.note}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
         <section className="utility-section" aria-labelledby="features-heading">
           <h2 id="features-heading">주요 기능</h2>
           <dl className="utility-feature-list">{utility.features.map(feature => <div key={feature.title}><dt>{feature.title}</dt><dd>{feature.description}</dd></div>)}</dl>
@@ -121,8 +126,8 @@ function UtilityArticle({ utility }) {
           </div>
         </section>
 
-        <section className="utility-section" aria-labelledby="distribution-heading">
-          <h2 id="distribution-heading">지원 환경</h2>
+        <section className="utility-section" id="installation" aria-labelledby="distribution-heading">
+          <h2 id="distribution-heading" tabIndex={-1}>지원 환경</h2>
           <div className="utility-section-body">
             <table className="utility-compatibility"><caption className="visually-hidden">{utility.title} 플랫폼별 실행 형식과 지원 범위</caption><thead><tr><th scope="col">환경</th><th scope="col">형식</th><th scope="col">지원 범위</th></tr></thead><tbody>{utility.compatibility.map(target => <tr key={target.environment}><th scope="row">{target.environment}</th><td>{target.format}</td><td>{target.note}</td></tr>)}</tbody></table>
             <ul className="utility-limitations">{utility.limitations.map(limitation => <li key={limitation}>{limitation}</li>)}</ul>
