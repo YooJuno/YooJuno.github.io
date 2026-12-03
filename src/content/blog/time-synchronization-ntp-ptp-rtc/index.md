@@ -1,5 +1,5 @@
 ---
-title: "로봇 센서 시간 동기화"
+title: "Sensor Time Synchronization"
 slug: "time-synchronization-ntp-ptp-rtc"
 date: "2026-12-03"
 createdAt: "2026-12-03T13:54:19+09:00"
