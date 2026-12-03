@@ -29,7 +29,6 @@
 .service-actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .service-actions .btn { justify-content: center; }
 .service-github { gap: 10px; }
-.service-text-link { font-size: 14px; color: var(--muted); text-align: center; padding: 8px 4px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .service-section { padding: 38px 0; border-bottom: 1px solid var(--border); min-width: 0; scroll-margin-top: 92px; }
 .service-overview { max-width: 900px; border: 0; padding-bottom: 0; }
 .service-overview p { line-height: 1.9; color: var(--ink); font-size: 16px; }
@@ -92,7 +91,6 @@
 @media (max-width: 850px) {
   .service-detail-header { grid-template-columns: 1fr; gap: 22px; }
   .service-actions { flex-direction: row; flex-wrap: wrap; }
-  .service-text-link { align-self: center; margin-left: 5px; font-size: 14px; }
   .service-architecture { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .service-architecture li::after { display: none; }
   .service-section-heading { flex-direction: column; align-items: start; gap: 9px; }
@@ -104,7 +102,6 @@
   .service-detail-header h1 { letter-spacing: -1px; }
   .service-section { padding: 28px 0; }
   .service-actions .btn { font-size: 14px; padding: 10px 13px; }
-  .service-text-link { margin-left: 0; font-size: 11px; }
   .service-architecture { gap: 10px; }
   .service-architecture li { padding: 14px 0; }
   .service-lightbox { padding: 12px; }

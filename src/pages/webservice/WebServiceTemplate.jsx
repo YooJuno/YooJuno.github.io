@@ -63,31 +63,7 @@ function WebServiceTemplate() {
           </div>
         </section>
 
-        <div className="library-grid">
-          <aside className="project-index">
-            <h3>빠른 목차</h3>
-            <p>필요한 섹션으로 바로 이동할 수 있어요.</p>
-            <div className="index-group">
-              <h4>제품</h4>
-              <a className="index-link" href="#features">핵심 기능</a>
-              <a className="index-link" href="#flow">사용자 흐름</a>
-              <a className="index-link" href="#ui">UI/인터페이스</a>
-            </div>
-            <div className="index-group">
-              <h4>기술</h4>
-              <a className="index-link" href="#data">데이터/통신</a>
-              <a className="index-link" href="#api">API 요약</a>
-              <a className="index-link" href="#architecture">시스템 아키텍처</a>
-              <a className="index-link" href="#infra">인프라</a>
-            </div>
-            <div className="index-group">
-              <h4>설계</h4>
-              <a className="index-link" href="#security">보안/안정성</a>
-              <a className="index-link" href="#intent">구현 의도</a>
-              <a className="index-link" href="#roadmap">한계/로드맵</a>
-            </div>
-          </aside>
-
+        <div>
           <div>
             <section className="section" id="features">
               <div className="section-head">
@@ -345,11 +321,6 @@ function WebServiceTemplate() {
                   <h4>다음 단계</h4>
                   <p className="summary">[예: 추가 데이터 소스, 고급 분석, 자동화]</p>
                 </article>
-              </div>
-              <div className="project-links">
-                <a className="chip-link" href="#overview">개요로 돌아가기</a>
-                <a className="chip-link muted" href="#api">API 섹션</a>
-                <a className="chip-link muted" href="#architecture">아키텍처 섹션</a>
               </div>
             </section>
           </div>

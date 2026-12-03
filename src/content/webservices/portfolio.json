@@ -24,20 +24,6 @@
   ],
   "screens": [
     {
-      "id": "P01",
-      "title": "포트폴리오",
-      "image": "/content/images/webservices/portfolio/portfolio.png",
-      "width": 1440,
-      "height": 1000,
-      "alt": "소개·연락처와 접힌 경력 타임라인을 보여주는 포트폴리오",
-      "caption": "공개 콘텐츠를 사용한 로컬 빌드의 소개·경력 화면입니다.",
-      "annotations": [
-        "소개·연락처와 이력서·프로필 링크를 모았습니다.",
-        "경력 행을 눌러 업무·기술·자료를 펼칩니다.",
-        "프로젝트는 한 열의 최신순 목록에서 탐색합니다."
-      ]
-    },
-    {
       "id": "P02",
       "title": "블로그 목록",
       "image": "/content/images/webservices/portfolio/blog.png",
@@ -49,20 +35,6 @@
         "상단 메뉴에서 카테고리를 선택합니다.",
         "검색창으로 제목·요약·키워드·본문을 찾습니다.",
         "검색 조건은 URL에 남고 글에서 목록으로 돌아갈 때 유지됩니다."
-      ]
-    },
-    {
-      "id": "P03",
-      "title": "기술 글 읽기",
-      "image": "/content/images/webservices/portfolio/post.png",
-      "width": 1440,
-      "height": 1000,
-      "alt": "EKF 센서 융합 글의 제목·발행일·접힌 목차와 본문 표",
-      "caption": "EKF 글의 첫 화면입니다. 접힌 목차와 본문 표를 확인할 수 있습니다.",
-      "annotations": [
-        "제목·발행일과 본문을 구분해 표시합니다.",
-        "긴 목차는 필요한 때 펼쳐서 이동합니다.",
-        "표·코드는 본문 폭을 유지하며 가로로 탐색합니다."
       ]
     },
     {

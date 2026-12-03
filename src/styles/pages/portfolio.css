@@ -1,10 +1,15 @@
 .portfolio-page .section {
   padding: 52px 0;
-  scroll-margin-top: 148px;
 }
 
-.portfolio-page #about {
-  scroll-margin-top: 126px;
+.portfolio-page .section,
+.portfolio-page #about,
+.portfolio-page .career-entry,
+.portfolio-page .career-card,
+.portfolio-page .portfolio-supplement,
+.portfolio-page #experience-publications-heading,
+.portfolio-page .project-detail {
+  scroll-margin-top: 96px;
 }
 
 .portfolio-page .portfolio-hero {
@@ -190,45 +195,6 @@
   visibility: visible;
 }
 
-.portfolio-section-nav {
-  position: sticky;
-  top: 68px;
-  z-index: 30;
-  border-bottom: 1px solid var(--border);
-  background: #fff;
-}
-
-.portfolio-section-nav .container {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.portfolio-section-nav .index-link {
-  flex: 0 0 auto;
-  padding: 16px 15px;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.portfolio-section-nav .index-link:hover,
-.portfolio-section-nav .index-link.is-active {
-  border-bottom-color: var(--accent);
-  color: var(--accent);
-  background: transparent;
-}
-
-.portfolio-page .career-entry,
-.portfolio-page .career-card,
-.portfolio-page #experience-publications-heading {
-  scroll-margin-top: 148px;
-}
-
 .portfolio-supplements {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -237,10 +203,6 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   background: #fff;
-}
-
-.portfolio-supplement {
-  scroll-margin-top: 148px;
 }
 
 .portfolio-supplement + .portfolio-supplement {
@@ -658,10 +620,6 @@ summary.career-card-heading:hover {
   gap: 12px;
 }
 
-.portfolio-page .project-detail {
-  scroll-margin-top: 148px;
-}
-
 .portfolio-page .project-detail summary {
   padding: 14px 16px;
   gap: 4px 12px;
@@ -768,36 +726,8 @@ summary.career-card-heading:hover {
     font-size: 16px;
   }
 
-  .portfolio-section-nav {
-    top: 64px;
-  }
-
-  .portfolio-section-nav .container {
-    width: 100%;
-    gap: 2px;
-    padding: 0 16px;
-  }
-
-  .portfolio-section-nav .index-link {
-    padding: 14px 13px;
-    font-size: 13px;
-  }
-
   .portfolio-page .section {
     padding: 36px 0;
-  }
-
-  .portfolio-page .section,
-  .portfolio-page .career-entry,
-  .portfolio-page .career-card,
-  .portfolio-page .portfolio-supplement,
-  .portfolio-page #experience-publications-heading,
-  .portfolio-page .project-detail {
-    scroll-margin-top: 136px;
-  }
-
-  .portfolio-page #about {
-    scroll-margin-top: 117px;
   }
 
   .hero-contact {
