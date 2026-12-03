@@ -115,19 +115,19 @@ NVIDIA의 `galileo_people_3_2`에는 **30.84초 동안 기록한 RealSense 4대�
 
 Ubuntu 24.04의 RTX 4060 Laptop GPU(8 GB)에서 Isaac ROS 5.1과 ROS 2 Lyrical로 bag을 0.5배속 재생했다. ROS 토픽을 구독하고 메시 저장 서비스를 호출해 아래 결과를 얻었다.
 
+<figure class="post-figure post-figure--diagram">
+
+![Galileo 재생에서 nvblox가 만든 2D 장애물 거리 지도 위에 cuVSLAM의 추정 이동 경로를 겹친 그림.](./galileo-replay.webp)
+
+<figcaption>마지막 통합 ESDF와 cuVSLAM 궤적을 같은 <code>odom</code> 좌표계에 표시했다. 흰 영역에는 관측값이 없고, 관측 영역은 장애물에 가까울수록 진하다. 원은 시작점, 마름모는 종료점이다.</figcaption>
+
+</figure>
+
 | 출력 | 측정 결과 |
 | --- | --- |
 | cuVSLAM 오도메트리 | 30.47초 구간의 자세 904개, XY 평면 누적 이동 거리 4.25 m |
 | nvblox 통합 ESDF | 슬라이스 290장. 마지막 슬라이스는 5 cm 해상도, 249 × 216셀, 관측값이 있는 셀 13,955개 |
 | nvblox 3D 메시 | 저장한 PLY의 정점 62,404개, 삼각형 86,697개 |
-
-<figure class="post-figure post-figure--diagram">
-
-![Galileo 재생에서 nvblox가 만든 2D 장애물 거리 지도 위에 cuVSLAM의 추정 이동 경로를 겹친 그림.](./galileo-replay.webp)
-
-<figcaption>마지막 통합 ESDF와 cuVSLAM의 시작점·종료점을 같은 <code>odom</code> 좌표계에 표시했다. 회색은 관측값이 없는 셀이다.</figcaption>
-
-</figure>
 
 재생은 `galileo_people_3_2` 디렉터리를 지정해서 실행했다. `/visual_slam/tracking/odometry`로 궤적을, `/nvblox_node/combined_map_slice`로 정적·동적 장애물을 합친 거리 지도를 수집했다. 이 실험의 검증 범위는 Nav2 코스트맵 플러그인이 소비할 수 있는 거리 슬라이스 생성까지다. 목표점 도착과 장애물 회피는 센서 관측이 주행 명령에 반응하는 환경에서 검증하는 단계다. [nvblox ROS API][nvblox-topics] · [Nav2 코스트맵 플러그인][nvblox-nav2]
 
