@@ -109,6 +109,35 @@ Buildfarm의 cuVSLAM 예제에서는 `ros-lyrical-isaac-ros-examples`를 추가�
 <figcaption>3D 메시, Nav2의 2D 코스트맵, 녹색 주행 경로를 겹쳐 본 RViz 화면. NVIDIA 데모 영상에서 발췌했다. <a href="https://github.com/nvidia-isaac/nvblox/blob/5bd2d73da901ce0ba279c997a4c1f9f632b9309c/docs/images/readme_nav2.gif">NVIDIA nvblox, Nav2 데모</a> · <a href="/content/images/blog/media-licenses/nvblox.txt">Apache 2.0</a></figcaption>
 </figure>
 
+### Galileo rosbag 재생 실험
+
+NVIDIA의 `galileo_people_3_2`에는 **30.84초 동안 기록한 RealSense 4대의 RGB-D 영상**과 전방 카메라의 스테레오 적외선 영상이 들어 있다. 전방 좌우 영상에는 타임스탬프가 같은 프레임이 913쌍 있다. cuVSLAM은 이 좌우 영상에서 `odom → base_link` 자세를 추정하고, nvblox는 그 자세와 네 카메라의 깊이를 사용해 장애물 지도를 갱신한다. 이 예제의 cuVSLAM 설정은 스테레오 오도메트리를 사용하며 IMU 융합과 루프 클로저를 끈다. `dynamic` 모드는 깊이 관측의 변화로 동적 장애물 후보를 찾는다. [NVIDIA 재생 예제](https://nvidia-isaac-ros.github.io/v/release-5.1/concepts/scene_reconstruction/nvblox/tutorials/tutorial_multi_realsense.html#reconstruction-with-dynamic-scene-elements) · [5.1 오도메트리 설정](https://github.com/NVIDIA-ISAAC-ROS/isaac_ros_nvblox/blob/v5.1-0/nvblox_examples/nvblox_examples_bringup/launch/perception/vslam.launch.py)
+
+Ubuntu 24.04의 RTX 4060 Laptop GPU(8 GB)에서 Isaac ROS 5.1과 ROS 2 Lyrical로 bag을 0.5배속 재생했다. ROS 토픽을 구독하고 메시 저장 서비스를 호출해 아래 결과를 얻었다.
+
+| 출력 | 측정 결과 |
+| --- | --- |
+| cuVSLAM 오도메트리 | 30.47초 구간의 자세 904개, XY 평면 누적 이동 거리 4.25 m |
+| nvblox 통합 ESDF | 슬라이스 290장. 마지막 슬라이스는 5 cm 해상도, 249 × 216셀, 관측값이 있는 셀 13,955개 |
+| nvblox 3D 메시 | 저장한 PLY의 정점 62,404개, 삼각형 86,697개 |
+
+<figure class="post-figure post-figure--diagram">
+
+![Galileo 재생에서 nvblox가 만든 2D 장애물 거리 지도 위에 cuVSLAM의 추정 이동 경로를 겹친 그림.](./galileo-replay.webp)
+
+<figcaption>마지막 통합 ESDF와 cuVSLAM의 시작점·종료점을 같은 <code>odom</code> 좌표계에 표시했다. 회색은 관측값이 없는 셀이다.</figcaption>
+
+</figure>
+
+재생은 `galileo_people_3_2` 디렉터리를 지정해서 실행했다. `/visual_slam/tracking/odometry`로 궤적을, `/nvblox_node/combined_map_slice`로 정적·동적 장애물을 합친 거리 지도를 수집했다. 이 실험의 검증 범위는 Nav2 코스트맵 플러그인이 소비할 수 있는 거리 슬라이스 생성까지다. 목표점 도착과 장애물 회피는 센서 관측이 주행 명령에 반응하는 환경에서 검증하는 단계다. [nvblox ROS API][nvblox-topics] · [Nav2 코스트맵 플러그인][nvblox-nav2]
+
+```bash
+ros2 launch nvblox_examples_bringup realsense_example.launch.py \
+  mode:=dynamic num_cameras:=4 rosbag:=/path/to/galileo_people_3_2 \
+  run_realsense:=False attach_to_container:=False run_rviz:=False \
+  rosbag_args:='--delay 8 --rate 0.5'
+```
+
 ### 저장된 지도에서의 위치 추정
 
 cuVSLAM의 오도메트리는 프레임 간 이동으로 연속한 자세를 제공한다. 이미 구축한 지도에서의 위치가 필요하면 `isaac_ros_visual_global_localization`이 스테레오 영상으로 저장된 시각 지도상의 자세를 찾는다. `isaac_ros_occupancy_grid_localizer`는 2D LiDAR 관측을 `FlatScan`으로 받아 기존 점유 지도에 맞추고 전역 자세를 구한다. nvblox의 거리 지도는 이와 별도로 주변 장애물과의 거리를 주행 코스트맵에 전달한다. [시각 전역 위치 추정][visual-localizer] · [점유 지도 로컬라이저][grid-localizer] · [RealSense 주행 예제][realsense-nvblox]
