@@ -16,11 +16,6 @@ function UtilityArticle({ utility }) {
   const localSource = utility.sourceState === 'local'
   const analysis = utility.analysis ?? []
   const examples = utility.examples ?? []
-  const sectionLinks = [
-    { id: 'installation', title: '설치' },
-    ...(examples.length ? [{ id: 'examples', title: '사용 예시' }] : []),
-    ...analysis,
-  ]
   useDocumentTitle()
 
   useEffect(() => {
@@ -51,20 +46,6 @@ function UtilityArticle({ utility }) {
           {!utility.downloadUrl && <p className="utility-build-note" id="utility-build-note">GitHub Actions의 Artifacts에서 제공합니다. 다운로드에는 GitHub 로그인이 필요합니다.</p>}
           <dl className="utility-facts"><div><dt>지원 환경</dt><dd>{utility.platforms.join(' · ')}</dd></div><div><dt>기술</dt><dd>{utility.tech.join(' · ')}</dd></div></dl>
         </header>
-
-        {analysis.length > 0 && (
-          <nav className="utility-analysis-nav" aria-label="페이지 목차">
-            {sectionLinks.map(section => (
-              <Link
-                key={section.id}
-                to={{ pathname: location.pathname, search: location.search, hash: `#${section.id}` }}
-                aria-current={location.hash === `#${section.id}` ? 'location' : undefined}
-              >
-                {section.title}<span aria-hidden="true">↓</span>
-              </Link>
-            ))}
-          </nav>
-        )}
 
         <UtilityGallery screens={utility.screens} />
 

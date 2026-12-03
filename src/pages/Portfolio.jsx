@@ -5,12 +5,6 @@ import useDocumentTitle from '../hooks/useDocumentTitle'
 import { EXPERIENCES, PROFILE, PROFILE_FACTS, PROJECTS, SUPPLEMENTARY_RECORDS } from '../lib/portfolio'
 import '../styles/pages/portfolio.css'
 
-const SECTIONS = [
-  { id: 'about', label: '소개' },
-  { id: 'career', label: '경력' },
-  { id: 'project-library', label: '프로젝트' },
-]
-
 const PROFILE_ICONS = {
   "github": "M12 .5C5.4.5 0 5.9 0 12.5c0 5.3 3.4 9.8 8.1 11.4.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.5-1.2-1.1-1.6-1.1-1.6-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 .9 1.6 2.4 1.1 3 .8.1-.7.4-1.1.7-1.3-2.7-.3-5.5-1.4-5.5-6.1 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.6.1-3.3 0 0 1-.3 3.2 1.2.9-.3 1.9-.4 2.9-.4s2 .1 2.9.4c2.2-1.5 3.2-1.2 3.2-1.2.6 1.7.2 3 .1 3.3.8.9 1.2 1.9 1.2 3.2 0 4.7-2.9 5.8-5.6 6.1.4.4.8 1 .8 2v3c0 .3.2.7.8.6 4.7-1.6 8.1-6.1 8.1-11.4C24 5.9 18.6.5 12 .5z",
   "youtube": "M23.2 7.2a3 3 0 0 0-2.1-2.1C19.2 4.6 12 4.6 12 4.6s-7.2 0-9.1.5A3 3 0 0 0 .8 7.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .8 4.8 3 3 0 0 0 2.1 2.1c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.8-4.8zM9.6 15.5v-7l6.1 3.5-6.1 3.5z",
@@ -116,27 +110,8 @@ function Portfolio() {
   const location = useLocation()
   const navigate = useNavigate()
   const [lightbox, setLightbox] = useState(null)
-  const [activeSectionId, setActiveSectionId] = useState('')
   useReveal()
   useDocumentTitle()
-  const getSectionClass = (id) => (
-    activeSectionId === id ? 'index-link is-active' : 'index-link'
-  )
-
-  useEffect(() => {
-    const navigation = containerRef.current?.querySelector('.portfolio-section-nav .container')
-    const activeLink = navigation?.querySelector('[aria-current="location"]')
-    if (!navigation || !activeLink || navigation.scrollWidth <= navigation.clientWidth) return
-    const navigationBounds = navigation.getBoundingClientRect()
-    const linkBounds = activeLink.getBoundingClientRect()
-    let shift = 0
-    if (linkBounds.left < navigationBounds.left + 16) {
-      shift = linkBounds.left - navigationBounds.left - 16
-    } else if (linkBounds.right > navigationBounds.right - 16) {
-      shift = linkBounds.right - navigationBounds.right + 16
-    }
-    if (shift) navigation.scrollBy({ left: shift, behavior: 'instant' })
-  }, [activeSectionId])
 
   useEffect(() => {
     const container = containerRef.current
@@ -204,42 +179,6 @@ function Portfolio() {
       container.removeEventListener('keydown', handleImageKey)
     }
   }, [navigate])
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return undefined
-    const targets = SECTIONS.map(({ id }) => findInContainer(container, id)).filter(Boolean)
-    if (!targets.length) return undefined
-
-    let animationFrame
-    const updateActiveSection = () => {
-      const navigation = container.querySelector('.portfolio-section-nav')
-      const siteNavigation = document.querySelector('.site-nav')
-      const offset = (siteNavigation?.getBoundingClientRect().bottom || 68)
-        + (navigation?.getBoundingClientRect().height || 58) + 40
-      const passed = targets.filter((target) => target.getBoundingClientRect().top <= offset)
-      const isAtBottom = window.scrollY > 0
-        && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
-      const active = isAtBottom ? targets[targets.length - 1] : passed[passed.length - 1] || targets[0]
-      setActiveSectionId(active.id)
-      animationFrame = undefined
-    }
-
-    const scheduleUpdate = () => {
-      if (animationFrame === undefined) {
-        animationFrame = window.requestAnimationFrame(updateActiveSection)
-      }
-    }
-
-    updateActiveSection()
-    window.addEventListener('scroll', scheduleUpdate, { passive: true })
-    window.addEventListener('resize', scheduleUpdate)
-    return () => {
-      window.removeEventListener('scroll', scheduleUpdate)
-      window.removeEventListener('resize', scheduleUpdate)
-      if (animationFrame !== undefined) window.cancelAnimationFrame(animationFrame)
-    }
-  }, [])
 
   useEffect(() => {
     if (!lightbox) return undefined
@@ -343,16 +282,6 @@ function Portfolio() {
                   </aside>
                 </div>
               </header>
-
-              <nav className="portfolio-section-nav" aria-label="포트폴리오 목차">
-                <div className="container">
-                  {SECTIONS.map(({ id, label }) => (
-                    <a key={id} className={getSectionClass(id)} href={`#${id}`} aria-current={activeSectionId === id ? 'location' : undefined}>
-                      {label}
-                    </a>
-                  ))}
-                </div>
-              </nav>
 
               <div className="portfolio-main">
                 <section className="section career-section" id="career" aria-labelledby="career-heading">
