@@ -74,7 +74,7 @@ export const ROUTE_META = {
   },
   '/utilities/lidar-studio': {
     title: 'LiDAR Studio',
-    description: '공개 LiDAR 데이터를 앱에서 내려받고, 같은 스캔으로 지면 분리·객체 검출·추적의 정확도와 처리 시간을 비교합니다.',
+    description: 'Windows·Linux·macOS용 LiDAR 분석 앱. SemanticKITTI·KITTI Object·nuScenes를 열고 객체 검출 모델 6종과 지면 분리·추적 결과를 비교합니다.',
   },
   '/utilities/map-editor': {
     title: 'Map Editor',
