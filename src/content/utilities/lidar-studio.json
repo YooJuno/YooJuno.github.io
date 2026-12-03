@@ -37,20 +37,6 @@
   ],
   "screens": [
     {
-      "id": "LS12",
-      "title": "지면 분리 성능 비교",
-      "image": "/content/images/utilities/lidar-studio/perception-benchmark.png",
-      "width": 1440,
-      "height": 900,
-      "alt": "같은 nuScenes 스캔에 적용한 FugSeg와 Fast grid의 지면 IoU·지연 시간·오분류 수를 나란히 보여주는 LiDAR Studio 리포트",
-      "caption": "nuScenes Mini 검증 장면 2개의 정답 키프레임 81개에서 FugSeg와 Fast grid를 비교한 결과입니다.",
-      "annotations": [],
-      "source": {
-        "label": "nuScenes Mini · LiDAR Studio 벤치마크",
-        "url": "https://github.com/YooJuno/lidar_studio/blob/v0.2.95/docs/benchmark.md"
-      }
-    },
-    {
       "id": "LS13",
       "title": "장면별 추적 성능",
       "image": "/content/images/utilities/lidar-studio/benchmark-tracking.png",
