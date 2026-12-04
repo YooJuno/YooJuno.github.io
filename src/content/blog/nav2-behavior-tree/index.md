@@ -8,19 +8,19 @@ tags:
   - ROS2
   - Nav2
   - Behavior Tree
-summary: "계획·추종·재계획·복구의 실행 흐름과 진단."
+summary: "Nav2가 경로를 만들고 따라가는 순서와 주행이 막혔을 때의 복구 동작."
 ---
 
-Behavior Tree(BT)는 **어떤 작업을 실행하고, 완료·실패·목표 변경에 어떻게 대응할지** 정한다. Nav2에서는 Planner·Controller 등의 액션을 연결해 하나의 주행 작업을 구성한다.
+Nav2의 Behavior Tree는 플래너에 경로를 요청하고 컨트롤러에 추종을 맡긴다. 경로를 만들지 못하거나 주행 중 막히면 트리에 설정된 복구 동작을 실행한 뒤 다시 시도할 수 있다.
 
 **Nav2 시리즈**
 
 - [위치 추정과 경로 계획](/blog/nav2-navigation-study/)
-- [컨트롤러 비교 — RPP·DWB·MPPI](/blog/nav2-controllers/)
+- [Nav2 컨트롤러 RPP, DWB, MPPI 비교](/blog/nav2-controllers/)
 - **Behavior Tree와 주행 복구** — 현재 글
 - [GPS 주행](/blog/nav2-gps-waypoints/)
 
-> **기준: ROS 2 Jazzy · Nav2 소스 `645abd9` · 검토 2026-11-15.** XML은 학습용 구성이다. 도식·시나리오는 원본 구현을 설명하기 위한 자료이며 실기체 실행 결과가 아니다.
+> 2026년 11월 15일에 ROS 2 Jazzy와 Nav2 소스 `645abd9`를 기준으로 확인했다. XML과 도식, 주행 시나리오는 각 노드의 동작을 설명하는 예시다.
 
 ## 1. BT와 서버의 역할
 

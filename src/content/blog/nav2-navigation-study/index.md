@@ -8,19 +8,19 @@ tags:
   - ROS2
   - Nav2
   - Path Planning
-summary: "TF·Costmap·Global Planner의 역할과 연결."
+summary: "센서로 추정한 로봇 위치와 비용지도를 사용해 Nav2가 경로를 만드는 과정."
 ---
 
-Nav2의 경로 계획에는 **현재 위치, 장애물 비용지도, 로봇의 이동 제약**이 필요하다. 이 글은 센서와 지도에서 글로벌 경로가 만들어지는 과정까지 다룬다.
+AMCL을 쓰는 구성에서는 센서와 지도로 로봇의 현재 위치를 추정한다. Nav2 플래너는 추정 위치와 비용지도를 사용해 목적지까지 갈 수 있는 경로를 찾고, 컨트롤러는 그 경로를 따라갈 속도를 계산한다.
 
 **Nav2 시리즈**
 
 - **위치 추정과 경로 계획** — 현재 글
-- [컨트롤러 비교 — RPP·DWB·MPPI](/blog/nav2-controllers/)
+- [Nav2 컨트롤러 RPP, DWB, MPPI 비교](/blog/nav2-controllers/)
 - [Behavior Tree와 주행 복구](/blog/nav2-behavior-tree/)
 - [GPS 주행](/blog/nav2-gps-waypoints/)
 
-> **기준: ROS 2 Jazzy · Nav2 소스 `645abd9` · 검토 2026-11-15.** 설정은 원리를 설명하는 부분 예시이며 실기체 검증 결과가 아니다. 도식은 직접 작성했다.
+> 2026년 11월 15일에 ROS 2 Jazzy와 Nav2 소스 `645abd9`를 기준으로 확인했다. 설정은 항목별 동작을 설명하는 예시다. 도식은 직접 작성했다.
 
 ## 1. 주행 구조와 데이터
 
