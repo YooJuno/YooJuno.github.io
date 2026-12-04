@@ -1,5 +1,5 @@
 ---
-title: "컨트롤러 비교 — RPP·DWB·MPPI"
+title: "Nav2 컨트롤러 RPP, DWB, MPPI 비교"
 slug: "nav2-controllers"
 date: "2026-11-15"
 createdAt: "2026-11-15T00:57:00+09:00"
@@ -8,19 +8,19 @@ tags:
   - ROS2
   - Nav2
   - Control
-summary: "구동 모델과 RPP·DWB·MPPI의 원리·설정·튜닝."
+summary: "RPP, DWB, MPPI가 속도 명령을 계산하는 방식과 설정을 비교한다."
 ---
 
-Nav2 Controller는 경로·현재 상태·로컬 장애물 정보를 받아 **지금 실행할 몸체 속도**를 계산한다. 모터 속도·조향각·관절 토크를 제어하는 하위 구동기와는 역할이 다르다.
+Nav2 컨트롤러는 경로와 현재 자세 및 속도, 주변 장애물을 보고 다음 속도 명령을 계산한다. 하위 구동기는 그 명령을 받아 모터나 조향 장치를 제어한다.
 
 **Nav2 시리즈**
 
 - [위치 추정과 경로 계획](/blog/nav2-navigation-study/)
-- **컨트롤러 비교 — RPP·DWB·MPPI** — 현재 글
+- **Nav2 컨트롤러 RPP, DWB, MPPI 비교** — 현재 글
 - [Behavior Tree와 주행 복구](/blog/nav2-behavior-tree/)
 - [GPS 주행](/blog/nav2-gps-waypoints/)
 
-> **기준: ROS 2 Jazzy · Nav2 소스 `645abd9` · 검토 2026-11-15.** 수치와 YAML은 학습용 예시다. 실기체 성능·안전 검증 결과가 아니며, 설치된 패키지의 파라미터와 대조해야 한다.
+> 2026년 11월 15일에 ROS 2 Jazzy와 Nav2 소스 `645abd9`를 기준으로 확인했다. YAML에 적은 값은 동작을 설명하는 예시다. 로봇에서 쓸 값은 설치한 버전과 구동 방식에 맞춰 조정한다.
 
 ## 1. 컨트롤러 비교
 
