@@ -2,13 +2,13 @@
 title: "Jetson CUDA 개발 환경과 CMake"
 slug: "jetson-cuda-development"
 date: "2026-01-21"
-updated: "2026-06-01"
+updated: "2026-12-04"
 category: "시스템 통합"
 tags: [Jetson, CUDA, CMake]
-summary: "JetPack·CUDA 조합과 GPU 아키텍처·빌드 진단."
+summary: "Jetson에서 CUDA 컴파일러를 선택하고 빌드와 실행 오류를 확인한다."
 ---
 
-Jetson의 CUDA 환경은 보드 모델·Jetson Linux(L4T)·JetPack의 지원 조합에 맞춘다. 일반 PC의 NVIDIA 드라이버 설치 절차를 그대로 적용하지 않는다.
+Jetson에서 CUDA를 빌드하려면 보드에 설치된 Jetson Linux(L4T)와 그 버전에 맞는 JetPack부터 확인해야 한다. CUDA가 여러 버전 설치됐다면 셸에서 보이는 `nvcc`와 CMake가 선택한 컴파일러도 함께 본다.
 
 ## 1. 설치 상태
 
@@ -19,9 +19,7 @@ dpkg-query -W nvidia-jetpack
 nvcc --version
 ```
 
-JetPack 메타패키지가 없더라도 일부 구성요소가 개별 설치됐을 수 있다. 반대로 `nvcc`가 있다는 것만으로 모든 런타임·프레임워크의 호환성이 확인되는 것은 아니다.
-
-지원되는 L4T와 NVIDIA 저장소가 설정된 장치에서 JetPack 구성요소를 설치할 때는 해당 버전의 공식 안내를 따른다. `nvidia-jetpack`을 설치하는 명령이 모든 보드의 펌웨어·OS를 자동으로 올려주는 절차는 아니다. [JetPack 설치 조건](https://docs.nvidia.com/jetson/jetpack/install-setup/index.html).
+`dpkg-query`에서 JetPack 메타패키지가 나오지 않으면 L4T 버전과 개별 설치된 CUDA 패키지를 확인한다. JetPack 구성요소 추가 설치나 Jetson Linux 업그레이드는 설치된 L4T에 해당하는 절차를 따른다. [JetPack 설치 조건](https://docs.nvidia.com/jetson/jetpack/install-setup/index.html).
 
 ## 2. CUDA 경로
 
@@ -31,11 +29,11 @@ JetPack 메타패키지가 없더라도 일부 구성요소가 개별 설치됐�
 export PATH="/usr/local/cuda/bin:$PATH"
 ```
 
-여러 CUDA 버전이 있으면 `/usr/local/cuda`가 가리키는 버전을 확인한다. `LD_LIBRARY_PATH`를 전역으로 계속 추가해 충돌을 덮기보다 CMake 검색 경로·설치 prefix·런타임 의존성을 구분한다.
+여러 CUDA 버전이 있으면 `readlink -f /usr/local/cuda`와 `command -v nvcc`로 각각의 경로를 확인한다. CMake는 처음 구성할 때 고른 컴파일러 경로를 빌드 디렉터리에 저장한다. 컴파일러를 바꿀 때는 새 빌드 디렉터리에서 설정한다.
 
 ## 3. CMake 타깃
 
-다음은 **Jetson Orin 계열의 compute capability 8.7**을 대상으로 한 예시다. 다른 GPU에 `87`을 그대로 적용하지 않는다. CMake 3.18 이상과 CUDA 컴파일러가 필요하다.
+예제는 Jetson Orin의 compute capability 8.7에 맞춰 `CUDA_ARCHITECTURES`를 `87`로 설정한다. 다른 GPU에서 빌드할 때는 해당 모델의 값으로 바꾼다. CMake 3.18 이상과 CUDA 컴파일러가 필요하다.
 
 ```cmake
 cmake_minimum_required(VERSION 3.18)
@@ -48,7 +46,7 @@ set_target_properties(cuda_check PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUI
 target_link_libraries(cuda_check PRIVATE CUDA::cudart)
 ```
 
-`main.cu`는 장치 존재와 메모리 할당·해제만 확인한다.
+`main.cu`는 CUDA 장치를 찾아 메모리를 할당한 뒤 해제한다.
 
 ```cuda
 #include <cuda_runtime.h>
@@ -68,21 +66,22 @@ int main() {
 ```
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel 2
-./build/cuda_check
+cmake -S . -B build-orin -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc
+cmake --build build-orin --parallel 2 --verbose
+./build-orin/cuda_check
 ```
 
-이 예제가 성공해도 커널 정확도·처리량·장시간 안정성까지 검증된 것은 아니다. [CMake FindCUDAToolkit](https://cmake.org/cmake/help/v3.31/module/FindCUDAToolkit.html), [GPU compute capability](https://developer.nvidia.com/cuda-gpus).
+`CMAKE_CUDA_COMPILER`에는 사용할 `nvcc`의 실제 경로를 넣는다. 빌드 로그에서 선택한 컴파일러와 GPU 아키텍처 옵션을 확인할 수 있다. 실행 시 라이브러리 오류가 나면 직접 빌드한 파일에 `ldd ./build-orin/cuda_check`를 실행해 동적 라이브러리의 경로와 `not found`가 뜨는 항목을 확인한다. [CMake FindCUDAToolkit](https://cmake.org/cmake/help/v3.31/module/FindCUDAToolkit.html), [GPU compute capability](https://developer.nvidia.com/cuda-gpus).
 
 ## 4. 오류와 성능 점검
 
 | 증상 | 확인 항목 |
 | --- | --- |
-| CUDA compiler 없음 | Toolkit 설치·PATH·선택된 nvcc |
-| GPU에서 실행 불가 | 컴파일 대상 아키텍처·배포 장치 일치 |
-| 라이브러리 로드 실패 | L4T·CUDA·프레임워크 지원 조합 |
-| 빌드 중 프로세스 종료 | 메모리·병렬 작업 수·저장 공간 |
-| 처리 속도 변동 | 전력 모드·온도·메모리 사용·다른 프로세스 |
+| CMake가 `nvcc`를 찾지 못함 | Toolkit 설치 경로와 기존 빌드 캐시 |
+| 실제 커널 실행 시 `no kernel image` | 빌드한 GPU 아키텍처와 실행 장치 |
+| 실행 시 공유 라이브러리를 찾지 못함 | `ldd`에 표시되는 라이브러리 경로와 설치 패키지 |
+| 빌드 중 프로세스 종료 | 시스템 메모리, 병렬 작업 수, 남은 저장 공간 |
+| 처리 속도 변동 | 전력 모드, 온도, 클럭, 다른 프로세스의 부하 |
 
-`tegrastats`로 장치 사용량을 관찰할 수 있다. CPU–GPU 복사·커널 실행·동기화를 나눠 측정하고, 높은 전력 모드나 클록 고정을 무조건 기본값으로 적용하지 않는다.
+장치와 메모리 할당이 확인되면 실제 커널에 테스트 입력을 넣어 결과를 확인한다. 속도는 [전력 모드별 CUDA 실행 시간 측정](/blog/jetson-cuda-power-benchmark)처럼 GPU에 걸린 시간과 복사 및 동기화를 포함한 전체 시간으로 나눠 잰다.
