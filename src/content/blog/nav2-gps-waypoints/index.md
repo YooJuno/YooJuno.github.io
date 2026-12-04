@@ -193,6 +193,6 @@ waypoints:
 | Fixed여도 위치가 일정하게 밀림 | 기준국 좌표, datum, 지도 기준, 안테나 오프셋 |
 | 보정이 끊기면 위치가 튐 | Fixed/Float, 보정 나이, 공분산, 중복 TF. 운용 조건을 넘으면 감속·정지하고 위치를 확인한 뒤 재개 |
 
-- **실기체 순서** — 시각과 TF 정렬 → 정지 산포 확인 → 직진·제자리 회전 비교 → GNSS·RTCM 단절 시험.
+- **로봇에서 확인할 순서.** 센서 타임스탬프와 TF를 맞추고 정지 상태에서 위치가 얼마나 흔들리는지 기록한다. 직진과 제자리 회전에서 위치가 어떻게 바뀌는지 확인한 뒤 GNSS 신호나 RTCM 보정이 끊겼을 때의 동작을 통제된 환경에서 시험한다.
 - **기록 항목** — `NavSatFix`의 ENU 공분산(m²), 수신기 Fixed/Float, 보정 나이, 로컬·글로벌 오도메트리. [EKF 센서 융합](/blog/ekf-sensor-fusion/)
 - **시각·공분산** — 주행 속도 1 m/s에서 200 ms 지연은 진행 방향 기준 약 20 cm 차이다. 타임스탬프를 정렬하고, 표준편차를 제곱해 공분산의 대각값을 구한다. 표준편차 0.20 m는 분산 0.04 m²에 해당한다. [ROS NavSatFix 정의](https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/NavSatFix.msg)

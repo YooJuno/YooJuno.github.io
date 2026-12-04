@@ -1,5 +1,5 @@
 ---
-title: "Isaac Sim·Isaac Lab"
+title: "Isaac Sim과 Isaac Lab"
 slug: "isaac-sim-lab"
 date: "2026-12-02"
 createdAt: "2026-12-02T11:49:45+09:00"
@@ -11,10 +11,10 @@ tags:
   - ROS 2
   - Robot Learning
   - Simulation
-summary: "ROS 2 주행 시뮬레이션, Isaac Lab 정책 학습, 시뮬레이션과 실기기 사이의 검증."
+summary: "Isaac Sim에서 ROS 2 주행을 시험하고 Isaac Lab에서 학습한 정책을 로봇에서 확인하는 과정."
 ---
 
-같은 로봇 모델로 **주행 소프트웨어를 검증하는 일**과 **로봇의 행동을 학습시키는 일**을 할 수 있다. Isaac Sim은 환경·물리·센서를 시뮬레이션한다. Isaac Lab은 여러 환경에서 관측과 행동을 반복하며 정책을 학습하고 평가한다. Isaac ROS는 시뮬레이션이나 실제 센서에서 나오는 데이터를 처리하는 ROS 2 노드를 제공한다. [Isaac Sim 문서][sim] · [Isaac Lab 3.0 릴리스][lab-release] · [Isaac ROS 5.1 공식 문서][isaac-ros]
+Isaac Sim에서 로봇과 센서를 시뮬레이션해 ROS 2 주행 코드를 시험할 수 있다. 로봇의 행동을 학습시킬 때는 Isaac Lab에서 환경을 구성하고 정책을 훈련한다. Isaac ROS는 시뮬레이션과 실제 센서의 데이터를 처리하는 ROS 2 노드를 제공한다. [Isaac Sim 문서][sim], [Isaac Lab 3.0 릴리스][lab-release], [Isaac ROS 5.1 공식 문서][isaac-ros]
 
 ![로봇 모델과 환경에서 두 흐름으로 나뉜다. Isaac Sim에서는 물리와 센서를 시뮬레이션해 ROS 2 주행을 검증한다. Isaac Lab에서는 여러 환경에서 정책을 학습하고 평가해 배포한다.](./sim-and-lab-flow.png)
 
@@ -100,11 +100,13 @@ Isaac Lab 3.0은 물리 백엔드, 렌더러, 시각화 방식을 선택할 수 
 
 2.x 코드를 3.0으로 옮길 때는 쿼터니언 순서를 확인한다. 2.x의 `(w, x, y, z)`가 3.0에서 `(x, y, z, w)`로 바뀌었다. 로봇과 센서 데이터는 `ProxyArray`를 사용하므로 후속 코드에서 `.torch` 또는 `.warp`로 접근한다. [3.0 마이그레이션][migration]
 
-## 정책 평가와 실기기 전환
+<div id="정책-평가와-실기기-전환" class="post-heading-anchor" aria-hidden="true"></div>
 
-- **학습 환경.** 질량, 마찰, 센서 노이즈나 초기 자세를 실측 범위에 맞춰 바꿔 본다. 학습에 쓴 설정·시드와 별도로 평가 전용 환경을 저장한다.
+## 정책 평가와 실제 로봇 적용
+
+- **학습 환경.** 질량, 마찰, 센서 노이즈, 초기 자세를 실측 범위에 맞춰 바꿔 본다. 학습에 사용한 환경과 별도로 평가용 설정 및 시드를 저장한다.
 - **전이 테스트.** 체크포인트를 다른 지원 백엔드에서 재생해 관측 순서와 행동 스케일, 관절 인덱스, 제어 주기가 같은지 확인한다. Isaac Lab 공식 예제는 PhysX와 Newton 사이에서 속도 추종 정책을 재생하는 절차를 제공한다.
-- **로봇 실행.** 실제 센서 지연과 액추에이터 응답을 넣어 추종 성능을 점검한다. Isaac ROS Deploy와 연동할 때는 정책을 런타임 형식으로 내보내고 센서 관측·행동 인터페이스를 로봇에 맞춘다. [백엔드 전이 가이드][policy-transfer] · [Isaac ROS Deploy][deploy]
+- **로봇 시험.** 센서 지연과 액추에이터 응답을 고려해 실제 로봇에서 명령을 얼마나 안정적으로 추종하는지 확인한다. Isaac ROS Deploy와 연동할 때는 정책을 런타임 형식으로 내보내고 센서 입력과 제어 출력을 로봇 쪽 인터페이스에 맞춘다. [백엔드 전이 가이드][policy-transfer], [Isaac ROS Deploy][deploy]
 
 <figure class="post-figure">
 
