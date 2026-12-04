@@ -129,6 +129,16 @@ Ubuntu 24.04의 RTX 4060 Laptop GPU(8 GB)에서 Isaac ROS 5.1과 ROS 2 Lyrical�
 | nvblox 통합 ESDF | 슬라이스 290장. 마지막 슬라이스는 5 cm 해상도, 249 × 216셀, 관측값이 있는 셀 13,955개 |
 | nvblox 3D 메시 | 저장한 PLY의 정점 62,404개, 삼각형 86,697개 |
 
+<figure class="post-figure post-figure--diagram">
+
+![같은 시점과 범위에서 왼쪽 정적 거리 지도와 오른쪽 통합 거리 지도를 비교한 그림. 통합 지도에서는 가운데 통로의 일부가 더 짙다.](./galileo-esdf-comparison.webp)
+
+<figcaption>왼쪽은 정적 ESDF, 오른쪽은 정적·동적 통합 ESDF다. 같은 시점의 두 지도에서 중앙 통로 주변을 같은 범위와 명암으로 잘라 비교했다. 흰색은 관측값이 없는 셀이고, 진할수록 장애물에 가깝다.</figcaption>
+
+</figure>
+
+잘라내기 전 전체 슬라이스에서 관측값이 있는 셀은 정적 지도 **12,408개**, 통합 지도 **13,955개**였다. 통합 지도는 정적 지도에서 비어 있던 셀 1,547개에 거리 값을 채웠고, 두 지도 모두에 값이 있는 셀 중 1,417개에서 장애물 거리가 더 짧게 나왔다.
+
 재생은 `galileo_people_3_2` 디렉터리를 지정해서 실행했다. `/visual_slam/tracking/odometry`로 궤적을, `/nvblox_node/combined_map_slice`로 정적·동적 장애물을 합친 거리 지도를 수집했다. 이 실험의 검증 범위는 Nav2 코스트맵 플러그인이 소비할 수 있는 거리 슬라이스 생성까지다. 목표점 도착과 장애물 회피는 센서 관측이 주행 명령에 반응하는 환경에서 검증하는 단계다. [nvblox ROS API][nvblox-topics] · [Nav2 코스트맵 플러그인][nvblox-nav2]
 
 ```bash
