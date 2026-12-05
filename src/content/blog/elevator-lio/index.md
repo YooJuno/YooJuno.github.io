@@ -27,6 +27,18 @@ summary: "엘리베이터의 수직 운동을 분리하는 LiDAR–IMU 추정 �
 
 <small>[Zhang 외, Elevator-LIO Dataset](https://huggingface.co/datasets/xiaofan0100/Elevator-LIO-Dataset)으로 재현 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)</small>
 
+<div id="lidar-studio-campus2" class="post-heading-anchor" aria-hidden="true"></div>
+
+### LiDAR Studio에서 Campus2 재생
+
+LiDAR Studio 개발 빌드에서는 **Open → Examples → Campus2**로 원본 ROS 1 bag을 받아 점군과 IMU를 준비한다. 약 11분 46초 분량의 스캔 7,057개를 **Mapping**에서 재생했다. 원본의 약 50 Hz 서브스캔은 약 10 Hz로 묶어 처리한다.
+
+![LiDAR Studio로 내보낸 Campus2 시작 층의 2D 점유 지도와 Elevator-LIO·RKO-LIO 높이 추정 그래프](./studio-campus2-mapping.png)
+
+왼쪽은 시작 층 기준 0.10 m 점유 지도, 오른쪽은 같은 시작점에서 상대 높이를 추정한 결과다. Elevator-LIO가 추정한 최대 상승은 약 25.1 m다. [LiDAR Studio 사용 안내](/utilities/lidar-studio/) · [Zhang 외, Campus2 원본 녹화 · CC BY 4.0](https://huggingface.co/datasets/xiaofan0100/Elevator-LIO-Dataset)
+
+Apple M1 Pro에서 준비된 Campus2를 Elevator-LIO와 RKO-LIO로 재생해 두 3D 지도를 만드는 데 **172.1초 → 136.3초**가 걸렸다. 빌드별 1회 측정 기준 약 21% 단축. 다운로드·데이터 준비·내보내기는 측정 범위에서 제외했다. 자세 추정 수는 Elevator-LIO 7,042개, RKO-LIO 7,055개로 전후가 같았다.
+
 ### 8층 복도 위치 추정
 
 [![Campus2 8층 PGM 지도에서 복도를 이동하는 Nav2 AMCL 추정 자세와 궤적. 빨간 원은 현재 LiDAR 스캔 끝점이다.](/content/images/blog/elevator-lio/campus2-8f-amcl.gif?v=2)](/content/images/blog/elevator-lio/campus2-8f-amcl.gif?v=2)
