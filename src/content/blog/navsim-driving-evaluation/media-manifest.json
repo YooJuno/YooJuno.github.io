@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "post": "navsim-driving-evaluation",
+  "navsim_revision": "0a380a9063d7162ec93d0f51e9990ebac585f720",
+  "original_gif_sha256": "e80cf87ec1c84cf540c0ae6252d1ef44152fc45111890ca6af91eba0f75b04ac",
+  "training_record_sha256": "413aa1aabac0536a44784be2627cb66fcfe45c7e648520b59aa6ab8852461576",
+  "verification_record_sha256": "7d1202fc6685356e4c3e1e645757184b400d15b0d223b32d21fdcf72576e9bb5",
+  "images": {
+    "displacement.svg": {
+      "bytes": 19433,
+      "sha256": "9ee894ca192a9bf4cc1deebda0963fdde925578462766a89a7f8d710f4f39fb4"
+    },
+    "evaluation-modes.svg": {
+      "bytes": 24972,
+      "sha256": "dcd2f8229d12a790d47412d3557c1bc25c18f90d5356af22688bcb7d26f59d8d"
+    },
+    "front-cameras.webp": {
+      "bytes": 67228,
+      "sha256": "32fa705d84f9ad3dbb0f60d03cdb88dc6e56a16e95c673428e1077c7d837199d"
+    },
+    "latent-transfuser.svg": {
+      "bytes": 25326,
+      "sha256": "5de788f2ada2370342434c9f02808bafde5440348269a3372983cc021eb2a431"
+    },
+    "model-input.webp": {
+      "bytes": 91550,
+      "sha256": "99450125b1312d4481633a000ce97408b3e743741b1aa095f11fec3ff5d490bc"
+    },
+    "pseudo-stages.svg": {
+      "bytes": 21887,
+      "sha256": "42bd83932cdad5ec1d9b30c6151fdbff6a05d89f5217cb0052ba605a5b86c6ec"
+    },
+    "scene-bev.webp": {
+      "bytes": 22250,
+      "sha256": "463360f4cdce5169ab2f3c3676609ce11f76d143aa835dd6e69dcc66772bac21"
+    },
+    "score-composition.svg": {
+      "bytes": 21498,
+      "sha256": "387c52bdb450e89d8fbe5525eb657ae963209a8cec22f95fdb6ecd1ba8bb62d0"
+    },
+    "studio-review.webp": {
+      "bytes": 106146,
+      "sha256": "f8bcbcdecbaeac2810541360ccd50b7034c2a028ef3ad44bd1f23e55724b0e24"
+    },
+    "surround.webp": {
+      "bytes": 1299392,
+      "sha256": "ef9fa1fce4e1a0b5c3bf966f6f8ae1c803c42f5b1ad67cd881220539a69ece67"
+    },
+    "timed-trajectory.webp": {
+      "bytes": 22562,
+      "sha256": "62a56546c9873ae2d33f3708da66f1709bf0d624296617cb6daaee276065ff42"
+    },
+    "timeline.svg": {
+      "bytes": 20224,
+      "sha256": "9acc1aeda563d15d9d498b8e7aa8fb821642aef60c5c43350f448c124646c739"
+    },
+    "workflow.svg": {
+      "bytes": 22732,
+      "sha256": "1bdc3f3f1cd2e35387ace2f6382254b2bfc3c6f4de1e078c88f60fe3cbb10013"
+    }
+  }
+}
