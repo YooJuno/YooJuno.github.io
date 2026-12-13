@@ -27,8 +27,8 @@
       "sha256": "99450125b1312d4481633a000ce97408b3e743741b1aa095f11fec3ff5d490bc"
     },
     "pseudo-stages.svg": {
-      "bytes": 21887,
-      "sha256": "42bd83932cdad5ec1d9b30c6151fdbff6a05d89f5217cb0052ba605a5b86c6ec"
+      "bytes": 19840,
+      "sha256": "29f80f15eaac45036c0e5c24d5bc5d21bf8d4c07c85a81ebe3425522b74cac39"
     },
     "scene-bev.webp": {
       "bytes": 22250,
@@ -53,6 +53,14 @@
     "timeline.svg": {
       "bytes": 20224,
       "sha256": "9acc1aeda563d15d9d498b8e7aa8fb821642aef60c5c43350f448c124646c739"
+    },
+    "update-regression.webp": {
+      "bytes": 109436,
+      "sha256": "da05a32d92968be72ac9be37a10b8e8e3fdb70e72038e1bfa3655543bd590d43"
+    },
+    "validation-errors.webp": {
+      "bytes": 32902,
+      "sha256": "aa9596eadff0705c54dc9a16b4bd6ba3fbdb3fb596f5f507b3dbca05392bc56f"
     },
     "workflow.svg": {
       "bytes": 22732,

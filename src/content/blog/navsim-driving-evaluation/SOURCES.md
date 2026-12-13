@@ -21,6 +21,8 @@
 | `model-input.webp` | Same scene. Exact original `TransfuserFeatureBuilder` crop/stitch/resize tensor, rendered as an RGB image; title and dimensions added. |
 | `scene-bev.webp` | Same scene. nuPlan map and current object annotations rendered with the original NAVSIM BEV plotting functions; neutral palette and Korean axes added. No LiDAR points or predicted detections are displayed. |
 | `timed-trajectory.webp` | Same scene, original public Latent TransFuser checkpoint prediction. Rear-axle local coordinates and eight 0.5 s future samples. Dataset map background, time labels added. |
+| `validation-errors.webp` | Derived plot of all 51 recorded-pose validation trajectories, before/after eight optimizer updates and constant velocity. ADE/FDE, not EPDMS. |
+| `update-regression.webp` | Actual camera tensor and before/after trajectories for scene `a09c303a14ef5745`, with the original dataset map and recorded future poses. Selected regression case. |
 | `studio-review.webp` | Actual Perception Studio screenshot, 1280 × 720, showing the above Mini experiment and scene `a09c303a14ef5745`. WebP conversion. |
 | `workflow.svg`, `timeline.svg`, `displacement.svg`, `evaluation-modes.svg`, `score-composition.svg`, `pseudo-stages.svg`, `latent-transfuser.svg` | Independently authored explanatory diagrams based on the cited papers, documentation and pinned implementation. Illustrative geometry only; no fabricated measured scores. White background, neutral lines, Noto Sans KR, matching existing blog posts. |
 
