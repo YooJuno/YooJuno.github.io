@@ -205,7 +205,7 @@ v2는 다른 위치·방향·속도에 대응하는 후속 관측을 **평가 �
 
 <figure class="post-figure post-figure--diagram">
 
-[![실제 초기 장면에서 4초 주행한 끝점과 가까운 후속 관측에 높은 가중치를 주는 두 단계 평가](/content/images/blog/navsim-driving-evaluation/pseudo-stages.svg)](/content/images/blog/navsim-driving-evaluation/pseudo-stages.svg)
+[![실제 초기 장면에서 4초 주행한 끝점과 가까운 후속 관측에 높은 가중치를 주는 두 단계 평가](/content/images/blog/navsim-driving-evaluation/pseudo-stages.svg?v=2)](/content/images/blog/navsim-driving-evaluation/pseudo-stages.svg?v=2)
 
 <figcaption>마름모는 1단계 끝점, 원은 후속 장면의 시작 위치다. A가 가까워 높은 가중치를 받는다. 위치는 설명을 위한 가상 배치다.</figcaption>
 </figure>
