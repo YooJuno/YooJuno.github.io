@@ -341,7 +341,7 @@ function Portfolio() {
                         <div className="supplement-profile">
                           <dl className="profile-facts">
                             {PROFILE_FACTS.map((fact) => (
-                              <div key={fact.label}>
+                              <div key={fact.value}>
                                 <dt>{fact.label}</dt>
                                 <dd><span>{fact.value}</span><span className="profile-period">{fact.period}</span></dd>
                               </div>
