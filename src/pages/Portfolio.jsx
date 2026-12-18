@@ -1,6 +1,5 @@
-﻿import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import useReveal from '../hooks/useReveal'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import { EXPERIENCES, PROFILE, PROFILE_FACTS, PROJECTS, SUPPLEMENTARY_RECORDS } from '../lib/portfolio'
 import '../styles/pages/portfolio.css'
@@ -49,29 +48,20 @@ function ExperienceEntry({ experience }) {
 
   return (
     <li className={`career-entry${isCurrent ? ' is-current' : ''}`} id={experience.id === 'experience-ssafy' ? 'experience' : undefined}>
-      <div className="career-period">
-        <span className={`career-status${isCurrent ? ' is-current' : ''}`}>
-          <span aria-hidden="true" />{isCurrent ? '재직 중' : experience.type}
-        </span>
-        <p>
-          <time dateTime={experience.start} title={experience.start.replaceAll('-', '.')}>{experience.start.slice(0, 7).replace('-', '.')}</time>
-          <span aria-hidden="true"> — </span>
-          {experience.end ? <time dateTime={experience.end} title={experience.end.replaceAll('-', '.')}>{experience.end.slice(0, 7).replace('-', '.')}</time> : '현재'}
-        </p>
-      </div>
       <Card className="career-card" id={experience.id}>
-        <Heading className="career-card-heading" data-reveal>
+        <Heading className="career-card-heading">
           <div>
             <h3>{experience.organization}</h3>
             <p className="career-team">{experience.role}</p>
           </div>
-          {hasDetails && (
-            <span className="career-card-action">
-              <span className="career-action-closed">상세</span>
-              <span className="career-action-open">접기</span>
-              <span className="career-chevron" aria-hidden="true" />
-            </span>
-          )}
+          <div className="career-period">
+            <time dateTime={experience.start} title={experience.start.replaceAll('-', '.')}>{experience.start.slice(0, 7).replace('-', '.')}</time>
+            <span>–</span>
+            {experience.end
+              ? <time dateTime={experience.end} title={experience.end.replaceAll('-', '.')}>{experience.end.slice(0, 7).replace('-', '.')}</time>
+              : <span className="current">현재</span>}
+            {experience.type !== '경력' && <span className="career-type">{experience.type}</span>}
+          </div>
         </Heading>
         {hasDetails && (
           <div className="career-card-body">
@@ -117,7 +107,6 @@ function Portfolio() {
   const location = useLocation()
   const navigate = useNavigate()
   const [lightbox, setLightbox] = useState(null)
-  useReveal()
   useDocumentTitle()
 
   useEffect(() => {
@@ -232,172 +221,130 @@ function Portfolio() {
     }
     const disclosure = target.tagName.toLowerCase() === 'details'
       ? target : target.querySelector(':scope > details.career-card')
-    let focusTimeout
-    if (disclosure) {
-      disclosure.setAttribute('open', '')
-      disclosure.classList.add('is-focus')
-      focusTimeout = window.setTimeout(() => disclosure.classList.remove('is-focus'), 1200)
-    }
+    disclosure?.setAttribute('open', '')
     const animationFrame = window.requestAnimationFrame(() => scrollToTarget(target))
-    return () => {
-      window.cancelAnimationFrame(animationFrame)
-      window.clearTimeout(focusTimeout)
-      disclosure?.classList.remove('is-focus')
-    }
+    return () => window.cancelAnimationFrame(animationFrame)
   }, [location.pathname, location.search, location.hash, location.key])
 
   return (
-    <main className="portfolio-page" id="main-content" tabIndex={-1} ref={containerRef}>
+    <main className="portfolio-page container" id="main-content" tabIndex={-1} ref={containerRef}>
       <div id="top" aria-hidden="true" />
-      <header className="site-hero portfolio-hero" id="about">
-                <div className="container hero-grid">
-                  <div className="hero-text" data-reveal>
-                    <h1>{PROFILE.name} <span>{PROFILE.role}</span></h1>
-                    <p className="lead">
-                      {PROFILE.intro.map((line, lineIndex) => (
-                        <Fragment key={lineIndex}>{lineIndex > 0 && <br />}{line}</Fragment>
-                      ))}
-                    </p>
-                  </div>
-                  <aside className="hero-contact" id="contact" aria-label="연락처 및 자료">
-                    <div className="hero-contact-info">
-                      <a className="hero-contact-email" href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
-                      <div className="hero-contact-meta">
-                        <span>{PROFILE.location}</span>
-                        <a href={PROFILE.phoneHref}>{PROFILE.phone}</a>
-                      </div>
-                    </div>
-                    <div className="hero-contact-links">
-                      <div className="hero-contact-documents">
-                        {PROFILE.documents.map(link => (
-                          <a key={link.href} href={link.href} aria-label={`${link.label} (새 창)`} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>
-                        ))}
-                      </div>
-                      <ul className="hero-contact-profiles">
-                        {PROFILE.profiles.map(link => (
-                          <li key={link.href}>
-                            <a href={link.href} aria-label={`${PROFILE.name} ${link.label} (새 창)`} target="_blank" rel="noreferrer">
-                              {PROFILE_ICONS[link.icon] ? (
-                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={PROFILE_ICONS[link.icon]} /></svg>
-                              ) : <span aria-hidden="true">↗</span>}
-                              <span className="profile-tooltip" aria-hidden="true">{link.label}</span>
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </aside>
-                </div>
-              </header>
+      <header className="portfolio-intro" id="about">
+        <div>
+          <h1>{PROFILE.name} <span>{PROFILE.role}</span></h1>
+          <p>{PROFILE.intro.map(line => <span key={line}>{line} </span>)}</p>
+        </div>
+        <div className="profile-contact" id="contact">
+          <a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
+          <a href={PROFILE.phoneHref}>{PROFILE.phone}</a>
+          <span>{PROFILE.location}</span>
+        </div>
+        <div className="profile-actions">
+          {PROFILE.documents.map(link => (
+            <a key={link.href} href={link.href} aria-label={`${link.label} (새 창)`} target="_blank" rel="noreferrer">
+              {link.label}
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 13 13 3M4 3h9v9" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+            </a>
+          ))}
+          <div className="profile-networks">
+            {PROFILE.profiles.map(link => (
+              <a key={link.href} href={link.href} aria-label={`${link.label} (새 창)`} title={link.label} target="_blank" rel="noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="currentColor">
+                  <path d={PROFILE_ICONS[link.icon]} />
+                </svg>
+              </a>
+            ))}
+          </div>
+        </div>
+      </header>
 
-              <div className="portfolio-main">
-                <section className="section background-section" id="background" aria-labelledby="background-heading">
-                  <div className="container">
-                    <div className="section-head">
-                      <h2 id="background-heading">학력·기본 정보</h2>
-                    </div>
-                    <dl className="profile-facts">
-                      {Array.from(profileFactsByLabel, ([label, facts]) => (
-                        <div key={label}>
-                          <dt>{label}</dt>
-                          {facts.map(({ value, period }) => (
-                            <dd key={value}>
-                              <span>{value}</span>
-                              <span className="profile-period">{period}</span>
-                            </dd>
-                          ))}
-                        </div>
-                      ))}
-                    </dl>
+      <section className="resume-section" id="background" aria-labelledby="background-heading">
+        <h2 id="background-heading">기본 정보</h2>
+        <dl className="profile-facts">
+          {Array.from(profileFactsByLabel, ([label, facts]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              {facts.map(({ value, detail, period }) => (
+                <dd key={value}>
+                  <div>{value}{detail && <span className="fact-detail">{detail}</span>}</div>
+                  <span className="profile-period">{period}</span>
+                </dd>
+              ))}
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="resume-section" id="career" aria-labelledby="career-heading">
+        <h2 id="career-heading">경력</h2>
+        <div>
+          <ol className="career-timeline">
+            {EXPERIENCES.map(experience => <ExperienceEntry key={experience.id} experience={experience} />)}
+          </ol>
+          <details className="portfolio-supplement" id="activities">
+            <summary>
+              <h3 id="experience-publications-heading">논문, 수상, 활동</h3>
+            </summary>
+            <ul className="supplement-list">
+              {SUPPLEMENTARY_RECORDS.map((record) => (
+                <li key={record.title}>
+                  <span className="supplement-kind">{record.kind}</span>
+                  <div>
+                    <h4>{record.title}</h4>
+                    {record.meta && <p className="supplement-meta">{record.meta}</p>}
+                    {record.description && <p>{record.description}</p>}
+                    {record.links.length > 0 && (
+                      <div className="detail-links">
+                        {record.links.map((link) => (
+                          <a className="chip-link" href={link.href} key={link.href} aria-label={link.label + ' (새 창)'} target="_blank" rel="noreferrer">{link.label}</a>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </section>
-                <section className="section career-section" id="career" aria-labelledby="career-heading">
-                  <div className="container">
-                    <div className="section-head" data-reveal>
-                      <h2 id="career-heading">경력</h2>
-                      <p>실무부터 인턴십, 연구·교육까지 이어온 경험입니다.</p>
-                    </div>
-                    <ol className="career-timeline">
-                      {EXPERIENCES.map((experience) => <ExperienceEntry experience={experience} key={experience.id} />)}
-                    </ol>
-                    <div className="portfolio-supplements">
-                      <details className="portfolio-supplement" id="activities">
-                        <summary className="career-card-heading" data-reveal>
-                          <div>
-                            <h3 id="experience-publications-heading">논문·수상·활동</h3>
-                            <p>연구 성과와 교육·조교 활동</p>
-                          </div>
-                          <span className="career-card-action">
-                            <span className="career-action-closed">보기</span>
-                            <span className="career-action-open">접기</span>
-                            <span className="career-chevron" aria-hidden="true" />
-                          </span>
-                        </summary>
-                        <ul className="supplement-list">
-                          {SUPPLEMENTARY_RECORDS.map((record) => (
-                            <li key={record.title}>
-                              <span className="supplement-kind">{record.kind}</span>
-                              <div>
-                                <h4>{record.title}</h4>
-                                {record.meta && <p className="supplement-meta">{record.meta}</p>}
-                                {record.description && <p>{record.description}</p>}
-                                {record.links.length > 0 && (
-                                  <div className="detail-links">
-                                    {record.links.map((link) => (
-                                      <a className="chip-link" href={link.href} key={link.href} aria-label={link.label + ' (새 창)'} target="_blank" rel="noreferrer">{link.label}</a>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    </div>
-                  </div>
-                </section>
-                <section className="section" id="project-library">
-                  <div className="container">
-                    <div className="section-head" data-reveal>
-                      <h2>프로젝트</h2>
-                      <p>최신 프로젝트부터 시간순으로 정리했습니다. 제목을 눌러 구현 과정과 결과를 확인하세요.</p>
-                    </div>
-                    <div className="project-list">
-                      {PROJECTS.map(project => <ProjectEntry key={project.id} project={project} />)}
-                    </div>
-                  </div>
-                </section>
-              </div>
-              {lightbox && (
-                <div
-                  className="lightbox"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label={lightbox.alt || '이미지 확대 보기'}
-                >
-                  <div
-                    className="lightbox-backdrop"
-                    onClick={() => setLightbox(null)}
-                    aria-hidden="true"
-                  />
-                  <figure className="lightbox-content">
-                    <button
-                      className="lightbox-close"
-                      type="button"
-                      ref={lightboxCloseRef}
-                      onClick={() => setLightbox(null)}
-                      aria-label="닫기"
-                    >
-                      ×
-                    </button>
-                    <img src={lightbox.src} alt={lightbox.alt} />
-                    {lightbox.hasAlt && <figcaption>{lightbox.alt}</figcaption>}
-                  </figure>
-                </div>
-              )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <section className="resume-section" id="project-library" aria-labelledby="projects-heading">
+        <h2 id="projects-heading">프로젝트</h2>
+        <div className="project-list">
+          {PROJECTS.map(project => <ProjectEntry key={project.id} project={project} />)}
+        </div>
+      </section>
+      {lightbox && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightbox.alt || '이미지 확대 보기'}
+        >
+          <div
+            className="lightbox-backdrop"
+            onClick={() => setLightbox(null)}
+            aria-hidden="true"
+          />
+          <figure className="lightbox-content">
+            <button
+              className="lightbox-close"
+              type="button"
+              ref={lightboxCloseRef}
+              onClick={() => setLightbox(null)}
+              aria-label="닫기"
+            >
+              ×
+            </button>
+            <img src={lightbox.src} alt={lightbox.alt} />
+            {lightbox.hasAlt && <figcaption>{lightbox.alt}</figcaption>}
+          </figure>
+        </div>
+      )}
     </main>
   )
 }
 
 export default Portfolio
-

@@ -49,10 +49,11 @@ function Blog() {
 
     const navigationBounds = navigation.getBoundingClientRect()
     const linkBounds = activeLink.getBoundingClientRect()
+    const rightEdge = navigationBounds.right - parseFloat(getComputedStyle(navigation).paddingRight)
     if (linkBounds.left < navigationBounds.left) {
       navigation.scrollLeft += linkBounds.left - navigationBounds.left
-    } else if (linkBounds.right > navigationBounds.right) {
-      navigation.scrollLeft += linkBounds.right - navigationBounds.right
+    } else if (linkBounds.right > rightEdge) {
+      navigation.scrollLeft += linkBounds.right - rightEdge
     }
   }, [activeCategory])
 
@@ -111,32 +112,18 @@ function Blog() {
       <div className="container">
         <header className="section-head">
           <h1>블로그</h1>
-        </header>
-
-        <nav className="blog-category-links" aria-label="글 분류" ref={categoryNavigation}>
-          {categoryOptions.map(({ category, label, count }) => (
-            <Link
-              key={category || 'all'}
-              to={{ pathname: location.pathname, search: categoryParams(category).toString() }}
-              state={{ blogFilter: true }}
-              preventScrollReset
-              aria-current={activeCategory === category ? 'page' : undefined}
-              aria-label={`${label}, 글 ${count}개`}
-            >
-              {label}<span className="blog-category-count">{count}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <section aria-label={`${activeCategory || '전체'} 글`}>
           <form className="blog-controls" role="search" onSubmit={event => event.preventDefault()}>
             <label className="visually-hidden" htmlFor="blog-search">글 검색</label>
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <circle cx="8" cy="8" r="6" />
+              <path d="m12.5 12.5 5 5" />
+            </svg>
             <input
               id="blog-search"
               className="blog-search"
               ref={searchInput}
               type="search"
-              placeholder="제목, 본문, 키워드 검색"
+              placeholder="글 검색"
               value={query}
               onChange={event => updateQuery(event.target.value)}
             />
@@ -144,9 +131,45 @@ function Blog() {
               <button className="blog-search-clear" type="button" aria-label="검색어 지우기" onClick={() => {
                 updateQuery('')
                 searchInput.current?.focus()
-              }}>지우기</button>
+              }}>×</button>
             )}
           </form>
+        </header>
+
+        <nav className="blog-filters" aria-label="글 분류">
+          <div className="blog-category-links" ref={categoryNavigation}>
+            {categoryOptions.map(({ category, label, count }) => (
+              <Link
+                key={category || 'all'}
+                to={{ pathname: location.pathname, search: categoryParams(category).toString() }}
+                state={{ blogFilter: true }}
+                preventScrollReset
+                aria-current={activeCategory === category ? 'page' : undefined}
+                aria-label={`${label}, 글 ${count}개`}
+              >
+                {label}<span className="blog-category-count">{count}</span>
+              </Link>
+            ))}
+          </div>
+          <label className="blog-category-picker">
+            <span className="visually-hidden">전체 분류에서 선택</span>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="m4 7 5 5 5-5" />
+            </svg>
+            <select value={activeCategory} onChange={event => {
+              setSearchParams(categoryParams(event.target.value), {
+                preventScrollReset: true,
+                state: { blogFilter: true },
+              })
+            }}>
+              {categoryOptions.map(({ category, label, count }) => (
+                <option key={category} value={category}>{label} ({count})</option>
+              ))}
+            </select>
+          </label>
+        </nav>
+
+        <section aria-label={`${activeCategory || '전체'} 글`}>
           <p className={searching ? 'blog-search-status' : 'visually-hidden'} role="status">
             {searching ? '본문 검색 중…' : `${filtered.length}개의 글`}
           </p>

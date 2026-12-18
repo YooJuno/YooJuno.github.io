@@ -34,14 +34,14 @@ function ServiceDetail({ serviceId }) {
         <Link to="/web-service" className="service-back">← 웹서비스 목록</Link>
         <header className="service-detail-header">
           <div>
-            <span className="service-availability">{service.availability}</span>
+            {!service.site && <span className="service-availability">{service.availability}</span>}
             <h1>{service.title}</h1>
             <p>{service.summary}</p>
             <div className="tag-row">{service.tech.map(technology => <span key={technology}>{technology}</span>)}</div>
           </div>
           <div className="service-actions">
-            <a className="btn primary service-github" href={service.github} target="_blank" rel="noopener noreferrer"><GitHubMark /> GitHub 저장소 <span aria-hidden="true">↗</span></a>
-            {service.site && <a className="btn service-live" href={service.site} target="_blank" rel="noopener noreferrer">{service.siteLabel || '서비스 열기'} ↗</a>}
+            {service.site && <a className="btn primary" href={service.site} target="_blank" rel="noopener noreferrer">{service.siteLabel || '사이트 열기'} ↗</a>}
+            <a className="service-github" href={service.github} target="_blank" rel="noopener noreferrer"><GitHubMark /> GitHub 저장소</a>
             {service.downloadUrl && <a className="btn" href={service.downloadUrl} target="_blank" rel="noopener noreferrer">배포 파일 ↗</a>}
           </div>
         </header>
@@ -51,14 +51,13 @@ function ServiceDetail({ serviceId }) {
         </section>
 
         <section className="service-section" id="screens" aria-labelledby="screens-heading">
-          <div className="service-section-heading"><h2 id="screens-heading">화면 정의</h2><p>이미지를 눌러 확대할 수 있습니다.</p></div>
+          <div className="service-section-heading"><h2 id="screens-heading">실행 화면</h2></div>
           <div className="service-screen-grid">
             {service.screens.map(screen => (
               <figure className="service-screen" key={screen.id}>
-                <div className="service-screen-heading"><span>{screen.id}</span><h3>{screen.title}</h3></div>
+                <div className="service-screen-heading"><h3>{screen.title}</h3></div>
                 <button className="service-screen-image" type="button" onClick={() => setSelectedScreen(screen)} aria-label={`${screen.title} 화면 확대`}>
                   <img src={screenImageUrl(screen)} width={screen.width} height={screen.height} alt={screen.alt} loading="lazy" decoding="async" />
-                  <span>확대 ↗</span>
                 </button>
                 <figcaption>{screen.caption}</figcaption>
                 {screen.annotations.length > 0 && <ol>{screen.annotations.map(annotation => <li key={annotation}>{annotation}</li>)}</ol>}
@@ -86,7 +85,7 @@ function ServiceDetail({ serviceId }) {
         </section>}
 
         <div className="service-notes-grid">
-          <section className="service-section" aria-labelledby="design-heading"><div className="service-section-heading"><h2 id="design-heading">설계 포인트</h2></div>{service.decisions.map(decision => <article className="service-decision" key={decision.title}><h3>{decision.title}</h3><p>{decision.description}</p></article>)}</section>
+          <section className="service-section" aria-labelledby="design-heading"><div className="service-section-heading"><h2 id="design-heading">설계 결정</h2></div>{service.decisions.map(decision => <article className="service-decision" key={decision.title}><h3>{decision.title}</h3><p>{decision.description}</p></article>)}</section>
           <section className="service-section" aria-labelledby="limits-heading"><div className="service-section-heading"><h2 id="limits-heading">검증 범위와 한계</h2></div><ul className="service-limit-list">{service.limitations.map(limitation => <li key={limitation}>{limitation}</li>)}</ul></section>
         </div>
 
