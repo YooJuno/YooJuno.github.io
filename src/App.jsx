@@ -60,7 +60,9 @@ const NAV_SECTIONS = [
     label: '포트폴리오',
     items: [
       { to: '/portfolio?section=about', label: '소개' },
+      { to: '/portfolio?section=background', label: '기본 정보' },
       { to: '/portfolio?section=career', label: '경력' },
+      { to: '/portfolio?section=activities', label: '논문과 활동' },
       { to: '/portfolio?section=project-library', label: '프로젝트' },
     ],
   },
@@ -155,11 +157,14 @@ const SiteNav = () => {
       if (!event.currentTarget.contains(event.relatedTarget)) closeMenu()
     }}>
       <div className="container nav-inner">
-        <Link className="brand" to="/" aria-label="홈으로 이동">
-          <img className="brand-mark" src="/favicon.ico" alt="" width="30" height="30" decoding="async" />
-          <span>Yoo Juno</span>
+        <Link className="brand" onClick={closeMenu} to="/" aria-label="홈으로 이동">
+          Yoo Juno<span aria-hidden="true">.</span>
         </Link>
 
+        <div className="nav-shortcuts">
+          <NavLink className={navClass} to="/portfolio" onClick={closeMenu}>포트폴리오</NavLink>
+          <NavLink className={navClass} to="/blog" onClick={closeMenu}>블로그</NavLink>
+        </div>
         <button
           ref={toggleRef}
           className={`nav-toggle${isOpen ? ' is-open' : ''}`}
@@ -172,9 +177,8 @@ const SiteNav = () => {
             setExpandedId('')
           }}
         >
-          <span></span>
-          <span></span>
-          <span></span>
+          <span />
+          <span />
         </button>
 
         <div
@@ -268,7 +272,11 @@ function App() {
         <AppRoutes />
         <footer className="site-footer">
           <div className="container">
-            <p>© 2026 Junho Yoo. All rights reserved.</p>
+            <p>© 2026 Junho Yoo</p>
+            <button type="button" onClick={() => {
+              document.getElementById('main-content')?.focus({ preventScroll: true })
+              window.scrollTo({ top: 0 })
+            }}>맨 위로 ↑</button>
           </div>
         </footer>
       </div>

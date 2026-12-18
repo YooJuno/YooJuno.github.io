@@ -8,12 +8,18 @@ function Home() {
   return (
     <main className="home-main" id="main-content" tabIndex={-1}>
       <div className="container">
-        <h1>{profile.name}</h1>
+        <header>
+          <img src="/favicon.ico" alt="" width="60" height="60" />
+          <div>
+            <h1>{profile.name}</h1>
+            <p>{profile.role}</p>
+          </div>
+        </header>
         <nav className="home-actions" aria-label="주요 페이지">
-          <Link className="btn primary home-primary" to="/portfolio">포트폴리오</Link>
-          <Link className="home-secondary" to="/blog">블로그</Link>
-          <Link className="home-secondary" to="/web-service">웹서비스</Link>
-          <Link className="home-secondary" to="/utilities">유틸리티</Link>
+          <Link className="home-link" to="/portfolio">포트폴리오<span aria-hidden="true">→</span></Link>
+          <Link className="home-link" to="/blog">블로그<span aria-hidden="true">→</span></Link>
+          <Link className="home-link" to="/web-service">웹서비스<span aria-hidden="true">→</span></Link>
+          <Link className="home-link" to="/utilities">유틸리티<span aria-hidden="true">→</span></Link>
         </nav>
       </div>
     </main>
