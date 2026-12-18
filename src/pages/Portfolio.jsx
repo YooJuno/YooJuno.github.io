@@ -5,6 +5,13 @@ import useDocumentTitle from '../hooks/useDocumentTitle'
 import { EXPERIENCES, PROFILE, PROFILE_FACTS, PROJECTS, SUPPLEMENTARY_RECORDS } from '../lib/portfolio'
 import '../styles/pages/portfolio.css'
 
+const profileFactsByLabel = new Map()
+for (const fact of PROFILE_FACTS) {
+  const facts = profileFactsByLabel.get(fact.label) ?? []
+  facts.push(fact)
+  profileFactsByLabel.set(fact.label, facts)
+}
+
 const PROFILE_ICONS = {
   "github": "M12 .5C5.4.5 0 5.9 0 12.5c0 5.3 3.4 9.8 8.1 11.4.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.5-1.2-1.1-1.6-1.1-1.6-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 .9 1.6 2.4 1.1 3 .8.1-.7.4-1.1.7-1.3-2.7-.3-5.5-1.4-5.5-6.1 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.6.1-3.3 0 0 1-.3 3.2 1.2.9-.3 1.9-.4 2.9-.4s2 .1 2.9.4c2.2-1.5 3.2-1.2 3.2-1.2.6 1.7.2 3 .1 3.3.8.9 1.2 1.9 1.2 3.2 0 4.7-2.9 5.8-5.6 6.1.4.4.8 1 .8 2v3c0 .3.2.7.8.6 4.7-1.6 8.1-6.1 8.1-11.4C24 5.9 18.6.5 12 .5z",
   "youtube": "M23.2 7.2a3 3 0 0 0-2.1-2.1C19.2 4.6 12 4.6 12 4.6s-7.2 0-9.1.5A3 3 0 0 0 .8 7.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .8 4.8 3 3 0 0 0 2.1 2.1c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.8-4.8zM9.6 15.5v-7l6.1 3.5-6.1 3.5z",
@@ -284,6 +291,26 @@ function Portfolio() {
               </header>
 
               <div className="portfolio-main">
+                <section className="section background-section" id="background" aria-labelledby="background-heading">
+                  <div className="container">
+                    <div className="section-head">
+                      <h2 id="background-heading">학력·기본 정보</h2>
+                    </div>
+                    <dl className="profile-facts">
+                      {Array.from(profileFactsByLabel, ([label, facts]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          {facts.map(({ value, period }) => (
+                            <dd key={value}>
+                              <span>{value}</span>
+                              <span className="profile-period">{period}</span>
+                            </dd>
+                          ))}
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </section>
                 <section className="section career-section" id="career" aria-labelledby="career-heading">
                   <div className="container">
                     <div className="section-head" data-reveal>
@@ -325,29 +352,6 @@ function Portfolio() {
                             </li>
                           ))}
                         </ul>
-                      </details>
-                      <details className="portfolio-supplement" id="background">
-                        <summary className="career-card-heading" data-reveal>
-                          <div>
-                            <h3>학력·기본 정보</h3>
-                            <p>학력·교육, 어학·자격 및 병역</p>
-                          </div>
-                          <span className="career-card-action">
-                            <span className="career-action-closed">보기</span>
-                            <span className="career-action-open">접기</span>
-                            <span className="career-chevron" aria-hidden="true" />
-                          </span>
-                        </summary>
-                        <div className="supplement-profile">
-                          <dl className="profile-facts">
-                            {PROFILE_FACTS.map((fact) => (
-                              <div key={fact.value}>
-                                <dt>{fact.label}</dt>
-                                <dd><span>{fact.value}</span><span className="profile-period">{fact.period}</span></dd>
-                              </div>
-                            ))}
-                          </dl>
-                        </div>
                       </details>
                     </div>
                   </div>
