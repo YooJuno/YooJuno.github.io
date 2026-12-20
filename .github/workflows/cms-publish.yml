@@ -44,8 +44,8 @@ jobs:
             echo 'Code changes are pending on dev. Merge them manually before publishing content.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'YooJuno'
+          git config user.email '87231813+YooJuno@users.noreply.github.com'
           git merge --no-ff --no-commit "$SOURCE_REF"
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
