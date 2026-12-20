@@ -1,5 +1,5 @@
 ---
-title: "Isaac Sim과 Isaac Lab"
+title: "Isaac Sim & Isaac Lab"
 slug: "isaac-sim-lab"
 date: "2026-12-02"
 createdAt: "2026-12-02T11:49:45+09:00"
@@ -11,33 +11,17 @@ tags:
   - ROS 2
   - Robot Learning
   - Simulation
-summary: "Isaac Sim에서 ROS 2 주행을 시험하고 Isaac Lab에서 학습한 정책을 로봇에서 확인하는 과정."
+summary: "지도에 없던 상자가 창고 통로를 막았다. Nav2가 경로를 다시 고르는 과정과 다리 로봇이 속도 명령을 따라 걷는 과정을 나눠 본다."
+updated: "2026-12-20"
 ---
 
-Isaac Sim에서 로봇과 센서를 시뮬레이션해 ROS 2 주행 코드를 시험할 수 있다. 로봇의 행동을 학습시킬 때는 Isaac Lab에서 환경을 구성하고 정책을 훈련한다. Isaac ROS는 시뮬레이션과 실제 센서의 데이터를 처리하는 ROS 2 노드를 제공한다. [Isaac Sim 문서][sim], [Isaac Lab 3.0 릴리스][lab-release], [Isaac ROS 5.1 공식 문서][isaac-ros]
+창고 통로에 상자 하나를 놓았다. 로봇이 이 상자를 돌아서 선반 끝까지 가게 만들려면 어디서부터 시작할까?
 
-![로봇 모델과 환경에서 두 흐름으로 나뉜다. Isaac Sim에서는 물리와 센서를 시뮬레이션해 ROS 2 주행을 검증한다. Isaac Lab에서는 여러 환경에서 정책을 학습하고 평가해 배포한다.](./sim-and-lab-flow.png)
+이미 ROS 2와 Nav2로 주행하는 로봇이 있다면, 상자를 두기 전과 후에 로봇이 고른 경로부터 비교해 보고 싶다. 이때 **Isaac Sim**에 통로를 만들고 가상의 라이다를 달면 실제 로봇에서 쓰던 주행 코드를 연결해 볼 수 있다.
 
-## Isaac Sim의 장면과 센서
+그런데 로봇에 다리가 넷이고, 이제 막 걷는 법부터 가르쳐야 한다면 얘기가 달라진다. Nav2가 앞으로 1 m/s로 가라는 명령을 보내도 어느 다리를 얼마나 굽혀야 할지는 정해져 있지 않다. 이 동작을 연습할 환경을 만들고 결과를 평가하는 데 **Isaac Lab**을 쓴다.
 
-OpenUSD 장면에 로봇, 바닥, 조명, 물체를 배치한다. 로봇의 링크와 관절은 물리 엔진에서 움직이고, 충돌 형상과 질량·마찰 설정에 따라 같은 제어 입력에도 움직임이 달라진다. URDF로 로봇을 가져온 뒤에는 관절의 위치와 축, 충돌 형상, 센서가 붙은 프레임부터 확인한다. 카메라나 RTX LiDAR를 같은 장면에 붙이면 영상과 점군을 만들어 인식과 주행에 사용할 수 있다. [Isaac Sim 문서][sim] · [ROS 2와 RTX LiDAR][lidar]
-
-렌더링이 필요한 카메라는 해상도와 발행 주기가 처리량에 영향을 준다. 장애물 탐지의 경우 이미지가 잘 보이는지만 봐서는 시각이 맞는지 확인하기 어렵다. 카메라와 LiDAR의 타임스탬프, 센서 프레임, 물리에서 정한 업데이트 주기를 함께 확인한다. 합성 영상에 분할이나 박스 라벨이 필요하면 Replicator의 주석과 기록 기능을 쓸 수 있다. [카메라와 ROS 2][camera] · [Replicator][replicator]
-
-<figure class="post-figure post-figure--diagram">
-
-![실측 데이터로 재구성한 실내 통로에서 주행하는 흰색 Carter 로봇의 시뮬레이션 장면.](./isaaclab-nurec-carter.webp)
-
-<figcaption>실측 공간을 재구성한 Wormhole 장면에서 Carter의 주행 정책을 학습하는 예제. 공식 시연에서 한 프레임을 발췌했다. <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/policy_deployment/03_compass_with_NuRec/compass_navigation_policy_with_NuRec.html">NVIDIA Isaac Lab, COMPASS와 NuRec</a> · <a href="/content/images/blog/media-licenses/isaac-lab.txt">BSD-3-Clause</a></figcaption>
-</figure>
-
-## ROS 2 주행 검증
-
-Isaac Sim의 ROS 2 Bridge가 센서와 로봇 상태를 토픽으로 전달하고, ROS 그래프가 계산한 속도 명령은 다시 시뮬레이션 로봇에 전달된다. 공식 Nova Carter 예제에서는 TF, 오도메트리, 점군을 확인하고 Nav2의 로컬 코스트맵과 목표 주행을 검증한다. 이 예제의 `/scan`은 점군을 `pointcloud_to_laserscan`으로 변환해 만든다. [Nova Carter와 Nav2][nav2-example] · [Isaac Sim ROS 2 Bridge][bridge]
-
-1. **시간과 프레임.** `/clock`을 발행하고 시뮬레이션 시간으로 처리할 ROS 노드의 `use_sim_time`을 맞춘다. 센서 메시지 시각에 `base_link`에서 센서 프레임으로 변환할 수 있는지 확인한다.
-2. **센서 입력.** RViz2에서 점군이 로봇에 맞게 움직이는지 보고, 코스트맵에 장애물이 같은 방향과 거리에 찍히는지 확인한다.
-3. **명령과 응답.** 작은 속도 명령부터 시작해 로봇의 오도메트리 방향과 이동량을 확인한다. 같은 출발점과 목표를 반복해 도달 여부, 충돌, 재계획 횟수를 비교한다. [Nav2 설정과 실행][nav2-example] · [Isaac Sim ROS 2 튜토리얼][bridge]
+## 상자가 지도에 찍히기까지
 
 <figure class="post-figure">
 
@@ -46,20 +30,21 @@ Isaac Sim의 ROS 2 Bridge가 센서와 로봇 상태를 토픽으로 전달하�
 <figcaption>DreamerNav 연구에서 Isaac Sim으로 만든 학습용 창고의 세 시점과 2D 점유 지도. 원본을 축소해 WebP로 변환했다. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12510832/#F7">Stuart Shanks 외, DreamerNav 그림 7</a> · <a href="https://www.frontiersin.org/files/Articles/1655171/xml-images/frobt-12-1655171-g005.webp">원본</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
 </figure>
 
-Isaac ROS의 깊이·인지 노드를 연결할 때도 입력 계약은 같다. 카메라 해상도와 `CameraInfo`, 프레임·타임스탬프를 맞춘 뒤 출력이 기존 주행 그래프에 어떻게 연결되는지 확인한다. [Isaac ROS 센서·Sim 실행 환경][ros-setup] · [Isaac ROS 글](/blog/isaac-ros/)
+그림 오른쪽 아래를 보면 선반 사이에 흰 통로가 길게 나 있다. 이 지도에 없던 상자가 통로 한가운데 생겼다고 하자. 로봇이 상자를 피하려면 주행 중에 받은 센서 데이터로 주변 지도를 갱신해야 한다. Nav2에서 이 지도를 로컬 코스트맵이라고 부른다.
 
-## Isaac Lab의 학습 환경
+[Isaac Sim의 Nova Carter 예제][nav2-example]를 따라가 보면, 가상 라이다로 찍은 점군이 ROS 2 Bridge를 거쳐 나온다. 예제의 `/scan`은 `pointcloud_to_laserscan`이 이 점군을 수평으로 잘라 만든다. 코스트맵에 상자가 보이지 않을 때 어느 단계에서 사라졌는지 확인하는 순서도 여기서 나온다.
 
-강화학습 환경은 매 단계 **관측 → 행동 → 물리 진행 → 보상과 종료 판정**을 반복한다. 관측에는 관절 상태, 몸체 속도, 목표 속도 등이 들어갈 수 있다. 행동이 관절 목표라면, 액추에이터 모델이 목표와 현재 상태의 차이를 토크로 바꿔 시뮬레이션을 진행한다. 보상은 목표를 따라가는 정도를 점수로 바꾸고, 종료 조건은 넘어지거나 제한 시간이 지난 환경을 리셋한다. [강화학습 환경][rl] · [액추에이터 모델][actuators]
+1. **점군**을 RViz2에서 연다. 상자 앞면에 점이 맺혀야 한다. 비어 있다면 시뮬레이터에서 센서의 높이와 방향, 상자의 위치부터 본다.
+2. **스캔**을 겹쳐 본다. 점군에는 상자가 보이는데 스캔이 벽까지 뻗어 있다면 변환할 때 남긴 높이 범위에 상자가 들어오는지 확인한다.
+3. **코스트맵**과 스캔을 같이 띄우고 로봇을 천천히 돌린다. 고정된 상자가 지도에서 로봇을 따라 움직인다면 센서가 찍힌 시각에 올바른 좌표 변환을 쓸 수 있었는지 확인한다. [RTX LiDAR][lidar] · [ROS 2 Bridge][bridge]
 
-- **Manager-based 환경**은 관측·행동·보상·이벤트를 각각 설정한다. 기존 주행 과제에서 보상 항목이나 지면 분포만 바꿀 때 편하다.
-- **Direct 환경**은 환경 클래스에서 관측·보상·리셋을 직접 구현한다. 각 단계의 로직을 하나의 코드 흐름에서 다룰 수 있다. [Direct 환경과 Manager 환경][mdp]
+세 번째 문제를 볼 때는 시뮬레이터가 발행하는 `/clock`과 ROS 2 노드의 `use_sim_time`을 먼저 맞춘다. 메시지의 `frame_id`에서 로봇 몸체인 `base_link`까지 변환이 이어져도, 측정 시각과 변환 시각이 다르면 회전하는 동안 장애물 위치가 어긋날 수 있다.
 
-물리 스텝과 정책 주기는 따로 정한다. 물리를 5 ms마다 진행하고 한 행동을 네 스텝 동안 적용하면 정책은 20 ms마다 갱신된다. 이 예에서는 물리 200 Hz, 정책 50 Hz다. 같은 정책을 다른 시뮬레이터나 로봇에서 실행할 때는 학습에 쓴 정책 주기, 행동 스케일, 관절 순서를 맞춘다. [정책 전이 예제][policy-transfer]
+여기까지 확인하고 출발점과 목표를 고정해 두면, 상자 위치만 바꿔 가며 로봇이 어디서 멈추고 언제 새 경로를 찾는지 비교할 수 있다. 카메라로 주변 지도를 만드는 경우는 [Isaac ROS](/blog/isaac-ros/)에서 이어 간다.
 
-### 속도 추종 과제
+## 앞으로 1 m/s라는 명령을 받으면
 
-`Isaac-Velocity-Rough-G1`은 거친 지면에서 목표 속도를 따라가는 보행 과제다. 몸체의 전후·좌우 속도와 회전 명령, 관절 상태 등을 관측하고, 정책은 관절 목표 위치를 낸다. 보상에는 목표와 실제 전후·좌우 속도의 일치도와 회전 속도의 일치도가 들어간다. 학습 결과를 볼 때는 보상 합계에 더해 속도 오차와 넘어지지 않고 진행한 시간도 비교할 수 있다. [G1 과제 등록][g1] · [공통 관측·행동 설정][velocity] · [G1 지면 과제 보상][rewards]
+경로가 정해졌다고 치자. 로봇은 이제 속도 명령을 실제 움직임으로 바꿔야 한다. 이 부분을 보려면 [Isaac Lab의 G1 보행 과제][g1]가 좋은 예다. 앞의 창고 예제에서 로봇을 사람이 걷듯 두 발로 움직이는 G1으로 바꿔 보자.
 
 <figure class="post-figure">
 
@@ -68,7 +53,43 @@ Isaac ROS의 깊이·인지 노드를 연결할 때도 입력 계약은 같다. 
 <figcaption>거친 지면 위의 G1 속도 추종 과제. Isaac Lab 공식 환경 이미지를 축소했다. <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/environments.html">NVIDIA Isaac Lab, G1 Rough 환경</a> · <a href="https://huggingface.co/datasets/nvidia/isaaclab-docs-assets/resolve/f25e304a192f0f9fe7bde6abcb9359bc2c94acfc/environments/previews/locomotion/g1_rough.jpg">원본</a> · <a href="/content/images/blog/media-licenses/isaac-lab.txt">BSD-3-Clause</a></figcaption>
 </figure>
 
-기본 학습 환경을 확인할 때는 공식 Cartpole 예제가 작다. 아래는 Linux에서 Git과 `uv`를 준비한 뒤 실행하는 3.0.0 예제다. Newton의 MuJoCo-Warp 경로로 학습하고 Newton GL로 시각화한다. [Isaac Lab 3.0.0 Quickstart][lab-release]
+G1의 발은 매번 높이가 다른 곳에 닿는다. 같은 자세를 반복하면 한쪽 발이 돌출부에 걸릴 수 있다. 매 순간 몸체가 어떻게 움직이는지, 관절이 얼마나 굽었는지, 어느 방향으로 가야 하는지를 받아 다음 관절 목표를 정하는 함수가 필요하다. 강화학습에서는 이 함수를 **정책**이라고 부른다.
+
+정책이 관절 목표 위치를 내면 액추에이터 모델이 관절에 힘을 가하고 물리 엔진이 다음 자세를 계산한다. 이제 몸체가 실제로 얼마나 전진했고 옆으로 얼마나 밀렸는지 알 수 있다. G1 과제는 명령한 전후·좌우 속도와 회전 속도를 얼마나 잘 따라갔는지 보상에 반영한다. [관측과 행동 설정][velocity] · [액추에이터 모델][actuators] · [G1 보상 설정][rewards]
+
+이 과정을 서로 다른 지형에서 동시에 반복한다. 어떤 로봇이 넘어지면 그 환경만 초기화해서 다시 걷게 한다. 학습한 정책을 비교할 때는 같은 지형에 같은 속도 명령을 주고, 속도 오차와 넘어지기 전까지 걸은 시간을 따로 보면 된다. 평균 속도는 잘 맞아도 턱에서 자주 넘어지는 정책을 구별할 수 있다.
+
+### 물리 계산 네 번에 행동 한 번
+
+물리 엔진이 5 ms마다 자세를 계산한다고 하자. 한 번 정한 관절 목표를 네 번의 물리 계산 동안 그대로 유지하면 정책은 20 ms에 한 번씩 실행된다. 물리는 200 Hz, 정책은 50 Hz다. 이때 정책을 200 Hz로 실행하면 학습 때보다 네 배 자주 목표를 바꾸게 된다.
+
+<figure class="post-figure">
+
+![동일한 계단에서 ANYmal-D를 실행한 두 화면. 왼쪽은 PhysX, 오른쪽은 Newton MJWarp로 표시돼 있다.](./isaaclab-anymal-backend-transfer.webp)
+
+<figcaption>PhysX에서 학습한 ANYmal-D 정책으로 계단을 오르는 모습을 왼쪽 PhysX와 오른쪽 Newton MJWarp에서 비교한 데모. 영상에서 발췌했다. <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/transfer_policies_between_physx_and_newton.html#transfer-demonstrations">NVIDIA Isaac Lab, 백엔드 간 정책 전이</a> · <a href="/content/images/blog/media-licenses/isaac-lab.txt">BSD-3-Clause</a></figcaption>
+</figure>
+
+그림의 두 로봇은 같은 정책으로 같은 계단을 오른다. 왼쪽은 PhysX, 오른쪽은 Newton MJWarp에서 실행한 결과다. 발이 딛는 위치가 달라졌을 때 물리 엔진의 차이를 보려면 우선 정책 주기, 관절 순서, 행동을 관절 각도로 바꾸는 배율이 양쪽에서 같아야 한다. [정책 전이 예제][policy-transfer]
+
+<div id="정책-평가와-실기기-전환" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 다시 창고로
+
+<figure class="post-figure">
+
+![실제 실내 공간에서 노란색 네 발 로봇 Spot이 판지 상자 주변을 이동한 위치를 한 사진 위에 겹쳐 표시했다.](./dreamernav-spot-real.webp)
+
+<figcaption>실제 실내에서 판지 상자를 피해 움직인 Spot의 위치를 겹쳐 보여주는 DreamerNav 테스트. 원본을 축소했다. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12510832/#F2">Stuart Shanks 외, DreamerNav 그림 2</a> · <a href="https://www.frontiersin.org/files/Articles/1655171/xml-images/frobt-12-1655171-g012.webp">원본</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
+처음의 가상 창고와 이 사진은 모두 DreamerNav 연구에서 가져왔다. 사진에 겹쳐 놓은 Spot의 위치를 따라가면 로봇이 상자를 어느 쪽으로 돌아갔는지 보인다. 앞서 살펴본 Nova Carter와 G1은 각각 주행과 보행을 설명하기 위한 별개의 예제다.
+
+로봇이 상자 앞에서 멈췄다면 그 순간의 코스트맵, 주행기가 보낸 속도 명령, 몸체가 실제로 낸 속도를 같은 시간축에 놓고 본다. 코스트맵에서 통로가 막혀 속도 명령 자체가 0이 됐는지, 앞으로 가라는 명령을 받았는데 발이 미끄러졌는지에 따라 다음에 열어 볼 코드가 달라진다.
+
+## 실행 환경 메모
+
+설치가 제대로 됐는지는 막대의 균형을 잡는 작은 Cartpole 과제로 확인할 수 있다. Linux에서 Git과 `uv`를 준비하고 Isaac Lab 3.0.0 예제를 실행한다. Newton의 MuJoCo-Warp 경로로 학습하고 Newton GL로 시각화한다. [Isaac Lab 3.0.0 Quickstart][lab-release]
 
 ```bash
 git clone --branch v3.0.0 --depth 1 https://github.com/isaac-sim/IsaacLab.git
@@ -79,14 +100,7 @@ uv run isaaclab train \
   --viz newton_gl physics=newton_mjwarp
 ```
 
-<figure class="post-figure">
-
-![노란 레일 위의 수레에 파란 막대가 서 있고, 뒤쪽에 같은 구조의 수레와 막대가 복제된 Isaac Cartpole 환경.](./isaaclab-cartpole.webp)
-
-<figcaption>수레와 막대가 여러 환경에 복제된 Isaac-Cartpole 과제. 공식 미리보기를 축소했다. <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/environments.html">NVIDIA Isaac Lab, Cartpole 환경</a> · <a href="https://huggingface.co/datasets/nvidia/isaaclab-docs-assets/resolve/f25e304a192f0f9fe7bde6abcb9359bc2c94acfc/environments/previews/classic/cartpole.jpg">원본</a> · <a href="/content/images/blog/media-licenses/isaac-lab.txt">BSD-3-Clause</a></figcaption>
-</figure>
-
-## 백엔드와 버전
+### 백엔드와 버전
 
 Isaac Lab 3.0은 물리 백엔드, 렌더러, 시각화 방식을 선택할 수 있다. Newton의 지원 솔버를 사용해 물리를 실행하는 구성, OVPhysX와 OVRTX를 독립 라이브러리로 쓰는 구성, Isaac Sim의 PhysX·RTX·ROS 2 Bridge·Kit을 함께 쓰는 구성이 공식 문서에 있다. 카메라와 접촉 센서, 변형체처럼 과제에 필요한 기능에 따라 가능한 조합이 달라진다. [백엔드와 프리셋][backends]
 
@@ -100,41 +114,13 @@ Isaac Lab 3.0은 물리 백엔드, 렌더러, 시각화 방식을 선택할 수 
 
 2.x 코드를 3.0으로 옮길 때는 쿼터니언 순서를 확인한다. 2.x의 `(w, x, y, z)`가 3.0에서 `(x, y, z, w)`로 바뀌었다. 로봇과 센서 데이터는 `ProxyArray`를 사용하므로 후속 코드에서 `.torch` 또는 `.warp`로 접근한다. [3.0 마이그레이션][migration]
 
-<div id="정책-평가와-실기기-전환" class="post-heading-anchor" aria-hidden="true"></div>
-
-## 정책 평가와 실제 로봇 적용
-
-- **학습 환경.** 질량, 마찰, 센서 노이즈, 초기 자세를 실측 범위에 맞춰 바꿔 본다. 학습에 사용한 환경과 별도로 평가용 설정 및 시드를 저장한다.
-- **전이 테스트.** 체크포인트를 다른 지원 백엔드에서 재생해 관측 순서와 행동 스케일, 관절 인덱스, 제어 주기가 같은지 확인한다. Isaac Lab 공식 예제는 PhysX와 Newton 사이에서 속도 추종 정책을 재생하는 절차를 제공한다.
-- **로봇 시험.** 센서 지연과 액추에이터 응답을 고려해 실제 로봇에서 명령을 얼마나 안정적으로 추종하는지 확인한다. Isaac ROS Deploy와 연동할 때는 정책을 런타임 형식으로 내보내고 센서 입력과 제어 출력을 로봇 쪽 인터페이스에 맞춘다. [백엔드 전이 가이드][policy-transfer], [Isaac ROS Deploy][deploy]
-
-<figure class="post-figure">
-
-![동일한 계단에서 ANYmal-D를 실행한 두 화면. 왼쪽은 PhysX, 오른쪽은 Newton MJWarp로 표시돼 있다.](./isaaclab-anymal-backend-transfer.webp)
-
-<figcaption>PhysX에서 학습한 ANYmal-D 정책으로 계단을 오르는 모습을 왼쪽 PhysX와 오른쪽 Newton MJWarp에서 비교한 데모. 영상에서 발췌했다. <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/transfer_policies_between_physx_and_newton.html#transfer-demonstrations">NVIDIA Isaac Lab, 백엔드 간 정책 전이</a> · <a href="/content/images/blog/media-licenses/isaac-lab.txt">BSD-3-Clause</a></figcaption>
-</figure>
-
-<figure class="post-figure">
-
-![실제 실내 공간에서 노란색 네 발 로봇 Spot이 판지 상자 주변을 이동한 위치를 한 사진 위에 겹쳐 표시했다.](./dreamernav-spot-real.webp)
-
-<figcaption>실제 실내에서 판지 상자를 피해 움직인 Spot의 위치를 겹쳐 보여주는 DreamerNav 테스트. 원본을 축소했다. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12510832/#F2">Stuart Shanks 외, DreamerNav 그림 2</a> · <a href="https://www.frontiersin.org/files/Articles/1655171/xml-images/frobt-12-1655171-g012.webp">원본</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
-</figure>
-
 관련 글 · [Isaac ROS](/blog/isaac-ros/) · [Nav2 구성과 실행 흐름](/blog/nav2-navigation-study/)
 
-[sim]: https://docs.isaacsim.omniverse.nvidia.com/6.2.0/index.html
 [lab-release]: https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0
-[isaac-ros]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/index.html
 [lidar]: https://docs.isaacsim.omniverse.nvidia.com/6.2.0/ros2_tutorials/tutorial_series/tutorial_ros2_rtx_lidar.html
-[camera]: https://docs.isaacsim.omniverse.nvidia.com/6.2.0/ros2_tutorials/tutorial_series/tutorial_ros2_camera.html
-[replicator]: https://docs.isaacsim.omniverse.nvidia.com/6.2.0/replicator_tutorials/index.html
 [bridge]: https://docs.isaacsim.omniverse.nvidia.com/6.2.0/ros2_tutorials/index.html
 [nav2-example]: https://docs.isaacsim.omniverse.nvidia.com/6.2.0/ros2_tutorials/robot_control/tutorial_ros2_navigation.html
 [ros-setup]: https://nvidia-isaac-ros.github.io/v/release-5.1/getting_started/index.html
-[mdp]: https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/task_workflows.html
-[rl]: https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/reinforcement_learning.html
 [actuators]: https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/actuators.html
 [g1]: https://github.com/isaac-sim/IsaacLab/blob/v3.0.0/source/isaaclab_tasks/isaaclab_tasks/core/velocity/config/g1/__init__.py#L15-L43
 [velocity]: https://github.com/isaac-sim/IsaacLab/blob/v3.0.0/source/isaaclab_tasks/isaaclab_tasks/core/velocity/velocity_env_cfg.py#L150-L181
@@ -143,4 +129,3 @@ Isaac Lab 3.0은 물리 백엔드, 렌더러, 시각화 방식을 선택할 수 
 [lab-2]: https://github.com/isaac-sim/IsaacLab/blob/v2.3.2/README.md#isaac-sim-version-dependency
 [migration]: https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/migrating.html
 [policy-transfer]: https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/transfer_policies_between_physx_and_newton.html
-[deploy]: https://nvidia-isaac-ros.github.io/v/release-5.1/repositories_and_packages/isaac_ros_deploy/index.html
