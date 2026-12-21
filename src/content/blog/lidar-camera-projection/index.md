@@ -1,5 +1,5 @@
 ---
-title: "LiDAR–Camera Projection"
+title: "LiDAR–Camera Fusion"
 slug: "lidar-camera-projection"
 date: "2026-12-20"
 createdAt: "2026-12-20T21:22:13+09:00"
