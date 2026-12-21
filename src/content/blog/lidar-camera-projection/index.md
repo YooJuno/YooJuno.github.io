@@ -216,6 +216,13 @@ nuScenes 예제에서 두 센서의 기준 시각은 **43.221 ms** 차이가 난
 
 위 교차로의 붉은 차에 3D 박스를 새로 맞췄다. 입력은 KITTI Raw `2011_09_26_drive_0018_sync` 프레임 45의 왼쪽 컬러 영상, Velodyne 스캔, 센서 보정값이다.
 
+<figure class="post-figure">
+
+![같은 KITTI 사진에서 붉은 차를 2D 검출하고, 박스 안의 LiDAR 후보점 1,826개를 표시한 뒤 차량 점 1,083개를 골라 3D 박스를 투영하는 GIF.](./kitti-frustum-workflow.gif)
+
+<figcaption>2D 검출 → 프러스텀 후보 → 차량 점 선택 → 3D 박스 피팅. 네 단계 모두 같은 사진과 LiDAR 스캔을 썼다.</figcaption>
+</figure>
+
 <div id="1-사진에서-차를-검출한다" class="post-heading-anchor" aria-hidden="true"></div>
 
 ### 1. 2D 검출
