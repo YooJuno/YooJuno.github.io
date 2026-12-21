@@ -101,6 +101,20 @@ v = fy × Y / Z + cy
 - **스캔 보정.** 한 스캔 안에서 구조물이 휘면 각 점의 측정 시각과 차량 자세로 보정한다.
 - **Perception Studio.** `Driving → Calibration`에서 녹화와 카메라를 선택한다. `Show source calibration`은 원본 보정값, `Mount TF only`는 장착 변환만 적용한 결과를 보여 준다.
 
+<figure class="post-figure">
+
+![KITTI 주행 영상에서 시간 보정 전후를 비교할 오른쪽 건물과 기둥을 표시한 사진.](./kitti-timing-context.webp)
+
+<figcaption>KITTI Raw 0005. LiDAR 프레임 30을 한 프레임 늦은 카메라 영상 31과 짝지어 113.8 ms 시차를 만들었다.</figcaption>
+</figure>
+
+<figure class="post-figure">
+
+![같은 기둥의 LiDAR 점이 차량 움직임을 반영하기 전에는 주황색으로 왼쪽에 나타나고, 보정 후에는 청록색으로 기둥에 가까워지는 GIF.](./kitti-time-offset.gif)
+
+<figcaption>차량 자세 보정 전후. 주황색은 장착 변환만 적용한 결과, 청록색은 KITTI GPS·IMU의 시각별 차량 자세를 반영한 결과다. 강조한 기둥 점의 투영 이동량은 원본 영상 기준 중앙값 46.7 px다.</figcaption>
+</figure>
+
 ## nuScenes 투영 예제
 
 - **입력.** [nuScenes Mini](https://www.nuscenes.org/nuscenes) `scene-0103`의 21번째 키프레임, `LIDAR_TOP` 스캔의 1,685번째 점.
@@ -278,6 +292,24 @@ nuScenes 예제에서 두 센서의 기준 시각은 **43.221 ms** 차이가 난
 </figure>
 
 크기는 관측된 표면을 감싼 추정치다. 가려진 부분이 많으면 길이가 짧아지고, 깊이가 비슷한 차량은 같은 그룹에 섞일 수 있다. [Frustum PointNets](https://arxiv.org/abs/1711.08488)는 같은 방식으로 검색 범위를 좁힌 뒤, 학습 모델로 점을 분리하고 3D 박스를 추정한다.
+
+### 화면 가장자리
+
+- 붉은 차가 화면 오른쪽에서 잘린 프레임이다. 2D 박스 안에 들어온 LiDAR 점 **3,409개**의 깊이는 **3.5–43.2 m**다.
+- 히스토그램의 4–7 m 구간에 가까운 차량 점이 몰려 있다. 그보다 먼 점도 같은 박스에 찍히므로 박스 안의 점을 모두 차량으로 쓰면 크기가 부풀 수 있다.
+
+<figure class="post-figure">
+
+<div class="post-figure-pair">
+
+![오른쪽 가장자리에서 잘린 붉은 차의 2D 검출과 그 범위에 들어온 LiDAR 점.](./kitti-frustum-edge.webp)
+
+![같은 후보의 깊이 분포. 4~7m에 가까운 점이 집중되고 43m 부근까지 배경 점이 이어진다.](./kitti-frustum-edge-depth.webp)
+
+</div>
+
+<figcaption>KITTI Raw 0018 · 프레임 90. 주황색은 가까운 점, 파란색은 먼 점이다.</figcaption>
+</figure>
 
 ## Point Cloud Colorization
 
