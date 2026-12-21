@@ -9,88 +9,102 @@ tags:
   - Camera Calibration
   - Sensor Fusion
   - nuScenes
-summary: "카메라와 LiDAR를 정합하고 두 센서의 검출을 연결하는 법. KITTI 실측 점으로 프러스텀에서 3D 박스까지 맞춰 본다."
+summary: "카메라·LiDAR 보정, 시간 동기화, 검출 매칭. nuScenes와 KITTI 실측 예제."
 updated: "2026-12-21"
 ---
 
-교차로에서 카메라가 보행자 한 명을 찾고, LiDAR 검출기가 그 주변에서 3D 박스 두 개를 냈다고 하자. 사진 속 보행자가 어느 박스에 해당하는지 알려면 먼저 두 박스를 영상 위에 놓아 봐야 한다. LiDAR 좌표의 3D 위치를 카메라의 픽셀 좌표로 옮기는 계산이 **LiDAR–Camera Projection**이다. 같은 계산을 쓰면 점군에 사진의 색도 입힐 수 있다.
+카메라가 본 보행자와 LiDAR가 찾은 3D 박스를 연결하려면 두 결과를 같은 좌표계에서 비교해야 한다. **LiDAR–Camera Projection**은 LiDAR의 3D 위치를 영상의 픽셀 좌표로 옮기는 계산이다. 이 투영으로 검출을 연결하고 점군에 카메라 색을 입힐 수 있다.
 
 <figure class="post-figure">
 
 ![KITTI 도심에서 자전거가 지나가는 원본 사진과, 같은 프레임에 라이다 점을 거리별로 겹친 사진.](./kitti-city-projection.webp)
 
-<figcaption>KITTI Raw 0005 · 프레임 15. 위는 보정된 왼쪽 컬러 카메라 영상이다. 아래는 같은 시점의 LiDAR 점을 겹친 결과다. 가까운 점은 주황색, 먼 점은 청록색이다. 창문과 도로를 따라 보이는 줄무늬는 라이다가 실제로 훑은 자리를 보여 준다.</figcaption>
+<figcaption>KITTI Raw 0005 · 프레임 15. 위는 왼쪽 컬러 영상, 아래는 같은 프레임의 LiDAR 투영이다. 주황색은 가까운 점, 청록색은 먼 점이다.</figcaption>
 </figure>
 
-[nuScenes Mini](https://www.nuscenes.org/nuscenes)의 `scene-0103`에서 왼쪽 전방 카메라가 촬영한 시각과 LiDAR 스캔의 기준 시각은 **43.221 ms** 차이가 난다. 이 시간 동안의 차량 움직임을 반영하면 한 점의 투영 위치가 **12.23 px** 달라진다. 먼저 두 센서를 정합하는 절차를 살펴보고, 이 정도 차이가 검출 두 개를 연결할 때 어떤 영향을 주는지 이어서 본다.
+<div id="핀홀-카메라-모델" class="post-heading-anchor" aria-hidden="true"></div>
 
-## 핀홀 카메라 모델
+## 카메라 투영
 
-라이다가 기록한 `(x, y, z)`는 센서를 기준으로 한 위치다. 사진에 점을 그리려면 먼저 **카메라에서 봤을 때 그 점이 어디에 있는지** 알아야 한다. 두 좌표계를 맞추는 데 쓰는 회전 행렬 `R`과 이동 벡터 `t`가 두 센서 사이의 외부 파라미터다.
+`R`과 `t`로 LiDAR 점을 카메라 좌표계로 옮긴다. 광학 좌표축은 오른쪽 +X, 아래 +Y, 앞쪽 +Z다. `Z`는 광축 방향 깊이다.
 
 ```text
 P_camera = R × P_lidar + t
          = (X, Y, Z)
 ```
 
-카메라 광학 좌표계에서는 오른쪽이 +X, 아래가 +Y, 렌즈 앞쪽이 +Z다. 여기서 Z는 광축 방향 깊이다. 카메라에서 점까지 줄자를 뻗어 잰 직선거리와는 다르다.
-
 <figure class="post-figure post-figure--diagram">
 
 ![카메라 광학 중심에서 같은 방향으로 뻗은 광선 위의 두 점이 가상 영상면 한 곳에 투영된다.](./pinhole.svg)
 
-<figcaption>카메라를 위에서 본 그림이다. A와 B는 깊이가 두 배 차이 나지만 X/Z가 같다. 높이도 같게 Y = 0으로 두면 같은 픽셀에 찍힌다.</figcaption>
+<figcaption>같은 광선 위의 A와 B는 깊이가 달라도 같은 픽셀에 찍힌다.</figcaption>
 </figure>
 
-렌즈 왜곡을 보정한 영상에서는 [핀홀 카메라 모델](https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html)로 픽셀 위치를 구한다. 영상 왼쪽 위를 원점으로, 가로를 `u`, 세로를 `v`로 쓴다.
+왜곡을 보정한 영상의 픽셀 위치는 아래 식으로 구한다. 왼쪽 위를 원점으로 가로는 `u`, 세로는 `v`다. [OpenCV 핀홀 카메라 모델](https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html)
 
 ```text
 u = fx × X / Z + cx
 v = fy × Y / Z + cy
 ```
 
-`fx`와 `fy`는 픽셀 단위 초점거리다. `(cx, cy)`는 광축이 영상면을 통과하는 **주점**이다. 이 값들은 카메라 내부 파라미터 행렬 `K`에 들어 있다. 예를 들어 `fx = 1,000 px`일 때 정면으로 20 m, 오른쪽으로 1 m 떨어진 점은 주점에서 오른쪽으로 50 px 이동한다. 정면으로 40 m 떨어져 있으면 25 px이다.
+`fx`, `fy`는 픽셀 단위 초점거리, `(cx, cy)`는 주점이다. 모두 내부 파라미터 행렬 `K`에 들어 있다. `fx = 1,000 px`에서 오른쪽으로 1 m 떨어진 점은 깊이 20 m에서 주점보다 50 px, 깊이 40 m에서 25 px 오른쪽에 찍힌다.
 
-## 카메라와 LiDAR를 정합하는 순서
+<div id="카메라와-lidar를-정합하는-순서" class="post-heading-anchor" aria-hidden="true"></div>
 
-새 장비라면 정차 상태에서 장착 변환을 구하고, 주행 녹화로 시각 보정을 확인한다. 정차 중에도 점이 한쪽으로 밀린다면 장착 각도나 카메라 모델을 먼저 확인할 수 있다. 주행 중에만 밀린다면 촬영 시각과 차량 자세부터 대조한다.
+## 센서 정합
 
-### 1. 카메라 내부 파라미터 구하기
+정차 데이터로 장착 변환을 구하고 주행 데이터로 시간 동기화를 검증한다.
 
-실제로 쓸 해상도와 초점으로 체커보드를 촬영한다. 보드가 영상 중앙과 네 모서리 부근에 들어오게 하고, 거리와 기울기도 바꾼다. 칸의 실제 크기와 사진 속 교차점을 `calibrateCamera`에 넣으면 카메라 행렬 `K`와 렌즈 왜곡 계수를 얻는다. 어안 렌즈라면 어안 모델을 사용한다. 카메라 영상이 이미 보정된 경우에는 그 영상에 대응하는 `K`를 확인한다. [OpenCV 카메라 보정](https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html)
+<div id="1-카메라-내부-파라미터-구하기" class="post-heading-anchor" aria-hidden="true"></div>
 
-### 2. 두 센서로 같은 타깃 찍기
+### 1. 내부 보정
 
-카메라와 LiDAR를 브래킷에 고정한 채 정차한다. 두 센서가 동시에 볼 수 있는 곳에 평평한 타깃을 놓고 사진과 점군을 함께 저장한다. 라이다 점이 몇 줄만 닿으면 모서리 위치가 불안정하다. 충분히 큰 판을 가까이 두고, 판을 좌우로 옮기거나 여러 각도로 기울인 뒤 매 자세에서 멈춰 기록한다. 촬영분 일부는 마지막 검증용으로 먼저 빼 둔다.
+- 실제 해상도와 초점으로 체커보드를 촬영한다. 영상 중앙과 모서리를 채우고 거리와 기울기를 바꾼다.
+- 칸 크기와 교차점으로 `K`와 왜곡 계수를 구한다. 일반 렌즈는 `calibrateCamera`, 어안은 어안 모델을 쓴다.
+- 보정된 영상에는 해당 영상에 맞는 `K`를 적용한다. [OpenCV 카메라 보정](https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html)
 
-### 3. 장착 변환 구하기
+<div id="2-두-센서로-같은-타깃-찍기" class="post-heading-anchor" aria-hidden="true"></div>
 
-두 센서에서 같은 물리적 위치를 읽을 수 있는 타깃이라면, 라이다 좌표의 3D 위치와 영상의 2D 픽셀을 같은 순서로 짝짓는다. 예를 들어 판에 가공한 원형 구멍의 중심을 점군의 평면과 구멍 가장자리에서 추정한다. 카메라 쪽에서는 체커보드로 구한 판의 자세와 설계 치수로 같은 중심을 영상에 투영한다. 여러 자세에서 모은 대응점을 `solvePnPRansac`으로 맞춘 뒤, 남은 대응점으로 `solvePnPRefineLM`을 실행한다. 구한 `R, t`는 **LiDAR → 카메라 광학 좌표계** 변환이다. 3D 위치를 미터로 넣으면 `t`도 미터다. 원본 영상의 대응점을 쓸 때는 그 영상의 왜곡 모델을, 보정 영상에서 대응점을 읽었을 때는 보정 영상의 `K`와 왜곡 0을 쓴다. 어안 원본은 먼저 보정 영상 좌표로 옮긴다. [OpenCV PnP](https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html)
+### 2. 타깃 촬영
 
-일반 체커보드에서는 라이다가 인쇄된 칸의 교차점 대신 판의 표면을 측정한다. 이 경우 카메라의 교차점으로 판의 자세를 구하고, 라이다에서 맞춘 평면과 판의 외곽선이 카메라 좌표계의 판과 겹치도록 `R, t`를 최적화한다. 판을 정면에 세운 한 자세만 쓰면 평면을 따라 미끄러지는 방향의 오차를 가려내기 어렵다. [평면과 외곽선을 이용한 3D LiDAR–카메라 보정](https://publications.ri.cmu.edu/automatic-extrinsic-calibration-of-a-camera-and-a-3d-lidar-using-line-and-plane-correspondences)
+- 센서를 고정하고 정차한다. 양쪽에서 보이고 LiDAR 점이 충분히 찍히는 크기의 판을 쓴다.
+- 판의 위치와 각도를 바꿔 사진과 점군을 쌍으로 저장한다. 일부 촬영분은 검증용으로 빼 둔다.
 
-### 4. 보정에 쓰지 않은 장면에서 확인하기
+<div id="3-장착-변환-구하기" class="post-heading-anchor" aria-hidden="true"></div>
 
-빼 둔 정차 촬영분에 라이다 점을 투영한다. 3D–2D 대응점이 있으면 투영한 픽셀과 사진에서 관측한 픽셀 사이의 거리를 잰다. 평면과 외곽선으로 맞췄다면 별도 자세에서 판까지의 거리와 영상 속 테두리까지의 픽셀 거리를 확인한다. 이미지 중앙과 가장자리, 가까운 타깃과 먼 타깃을 나눠 오차의 중앙값과 95백분위수를 기록한다. 허용치는 작업에 맞춰 정한다. 초점거리가 1,000 px이고 물체가 정면 20 m에 있다면, 가로 5 px은 같은 깊이에서 약 10 cm에 해당한다.
+### 3. 외부 보정
+
+- **점 대응.** LiDAR에서 원형 구멍 중심을 판의 평면과 구멍 가장자리로 추정한다. 영상에서는 판의 자세와 설계 치수로 같은 중심의 픽셀을 구한다. 여러 자세의 대응점에 `solvePnPRansac`을 적용하고 `solvePnPRefineLM`으로 다듬는다. [OpenCV PnP](https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html)
+- **평면·외곽선 대응.** 일반 체커보드를 쓸 때는 영상에서 구한 판의 자세에 LiDAR 평면과 외곽선을 맞춘다. 정면에서만 찍으면 판과 평행한 방향의 오차를 가려내기 어렵다. [평면과 외곽선을 이용한 보정](https://publications.ri.cmu.edu/automatic-extrinsic-calibration-of-a-camera-and-a-3d-lidar-using-line-and-plane-correspondences)
+- **좌표·왜곡.** `R, t`는 LiDAR → 카메라 변환이다. 점 단위가 m이면 `t`도 m이다. 원본 영상에는 해당 렌즈 모델을, 보정 영상에는 보정된 `K`와 왜곡 0을 적용한다. 어안 영상의 PnP 대응점은 보정 영상 좌표로 옮긴다.
+
+<div id="4-보정에-쓰지-않은-장면에서-확인하기" class="post-heading-anchor" aria-hidden="true"></div>
+
+### 4. 재투영 검증
+
+- 검증용 장면에 LiDAR 점을 투영한다. 대응점의 픽셀 오차를 재고, 평면 보정은 판까지의 거리와 테두리 오차를 본다.
+- 화면 중앙·가장자리와 근거리·원거리를 나눠 중앙값과 95백분위수를 기록한다. 초점거리 1,000 px, 깊이 20 m에서 가로 5 px은 약 10 cm다.
 
 <figure class="post-figure">
 
 ![넓은 교차로의 원본 사진과 교통섬 기둥, 붉은 차량, 먼 수목 위에 라이다 점을 겹친 결과.](./kitti-crossing-projection.webp)
 
-<figcaption>KITTI Raw 0018 · 프레임 45. 데이터셋이 제공한 보정값을 적용했다. 왼쪽 교통섬 기둥과 오른쪽 차량의 뒷면처럼 경계가 뚜렷한 곳부터 확대해 보면 어느 방향으로 밀리는지 살피기 쉽다.</figcaption>
+<figcaption>KITTI Raw 0018 · 프레임 45. 데이터셋의 보정값으로 투영했다. 교통섬 기둥과 차량 뒷면에서 점과 사진의 경계를 비교할 수 있다.</figcaption>
 </figure>
 
-### 5. 주행 녹화에서 시각 맞추기
+<div id="5-주행-녹화에서-시각-맞추기" class="post-heading-anchor" aria-hidden="true"></div>
 
-두 타임스탬프를 같은 기준으로 기록하고, 가능하면 프레임 수신 시각 대신 카메라 노출 시각과 라이다 측정 시각을 쓴다. 이후 주행 녹화에서 기둥이나 건물 모서리처럼 움직이지 않는 구조물을 골라 장착 변환만 적용한 결과와 차량 움직임까지 반영한 결과를 비교한다. 속도나 회전 방향을 바꿔서도 같은 구조물이 잘 맞는지 확인한다. 회전식 라이다에서 한 스캔 안에서도 점이 휘어 보인다면 점별 측정 시각과 차량 자세로 스캔을 보정한다.
+### 5. 시간 동기화
 
-Perception Studio에서는 **Driving → Calibration**에서 녹화와 카메라를 선택하면 점군이 영상에 겹쳐 보인다. 기존 보정 프로필과 원본은 **Show source calibration**으로, 차량 움직임을 넣기 전과 후는 **Mount TF only**로 확인한다. 아래 nuScenes 예제는 데이터셋에 포함된 보정값으로 이 두 번째 비교를 한 경우다.
+- **기록.** 카메라 노출 시각과 LiDAR 측정 시각을 같은 시계 기준으로 저장한다.
+- **주행 비교.** 기둥이나 건물 모서리에서 차량 움직임 보정 전후를 비교한다. 속도와 회전 방향도 바꿔 본다.
+- **스캔 보정.** 한 스캔 안에서 구조물이 휘면 각 점의 측정 시각과 차량 자세로 보정한다.
+- **Perception Studio.** `Driving → Calibration`에서 녹화와 카메라를 선택한다. `Show source calibration`은 원본 보정값, `Mount TF only`는 장착 변환만 적용한 결과를 보여 준다.
 
 ## nuScenes 투영 예제
 
-`scene-0103`의 21번째 키프레임에서 `LIDAR_TOP` 스캔의 1,685번째 점을 골랐다. 파일에서 읽은 위치는 `(−11.2941, 3.4277, −0.8331) m`다. 마지막 값이 음수여도 카메라 뒤에 있다고 판단하면 안 된다. 좌표를 `CAM_FRONT_LEFT`로 옮긴 뒤에야 깊이를 알 수 있다.
-
-아래 코드는 NumPy만 있으면 실행할 수 있다. `T`는 두 센서의 시각 차이까지 반영한 변환 행렬이다. 마지막 열은 미터 단위 이동량이다.
+- **입력.** [nuScenes Mini](https://www.nuscenes.org/nuscenes) `scene-0103`의 21번째 키프레임, `LIDAR_TOP` 스캔의 1,685번째 점.
+- **변환.** `T`는 두 센서의 시각 차이를 반영한 `LIDAR_TOP → CAM_FRONT_LEFT` 변환이다. 카메라 앞에 있는지는 변환한 뒤의 `Z`로 판단한다.
 
 ```python
 import numpy as np
@@ -116,18 +130,18 @@ if xyz[2] > 0.5:
         print(f"({u:.2f}, {v:.2f})")
 ```
 
-카메라 좌표는 `(−3.7498, 0.8192, 10.5165) m`다. 카메라 앞 10.52 m, 광축 왼쪽 3.75 m, 아래쪽 0.82 m에 있다. 투영 결과는 **(378.73, 548.90) px**이다. 가장 가까운 정수 픽셀의 색을 읽으려면 배열에서 `image[549, 379]`를 찾는다. 행 번호가 먼저다.
+- **결과.** 카메라 좌표는 `(−3.7498, 0.8192, 10.5165) m`, 투영 위치는 **(378.73, 548.90) px**. 가장 가까운 픽셀은 행·열 순서로 `image[549, 379]`다.
 
 ## 시차와 회전 오차
 
-차량 지붕에 고정된 두 센서 사이의 변환은 주행 중에도 일정하다고 가정한다. Perception Studio에서 `Mount TF only`를 켜면 이 장착 관계만 쓴다. [두 센서의 타임스탬프](/blog/time-synchronization-ntp-ptp-rtc/)가 같은 시계 기준에서 서로 다르면 라이다가 측정한 순간의 차량 위치와 카메라가 촬영한 순간의 차량 위치가 모두 필요하다.
+nuScenes 예제에서 두 센서의 기준 시각은 **43.221 ms** 차이가 난다. 같은 시계로 기록했더라도 측정 순간이 다르면 각 시각의 차량 자세가 필요하다. [타임스탬프 동기화](/blog/time-synchronization-ntp-ptp-rtc/)
 
 ```text
 라이다 점 → 라이다 시각의 차량 → 세계 좌표
           → 촬영 시각의 차량 → 카메라 → 픽셀
 ```
 
-라이다와 카메라에서 각각 세계 좌표로 가는 행렬을 `W_lidar`와 `W_camera`라고 하자. 각각 해당 시각의 차량 자세에 센서 장착 변환을 곱한 값이다. 그러면 `T = inv(W_camera) @ W_lidar`가 된다. 카메라에서 세계로 나가는 변환을 거꾸로 써야 세계 좌표의 점이 카메라 좌표로 들어온다. [nuScenes SDK의 투영 순서](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/nuscenes.py)와 [Perception Studio의 녹화 변환 코드](https://github.com/YooJuno/perception_studio/blob/75d060db99c5382bb16f80e5dd44c02a8f2c903f/tools/perception_data.py)에서 이 과정을 확인할 수 있다.
+`W_lidar`와 `W_camera`는 각 시각의 차량 자세와 센서 장착 변환을 합친 센서 → 세계 변환이다. LiDAR → 카메라 변환은 `T = inv(W_camera) @ W_lidar`다. [nuScenes SDK](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/nuscenes.py) · [Perception Studio 변환 코드](https://github.com/YooJuno/perception_studio/blob/75d060db99c5382bb16f80e5dd44c02a8f2c903f/tools/perception_data.py)
 
 <figure class="post-figure post-figure--diagram">
 
@@ -136,76 +150,77 @@ if xyz[2] > 0.5:
 <figcaption>같은 점의 가로 위치를 원본 영상 좌표로 확대했다. 각도 실험은 차량 움직임을 반영한 점을 카메라의 +Y축 주위로 0.8° 더 회전시켰다.</figcaption>
 </figure>
 
-선택한 점은 장착값만 쓰면 (366.52, 549.47)로, 회전을 더하면 (398.43, 548.43)으로 옮겨 간다. 세로 변화까지 포함한 이동 거리는 각각 12.23 px, 19.70 px이다.
-
-다른 녹화에서도 각도만 바꿔서 확인했다. 아래 KITTI 장면에서는 촬영분과 라이다 점을 그대로 두고, 카메라 광학 좌표의 Y축 회전만 0.8° 바꿨다.
-
-<figure class="post-figure">
-
-![같은 KITTI 사진의 확대 영역. 왼쪽의 기준 투영과 오른쪽의 Y축 0.8도 회전 후 투영을 십자표시로 비교했다.](./kitti-yaw-check.webp)
-
-<figcaption>KITTI Raw 0018 · 프레임 10. 흰 원은 원래 투영 위치다. 같은 라이다 점의 투영이 원본 영상에서 (403.09, 236.71)에서 (413.94, 236.46)으로 10.86 px 움직였다. 그림은 이 차이를 볼 수 있도록 확대했다.</figcaption>
-</figure>
-
-스캔의 34,752점 가운데 기준 설정에서 깊이가 0.5 m를 넘고 1,600 × 900 영상 안에 들어온 점은 3,667개였다. 설정을 바꾸면 화면 가장자리로 나가는 점도 있다. 각 비교에서는 양쪽에 모두 남은 점만 골라 2차원 픽셀 좌표 사이의 거리를 계산했다.
+- **한 점의 이동량.** 차량 움직임을 반영한 기준 투영과 비교하면 장착값만 쓸 때 **12.23 px**, 기준에 +0.8° 회전을 더할 때 **19.70 px** 이동했다.
+- **스캔 비교.** nuScenes 스캔 34,752점 중 기준 화면에 들어온 깊이 0.5 m 초과 점은 3,667개였다. 설정을 바꾼 뒤에도 화면에 남은 점만 비교했다.
 
 | 변경 조건 | 공통으로 보이는 점 | 중앙값 | 95백분위수 |
 | --- | ---: | ---: | ---: |
 | 장착값만 사용 | 3,623 | 4.97 px | 20.81 px |
 | +0.8° 회전 추가 | 3,625 | 18.87 px | 23.68 px |
 
-표의 수치는 **두 설정 사이의 이동량**이다. 실제 물체에서 몇 픽셀 벗어났는지는 사진에서 대응점을 따로 찾아야 알 수 있다. 또 차량 움직임을 반영해도 걷는 사람은 43 ms 전과 지금의 위치가 다르다. 회전식 라이다가 한 바퀴 도는 동안 생기는 스캔 내부의 시차도 이 계산에는 남아 있다.
+수치는 설정 간 픽셀 이동량이다. 실제 정합 오차는 영상에서 관측한 대응점으로 따로 잰다. 차량 자세를 보정한 뒤에도 물체 움직임과 스캔 내부 시차가 남을 수 있다.
 
-## 투영한 3D 박스와 카메라 검출 연결하기
+<figure class="post-figure">
 
-첫 교차로 장면으로 돌아가 보자. 카메라 검출은 보행자가 영상의 어느 구역에 있는지 알려 준다. LiDAR 검출은 차량 좌표계에서 그 물체의 위치, 크기, 방향을 추정한다. 둘을 연결하면 카메라가 본 보행자의 3D 위치를 추적기에 넘길 수 있다.
+![같은 KITTI 사진의 확대 영역. 왼쪽의 기준 투영과 오른쪽의 Y축 0.8도 회전 후 투영을 십자표시로 비교했다.](./kitti-yaw-check.webp)
 
-1. 카메라 촬영 시각에 맞춰 LiDAR의 3D 박스를 영상으로 투영한다. 각 박스가 영상에서 차지하는 영역을 2D 사각형으로 만든다.
-2. 같은 종류로 검출됐고 사각형이 충분히 겹치는 조합을 남긴다. 겹치는 정도는 교집합 면적을 합집합 면적으로 나눈 **IoU**로 잰다. 후보가 여러 개 겹칠 때는 영상의 검출 하나가 여러 박스에 배정되지 않게 카메라별로 일대일로 연결한다.
-3. Perception Studio의 기본 융합에서는 카메라와 연결된 낮은 점수의 LiDAR 후보도 살려서 추적한다. 이 경우 다음 관측으로 한 번 더 확인한 뒤 화면에 새 트랙을 표시한다. 신뢰도 높은 LiDAR 박스는 영상에서 검출을 놓쳤을 때도 추적에 쓸 수 있다. [Perception Studio의 박스 연결 코드](https://github.com/YooJuno/perception_studio/blob/4f60f00/tools/fusion_association.py) · [검출 융합과 추적 코드](https://github.com/YooJuno/perception_studio/blob/4f60f00/tools/driving_perception.py)
+<figcaption>KITTI Raw 0018 · 프레임 10. 카메라 +Y축 회전만 0.8° 더했다. 같은 점이 (403.09, 236.71)에서 (413.94, 236.46)으로 10.86 px 이동했다. 흰 원은 기준 위치다.</figcaption>
+</figure>
 
-작은 보행자 박스는 몇 픽셀에도 민감하다. 가로 20 px인 두 박스가 같은 위치에 있다가 하나만 옆으로 12 px 밀리면, 세로 위치와 크기가 같아도 IoU는 1에서 0.25로 떨어진다. 앞서 본 nuScenes의 12.23 px은 **점 하나의 이동량**이다. 이 박스 예시는 그 정도의 이동이 작은 물체를 연결하는 데 왜 중요한지 보여준다.
+<div id="투영한-3d-박스와-카메라-검출-연결하기" class="post-heading-anchor" aria-hidden="true"></div>
 
-실제 사진에서도 두 상자를 따로 그려 봤다. 주황색은 KITTI가 제공한 3D 차량 주석을 투영해 감싼 사각형이다. 하늘색은 같은 사진에 YOLOX-s를 실행해 얻은 2D 검출이다. 3D 검출기 자체의 오차를 섞지 않고 투영과 연결을 볼 수 있도록, 이 그림에서는 3D 모델 출력 대신 공식 주석을 썼다.
+## 검출 매칭
+
+1. **투영.** 카메라 촬영 시각에 맞춰 LiDAR의 3D 박스를 투영하고 2D 사각형으로 감싼다.
+2. **매칭.** 클래스가 같고 IoU(교집합 ÷ 합집합)가 충분한 박스를 카메라별로 일대일 매칭한다.
+3. **추적.** Perception Studio에서는 영상과 매칭된 저신뢰 LiDAR 후보를 다음 관측으로 확인한다. 신뢰도가 높은 LiDAR 후보는 카메라 미검출 프레임에서도 쓴다. [박스 매칭 코드](https://github.com/YooJuno/perception_studio/blob/4f60f00/tools/fusion_association.py) · [융합·추적 코드](https://github.com/YooJuno/perception_studio/blob/4f60f00/tools/driving_perception.py)
+
+가로 20 px인 같은 크기의 두 박스에서 하나만 옆으로 12 px 밀리면 IoU가 1에서 0.25로 떨어진다.
+
+아래 사진에서 주황색은 투영한 KITTI 3D 주석의 범위, 하늘색은 YOLOX-s의 2D 검출이다.
 
 <figure class="post-figure">
 
 ![그늘에 있는 은색 차의 투영된 3D 주석 범위와 YOLOX-s가 검출한 2D 범위를 나란히 비교했다.](./kitti-0005-association.webp)
 
-<figcaption>KITTI Raw 0005 · 프레임 120. 자전거 옆 은색 차량은 두 사각형의 IoU가 0.92였다.</figcaption>
+<figcaption>KITTI Raw 0005 · 프레임 120. 은색 차의 IoU는 0.92.</figcaption>
 </figure>
 
 <figure class="post-figure">
 
 ![교차로를 진행하는 붉은 차량의 투영된 3D 주석 범위와 YOLOX-s 2D 검출 범위를 나란히 비교했다.](./kitti-0018-association.webp)
 
-<figcaption>KITTI Raw 0018 · 프레임 45. 교차로의 붉은 차는 3D 주석을 투영한 사각형이 영상 검출보다 약간 넓었다. 두 사각형의 IoU는 0.90이었다.</figcaption>
+<figcaption>KITTI Raw 0018 · 프레임 45. 붉은 차의 IoU는 0.90.</figcaption>
 </figure>
 
-박스가 아닌 점 단위에서 정보를 합칠 수도 있다. **PointPainting**은 점을 투영한 픽셀에서 RGB 대신 카메라 분할 모델의 클래스 점수를 읽고, 그 점수를 LiDAR 점의 입력에 추가해 3D 검출에 사용한다. 아래 색 입히기와 좌표 계산은 같고, 픽셀에서 가져오는 정보가 다르다. [PointPainting 논문](https://openaccess.thecvf.com/content_CVPR_2020/html/Vora_PointPainting_Sequential_Fusion_for_3D_Object_Detection_CVPR_2020_paper.html)
-
-RGB와 픽셀별 깊이 지도를 함께 쓰는 RGB-D 처리에도 이 좌표 관계가 필요하다. 차량의 카메라·LiDAR 융합에서는 실제로 측정한 라이다 점이나 검출된 3D 박스를 영상 검출에 직접 연결할 수 있다.
+**PointPainting**은 투영한 픽셀의 카메라 분할 점수를 LiDAR 점에 붙여 3D 검출에 사용한다. [PointPainting 논문](https://openaccess.thecvf.com/content_CVPR_2020/html/Vora_PointPainting_Sequential_Fusion_for_3D_Object_Detection_CVPR_2020_paper.html)
 
 <div id="프러스텀으로-3d-박스-만들기" class="post-heading-anchor" aria-hidden="true"></div>
+<div id="2d-검출에서-3d-박스까지" class="post-heading-anchor" aria-hidden="true"></div>
 
-## 2D 검출에서 3D 박스까지
+## Camera-Guided 3D Detection
 
-앞에서는 이미 있는 3D 박스를 영상에 옮겼다. 이번에는 같은 교차로의 붉은 차를 **카메라 2D 검출부터** 찾고, 그 박스 안으로 투영되는 LiDAR 점에서 3D 박스를 맞췄다. 입력은 KITTI Raw `2011_09_26_drive_0018_sync`의 프레임 45에 담긴 왼쪽 컬러 영상, Velodyne 스캔, 그리고 두 센서의 보정값이다.
+위 교차로의 붉은 차에 3D 박스를 새로 맞췄다. 입력은 KITTI Raw `2011_09_26_drive_0018_sync` 프레임 45의 왼쪽 컬러 영상, Velodyne 스캔, 센서 보정값이다.
 
-### 1. 사진에서 차를 검출한다
+<div id="1-사진에서-차를-검출한다" class="post-heading-anchor" aria-hidden="true"></div>
 
-YOLOX-s가 붉은 차를 `car`로 검출했다. 점수는 0.92이고 원본 영상의 박스 범위는 약 (799, 190)–(999, 308) px이다. 이 사각형이 점군을 검색할 범위를 정한다.
+### 1. 2D 검출
+
+- YOLOX-s가 붉은 차를 `car`로 검출했다. 점수는 0.92, 박스 범위는 약 (799, 190)–(999, 308) px다.
 
 <figure class="post-figure">
 
 ![KITTI 교차로 원본 영상에서 YOLOX-s가 우측 붉은 차에 그린 청록색 2D 박스.](./kitti-frustum-detection.webp)
 
-<figcaption>KITTI Raw 0018 · 프레임 45. 사진에서 검출한 붉은 차 한 대를 골랐다.</figcaption>
+<figcaption>붉은 차의 YOLOX-s 검출 결과.</figcaption>
 </figure>
 
-### 2. 2D 박스 안으로 투영되는 LiDAR 점을 모은다
+<div id="2-2d-박스-안으로-투영되는-lidar-점을-모은다" class="post-heading-anchor" aria-hidden="true"></div>
 
-카메라 중심에서 박스의 네 모서리를 지나는 광선을 뻗으면 옆면이 네 개인 뿔 모양 영역이 생긴다. 가까운 면과 먼 면으로 자른 이 영역을 **프러스텀**이라고 부른다. 여기서는 카메라 앞에 있는 점을 영상에 투영하고, 픽셀이 박스 안에 들어오는지 검사했다. 깊이 상한을 따로 두지 않아서 차량 뒤쪽까지 후보에 들어왔다.
+### 2. 프러스텀
+
+- 박스의 네 모서리를 지나는 광선이 3D 검색 범위인 프러스텀의 옆면을 정한다.
+- 카메라 앞에 있고 투영 위치가 박스 안인 LiDAR 점 **1,826개**를 모았다. 깊이 상한을 두지 않아 차량 뒤쪽 점도 포함됐다.
 
 <figure class="post-figure">
 
@@ -217,12 +232,16 @@ YOLOX-s가 붉은 차를 `car`로 검출했다. 점수는 0.92이고 원본 영�
 
 </div>
 
-<figcaption>박스 안에 1,826점이 들어왔다. 주황색이 가깝고 파란색이 멀다. 사진에서는 겹쳐 보이는 점들이 위에서 보면 카메라 깊이 8.2–55.7 m에 걸쳐 있다.</figcaption>
+<figcaption>박스 안에 겹쳐 보이는 점들의 깊이는 8.2–55.7 m다. 주황색은 가까운 점, 파란색은 먼 점이다.</figcaption>
 </figure>
 
-### 3. 노면과 배경을 걷어내고 차에 찍힌 점을 남긴다
+<div id="3-노면과-배경을-걷어내고-차에-찍힌-점을-남긴다" class="post-heading-anchor" aria-hidden="true"></div>
 
-2 m 격자마다 낮은 점들로 그 주변의 노면 높이를 잡았다. 노면 위 0.20–2.70 m에 있는 점을 카메라 깊이 순으로 정렬하고, 이웃한 점의 깊이 차이가 0.70 m를 넘을 때마다 그룹을 나눴다. 점이 가장 많은 그룹에는 붉은 차의 뒷면과 옆면을 따라 찍힌 **1,083점**이 남았다. 그룹의 깊이 범위는 8.2–11.5 m다.
+### 3. 차량 점 분리
+
+- **노면 필터.** 2 m 격자마다 낮은 점들로 노면을 추정하고, 노면 위 0.20–2.70 m의 점을 남겼다.
+- **깊이 그룹.** 깊이순으로 정렬해 이웃 점의 차이가 0.70 m를 넘을 때 그룹을 나눴다.
+- **선택.** 가장 큰 그룹에 차량 뒷면과 옆면을 따라 찍힌 **1,083점**이 남았다. 깊이 범위는 8.2–11.5 m다.
 
 <figure class="post-figure">
 
@@ -234,12 +253,16 @@ YOLOX-s가 붉은 차를 `car`로 검출했다. 점수는 0.92이고 원본 영�
 
 </div>
 
-<figcaption>청록색만 3D 박스 계산에 넣었다. 회색은 노면이나 다른 깊이 그룹에 들어간 점이다. 평면도는 차가 있는 깊이 구간을 확대했다.</figcaption>
+<figcaption>청록색은 선택한 차량 점, 회색은 제외한 점이다. 평면도는 차량 주변만 확대했다.</figcaption>
 </figure>
 
-### 4. 남은 점에 회전된 3D 박스를 맞춘다
+<div id="4-남은-점에-회전된-3d-박스를-맞춘다" class="post-heading-anchor" aria-hidden="true"></div>
 
-남은 점을 위에서 내려다보고 사각형을 1°씩 돌려 봤다. 각 방향에서 두 축의 1–99백분위 범위를 감쌌고, 면적이 가장 작은 사각형을 바닥 모양으로 골랐다. 아래 면은 추정한 노면, 위 면은 점 높이의 99백분위에 뒀다. 이렇게 만든 8개 꼭짓점을 다시 카메라 영상에 투영했다.
+### 4. 3D 박스 피팅
+
+- **바닥면.** 1° 간격으로 회전한 각 방향에서 평면 좌표의 1–99백분위 범위를 둘렀다. 면적이 가장 작은 사각형을 골랐다.
+- **높이.** 아래 면은 추정 노면, 위 면은 선택한 점 높이의 99백분위에 뒀다.
+- **재투영.** 박스의 꼭짓점 8개를 사진에 투영해 점군의 박스와 나란히 확인했다.
 
 <figure class="post-figure">
 
@@ -251,38 +274,36 @@ YOLOX-s가 붉은 차를 `car`로 검출했다. 점수는 0.92이고 원본 영�
 
 </div>
 
-<figcaption>같은 박스를 영상과 LiDAR 좌표계에서 확인했다. 추정 크기는 길이 2.81 m, 폭 1.38 m, 높이 1.43 m다.</figcaption>
+<figcaption>추정 박스는 길이 2.81 m, 폭 1.38 m, 높이 1.43 m다.</figcaption>
 </figure>
 
-박스를 맞추는 과정에는 KITTI의 3D 주석을 쓰지 않았다. 나온 크기는 이 시점에서 보인 표면을 감싼 값이다. 가려진 앞부분의 점이 없으면 차 길이를 짧게 잡을 수 있고, 서로 다른 차가 비슷한 깊이에 겹치면 깊이 차이만으로는 떼어내기 어렵다. [Frustum PointNets](https://arxiv.org/abs/1711.08488)도 2D 검출로 점군의 검색 범위를 좁힌다. 이후 과정에는 점 단위 분할과 3D 박스 추정을 학습한 모델을 쓴다.
+크기는 관측된 표면을 감싼 추정치다. 가려진 부분이 많으면 길이가 짧아지고, 깊이가 비슷한 차량은 같은 그룹에 섞일 수 있다. [Frustum PointNets](https://arxiv.org/abs/1711.08488)는 같은 방식으로 검색 범위를 좁힌 뒤, 학습 모델로 점을 분리하고 3D 박스를 추정한다.
 
 ## Point Cloud Colorization
 
-영상 위에 점을 그릴 때는 위에서 구한 `(u, v)`에 표시를 한다. 3D 뷰어에서 `Camera RGB`를 선택하면 같은 위치의 사진 색을 읽어 원래 라이다 점에 붙인다. `Intensity`가 보여 주는 레이저 반사 강도와는 다른 정보다.
+`Camera RGB`는 투영한 픽셀의 색을 LiDAR 점에 붙인다. `Intensity`는 LiDAR 반사 강도를 표시한다.
 
 <figure class="post-figure">
 
 ![같은 라이다 점군을 반사 강도의 명암으로 그린 모습과 카메라 RGB로 그린 모습. 건물과 자전거의 3D 위치는 양쪽에서 같다.](./kitti-colorization.webp)
 
-<figcaption>KITTI Raw 0005 · 프레임 15. 첫 사진의 도심 장면을 위에서 비스듬히 내려다봤다. 왼쪽은 라이다 반사 강도, 오른쪽은 카메라에서 읽은 색이다. 양쪽에서 쓰는 LiDAR 점은 같다.</figcaption>
+<figcaption>KITTI Raw 0005 · 프레임 15. 같은 점군을 반사 강도(왼쪽)와 카메라 색(오른쪽)으로 표시했다.</figcaption>
 </figure>
 
-앞의 예에서 OpenCV로 왼쪽 전방 사진을 읽고 채널 순서를 BGR에서 RGB로 바꾸면 `image[549, 379]`의 색은 `RGB(43, 46, 53)`이다. 장착값만으로 계산한 위치인 `image[549, 367]`에서 읽으면 `RGB(78, 84, 84)`다. 3D 점의 위치는 그대로인데 사진의 다른 부분에서 색을 가져왔다.
+- **픽셀 샘플링.** nuScenes 영상에서 움직임을 보정한 `image[549, 379]`는 `RGB(43, 46, 53)`, 장착값만 쓴 `image[549, 367]`은 `RGB(78, 84, 84)`다. OpenCV의 BGR을 RGB로 바꾼 값이다.
+- **가림 처리.** 한 픽셀에 점이 겹치면 가장 가까운 Z를 기준으로 먼 점을 건너뛴다. 카메라가 여러 대면 광축과 이루는 각도가 작은 쪽의 색을 쓴다. 앞쪽 물체에 측정점이 없으면 가림을 구분하기 어렵다. [Camera RGB 코드](https://github.com/YooJuno/perception_studio/blob/75d060db99c5382bb16f80e5dd44c02a8f2c903f/src/lidar_camera_rgb.cpp)
+- **영상 표시.** 오버레이는 화면을 최대 160 × 90칸으로 나눠 칸마다 가장 가까운 점을 그린다. [영상 오버레이 코드](https://github.com/YooJuno/perception_studio/blob/75d060db99c5382bb16f80e5dd44c02a8f2c903f/src/camera_point_projection.cpp)
 
-여기서 첫 그림의 A와 B가 문제가 된다. 앞의 자동차와 뒤의 벽이 같은 픽셀에 겹치면 벽에 자동차 색이 칠해질 수 있다. [Camera RGB 코드](https://github.com/YooJuno/perception_studio/blob/75d060db99c5382bb16f80e5dd44c02a8f2c903f/src/lidar_camera_rgb.cpp)는 카메라별로 각 픽셀의 가장 작은 Z를 먼저 기록하고 그보다 먼 점은 건너뛴다. 여러 카메라에서 살아남은 점은 광축과 이루는 각도가 작은 쪽의 색을 쓴다.
+<div id="투영이-어긋날-때-확인할-것" class="post-heading-anchor" aria-hidden="true"></div>
 
-이 방법도 앞쪽 물체에 라이다 점이 하나도 없으면 가려진 벽을 구분하기 어렵다. 반대로 사진에서 픽셀 하나를 고른다고 대응하는 라이다 점이 항상 있는 것도 아니다. **픽셀로 알 수 있는 건 광선의 방향이고, 그 위의 어느 지점인지를 알려면 깊이가 필요하다.**
+## 투영 오차 점검
 
-[영상 오버레이](https://github.com/YooJuno/perception_studio/blob/75d060db99c5382bb16f80e5dd44c02a8f2c903f/src/camera_point_projection.cpp)는 사진이 점으로 뒤덮이지 않게 최대 160 × 90칸으로 나눠 칸마다 가장 앞의 점만 그린다. 그래서 화면의 점 개수와 3D에서 색을 받은 점 개수는 다를 수 있다.
+- **화면 전체가 밀림.** 좌표 변환 방향과 단위를 확인한다. 리사이즈한 비율만큼 초점거리와 주점을 조정하고, 크롭한 좌상단 픽셀 수를 주점에서 뺀다.
+- **가장자리만 휨.** 원본 영상과 왜곡 보정 영상에 맞는 `K`와 렌즈 왜곡 모델을 사용했는지 확인한다.
+- **주행 중에만 밀림.** 고정 구조물에서 `Mount TF only`를 켰다 끄며 비교한다. 움직임 보정 후에도 보행자만 어긋나면 보행자의 움직임을 따로 확인한다.
 
-## 투영이 어긋날 때 확인할 것
-
-- **영상 전체가 밀린다.** 좌표 변환 방향과 단위를 확인한다. 영상의 크기를 바꿨다면 초점거리와 주점도 같은 비율로 바꾼다. 잘라낸 영상에서는 왼쪽과 위에서 덜어 낸 픽셀 수를 주점에서 뺀다.
-- **중앙은 맞는데 가장자리로 갈수록 휜다.** 원본 렌즈 영상에 왜곡 보정용 내부 파라미터를 섞어 쓰지 않았는지 확인한다. 원본에는 해당 렌즈의 왜곡 모델을 적용한다.
-- **정차 중에는 맞고 주행할 때 밀린다.** 기둥이나 건물 모서리처럼 움직이지 않는 물체를 골라 `Mount TF only`를 켰다 끄며 비교한다. 차량 움직임을 반영한 뒤에도 보행자만 어긋나면 그 사람의 움직임을 따로 살핀다.
-
-이전 [LiDAR–Visual SLAM 글](/blog/lidar-visual-slam/)에서는 KITTI 한 스캔을 360° 거리 영상과 전방 카메라 영상으로 나란히 볼 수 있다. 같은 점이라도 라이다를 중심으로 펼쳤을 때와 카메라에서 봤을 때의 차이가 잘 보인다.
+KITTI의 360° 거리 영상과 전방 영상 예제는 [LiDAR–Visual SLAM](/blog/lidar-visual-slam/)에서 볼 수 있다.
 
 ## 이미지 출처
 
-도로 사진과 점군은 KITTI Vision Benchmark Suite(Andreas Geiger, Philip Lenz, Christoph Stiller, Raquel Urtasun)의 KITTI Raw에서 가져왔다. 2011년 9월 26일에 촬영한 `drive_0005`와 `drive_0018`의 동기화 데이터이며, 프레임 표기는 0부터 시작하는 원본 파일 번호다. 투영, 일부 영역 확대, 박스 표시와 점군 시각화를 적용한 KITTI 파생 이미지에는 원본과 같은 라이선스를 적용한다. [KITTI Raw](https://www.cvlibs.net/datasets/kitti/raw_data.php) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
+사진과 점군은 Andreas Geiger, Philip Lenz, Christoph Stiller, Raquel Urtasun의 KITTI Raw 동기화 데이터(`2011_09_26` · `drive_0005`, `drive_0018`)를 사용했다. 프레임 번호는 0부터 시작하는 원본 파일 번호다. 투영, 확대, 박스 표시, 점군 시각화를 적용한 이미지도 원본과 같은 라이선스를 따른다. [KITTI Raw](https://www.cvlibs.net/datasets/kitti/raw_data.php) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
