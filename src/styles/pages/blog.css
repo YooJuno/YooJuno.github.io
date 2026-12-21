@@ -353,6 +353,16 @@
   margin: 0 auto;
 }
 
+.post-content .post-figure-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 246px), 1fr));
+  gap: 8px;
+}
+
+.post-content .post-figure-pair > p {
+  margin: 0;
+}
+
 .post-content .post-figure figcaption {
   margin-top: 8px;
   color: var(--muted);

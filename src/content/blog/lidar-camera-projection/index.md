@@ -9,7 +9,7 @@ tags:
   - Camera Calibration
   - Sensor Fusion
   - nuScenes
-summary: "카메라 2D 검출과 LiDAR 3D 박스를 연결하는 투영 원리와 두 센서의 보정·검증 절차."
+summary: "카메라와 LiDAR를 정합하고 두 센서의 검출을 연결하는 법. KITTI 실측 점으로 프러스텀에서 3D 박스까지 맞춰 본다."
 updated: "2026-12-21"
 ---
 
@@ -186,6 +186,74 @@ if xyz[2] > 0.5:
 
 RGB와 픽셀별 깊이 지도를 함께 쓰는 RGB-D 처리에도 이 좌표 관계가 필요하다. 차량의 카메라·LiDAR 융합에서는 실제로 측정한 라이다 점이나 검출된 3D 박스를 영상 검출에 직접 연결할 수 있다.
 
+## 프러스텀으로 3D 박스 만들기
+
+앞에서는 이미 있는 3D 박스를 영상에 옮겼다. 이번에는 같은 교차로의 붉은 차를 **카메라 2D 검출부터** 찾고, 그 박스 안으로 투영되는 LiDAR 점에서 3D 박스를 맞췄다. 입력은 KITTI Raw `2011_09_26_drive_0018_sync`의 프레임 45에 담긴 왼쪽 컬러 영상, Velodyne 스캔, 그리고 두 센서의 보정값이다.
+
+### 1. 사진에서 차를 검출한다
+
+YOLOX-s가 붉은 차를 `car`로 검출했다. 점수는 0.92이고 원본 영상의 박스 범위는 약 (799, 190)–(999, 308) px이다. 이 사각형이 점군을 검색할 범위를 정한다.
+
+<figure class="post-figure">
+
+![KITTI 교차로 원본 영상에서 YOLOX-s가 우측 붉은 차에 그린 청록색 2D 박스.](./kitti-frustum-detection.webp)
+
+<figcaption>KITTI Raw 0018 · 프레임 45. 사진에서 검출한 붉은 차 한 대를 골랐다.</figcaption>
+</figure>
+
+### 2. 2D 박스 안으로 투영되는 LiDAR 점을 모은다
+
+카메라 중심에서 박스의 네 모서리를 지나는 광선을 뻗으면 옆면이 네 개인 뿔 모양 영역이 생긴다. 가까운 면과 먼 면으로 자른 이 영역을 **프러스텀**이라고 부른다. 여기서는 카메라 앞에 있는 점을 영상에 투영하고, 픽셀이 박스 안에 들어오는지 검사했다. 깊이 상한을 따로 두지 않아서 차량 뒤쪽까지 후보에 들어왔다.
+
+<figure class="post-figure">
+
+<div class="post-figure-pair">
+
+![2D 박스 안에 투영된 실측 LiDAR 점을 거리별로 표시한 사진.](./kitti-frustum-candidates.webp)
+
+![2D 박스의 좌우 경계 광선과 그 사이에 놓인 점들을 위에서 본 그림.](./kitti-frustum-candidates-plan.webp)
+
+</div>
+
+<figcaption>박스 안에 1,826점이 들어왔다. 주황색이 가깝고 파란색이 멀다. 사진에서는 겹쳐 보이는 점들이 위에서 보면 카메라 깊이 8.2–55.7 m에 걸쳐 있다.</figcaption>
+</figure>
+
+### 3. 노면과 배경을 걷어내고 차에 찍힌 점을 남긴다
+
+2 m 격자마다 낮은 점들로 그 주변의 노면 높이를 잡았다. 노면 위 0.20–2.70 m에 있는 점을 카메라 깊이 순으로 정렬하고, 이웃한 점의 깊이 차이가 0.70 m를 넘을 때마다 그룹을 나눴다. 점이 가장 많은 그룹에는 붉은 차의 뒷면과 옆면을 따라 찍힌 **1,083점**이 남았다. 그룹의 깊이 범위는 8.2–11.5 m다.
+
+<figure class="post-figure">
+
+<div class="post-figure-pair">
+
+![붉은 차의 뒷면과 옆면에서 선택한 점은 청록색, 제외한 점은 회색으로 표시한 사진.](./kitti-frustum-foreground.webp)
+
+![확대된 평면도에서 차의 뒷면과 옆면을 따라 ㄴ자로 모인 청록색 점들.](./kitti-frustum-foreground-plan.webp)
+
+</div>
+
+<figcaption>청록색만 3D 박스 계산에 넣었다. 회색은 노면이나 다른 깊이 그룹에 들어간 점이다. 평면도는 차가 있는 깊이 구간을 확대했다.</figcaption>
+</figure>
+
+### 4. 남은 점에 회전된 3D 박스를 맞춘다
+
+남은 점을 위에서 내려다보고 사각형을 1°씩 돌려 봤다. 각 방향에서 두 축의 1–99백분위 범위를 감쌌고, 면적이 가장 작은 사각형을 바닥 모양으로 골랐다. 아래 면은 추정한 노면, 위 면은 점 높이의 99백분위에 뒀다. 이렇게 만든 8개 꼭짓점을 다시 카메라 영상에 투영했다.
+
+<figure class="post-figure">
+
+<div class="post-figure-pair">
+
+![붉은 차 사진에 추정한 주황색 3D 박스를 투영한 모습.](./kitti-frustum-fit.webp)
+
+![실측 LiDAR 점군을 감싼 같은 3D 박스를 비스듬히 내려다본 모습.](./kitti-frustum-fit-cloud.webp)
+
+</div>
+
+<figcaption>같은 박스를 영상과 LiDAR 좌표계에서 확인했다. 추정 크기는 길이 2.81 m, 폭 1.38 m, 높이 1.43 m다.</figcaption>
+</figure>
+
+박스를 맞추는 과정에는 KITTI의 3D 주석을 쓰지 않았다. 나온 크기는 이 시점에서 보인 표면을 감싼 값이다. 가려진 앞부분의 점이 없으면 차 길이를 짧게 잡을 수 있고, 서로 다른 차가 비슷한 깊이에 겹치면 깊이 차이만으로는 떼어내기 어렵다. [Frustum PointNets](https://arxiv.org/abs/1711.08488)도 2D 검출로 점군의 검색 범위를 좁힌다. 이후 과정에는 점 단위 분할과 3D 박스 추정을 학습한 모델을 쓴다.
+
 ## Point Cloud Colorization
 
 영상 위에 점을 그릴 때는 위에서 구한 `(u, v)`에 표시를 한다. 3D 뷰어에서 `Camera RGB`를 선택하면 같은 위치의 사진 색을 읽어 원래 라이다 점에 붙인다. `Intensity`가 보여 주는 레이저 반사 강도와는 다른 정보다.
@@ -215,4 +283,4 @@ RGB와 픽셀별 깊이 지도를 함께 쓰는 RGB-D 처리에도 이 좌표 �
 
 ## 이미지 출처
 
-도로 사진과 점군은 KITTI Vision Benchmark Suite(Andreas Geiger, Philip Lenz, Christoph Stiller, Raquel Urtasun)의 KITTI Raw에서 가져왔다. 2011년 9월 26일에 촬영한 `drive_0005`와 `drive_0018`의 동기화 데이터이며, 프레임 표기는 0부터 시작하는 원본 파일 번호다. 투영, 일부 영역 확대, 박스 표시와 점군 색 입히기를 적용한 KITTI 파생 이미지 여섯 장에는 원본과 같은 라이선스를 적용한다. [KITTI Raw](https://www.cvlibs.net/datasets/kitti/raw_data.php) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
+도로 사진과 점군은 KITTI Vision Benchmark Suite(Andreas Geiger, Philip Lenz, Christoph Stiller, Raquel Urtasun)의 KITTI Raw에서 가져왔다. 2011년 9월 26일에 촬영한 `drive_0005`와 `drive_0018`의 동기화 데이터이며, 프레임 표기는 0부터 시작하는 원본 파일 번호다. 투영, 일부 영역 확대, 박스 표시와 점군 시각화를 적용한 KITTI 파생 이미지에는 원본과 같은 라이선스를 적용한다. [KITTI Raw](https://www.cvlibs.net/datasets/kitti/raw_data.php) · [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
