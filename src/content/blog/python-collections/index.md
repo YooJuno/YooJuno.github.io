@@ -1,11 +1,11 @@
 ---
-title: "자료구조와 복사·정렬"
+title: "Python 자료구조 선택, 복사, 정렬"
 slug: "python-collections"
 date: "2025-03-01"
 updated: "2025-03-01"
 category: "프로그래밍"
 tags: [Python, Collections, Algorithms]
-summary: "list·dict·set·deque·heapq와 얕은 복사·깊은 복사."
+summary: "데이터의 순서·중복·조회 방식에 맞춰 자료구조를 고르고 복사와 정렬 동작을 살펴본다."
 ---
 
 Python 3.11 이상에서 사용할 수 있는 예제다. 데이터의 순서·중복·조회 방식에 따라 자료구조를 선택한다.
@@ -100,4 +100,4 @@ assert {"camera", "imu"} & {"imu", "lidar"} == {"imu"}
 
 ## 관련 글
 
-[Python 실행 환경과 의존성](/blog/python-environments)에서는 인터프리터·pip·가상환경을 구분한다.
+[Python 가상 환경과 패키지 관리](/blog/python-environments)에서는 인터프리터와 패키지 설치 경로를 확인한다.

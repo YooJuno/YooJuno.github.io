@@ -1,5 +1,5 @@
 ---
-title: "Localization과 Global Planning"
+title: "Nav2 위치 추정과 전역 경로 계획"
 slug: "nav2-navigation-study"
 date: "2026-10-14"
 createdAt: "2026-10-14T10:47:44+09:00"
@@ -18,7 +18,7 @@ AMCL을 쓰는 구성에서는 센서와 지도로 로봇의 현재 위치를 �
 - **위치 추정과 경로 계획** — 현재 글
 - [Nav2 컨트롤러 RPP, DWB, MPPI 비교](/blog/nav2-controllers/)
 - [Behavior Tree와 주행 복구](/blog/nav2-behavior-tree/)
-- [GPS 주행](/blog/nav2-gps-waypoints/)
+- [GPS 웨이포인트 주행](/blog/nav2-gps-waypoints/)
 
 > 2026년 11월 15일에 ROS 2 Jazzy와 Nav2 소스 `645abd9`를 기준으로 확인했다. 설정은 항목별 동작을 설명하는 예시다. 도식은 직접 작성했다.
 

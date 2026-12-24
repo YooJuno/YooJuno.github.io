@@ -1,5 +1,5 @@
 ---
-title: "Nav2 컨트롤러 RPP, DWB, MPPI 비교"
+title: "Nav2 RPP·DWB·MPPI 컨트롤러 비교"
 slug: "nav2-controllers"
 date: "2026-11-15"
 createdAt: "2026-11-15T00:57:00+09:00"
@@ -18,7 +18,7 @@ Nav2 컨트롤러는 경로와 현재 자세 및 속도, 주변 장애물을 보
 - [위치 추정과 경로 계획](/blog/nav2-navigation-study/)
 - **Nav2 컨트롤러 RPP, DWB, MPPI 비교** — 현재 글
 - [Behavior Tree와 주행 복구](/blog/nav2-behavior-tree/)
-- [GPS 주행](/blog/nav2-gps-waypoints/)
+- [GPS 웨이포인트 주행](/blog/nav2-gps-waypoints/)
 
 > 2026년 11월 15일에 ROS 2 Jazzy와 Nav2 소스 `645abd9`를 기준으로 확인했다. YAML에 적은 값은 동작을 설명하는 예시다. 로봇에서 쓸 값은 설치한 버전과 구동 방식에 맞춰 조정한다.
 

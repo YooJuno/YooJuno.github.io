@@ -1,5 +1,5 @@
 ---
-title: "CORS"
+title: "CORS 동작과 브라우저 오류 진단"
 slug: "cors"
 date: "2026-02-20"
 createdAt: "2026-02-20T15:22:21+09:00"
@@ -8,7 +8,7 @@ tags:
   - Web
   - 보안
   - HTTP
-summary: "Origin·Preflight·쿠키 인증과 CORS 오류 진단."
+summary: "브라우저가 교차 출처 응답을 공개하는 조건과 사전 요청·쿠키 설정을 살펴본다."
 ---
 
 CORS는 서버의 응답 헤더를 기준으로 **브라우저가 다른 출처의 응답을 JavaScript에 공개할지 판단하는 규칙**이다. 응답 공개와 서버의 요청 처리는 별개이며, 인증·인가·CSRF 방어는 따로 구성한다. [Fetch 표준](https://fetch.spec.whatwg.org/#http-cors-protocol).

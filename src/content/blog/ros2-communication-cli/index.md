@@ -1,11 +1,11 @@
 ---
-title: "ROS 2 토픽과 서비스, 액션을 확인하는 CLI"
+title: "ROS 2 CLI로 토픽·서비스·액션 점검"
 slug: "ros2-communication-cli"
 date: "2025-04-04"
 updated: "2026-12-04"
 category: "시스템 통합"
 tags: [ROS2, QoS, CLI]
-summary: "실행 중인 노드와 메시지를 확인하고 QoS가 맞지 않는 경우를 재현한다."
+summary: "ROS 2 CLI로 노드와 메시지를 확인하고, QoS가 맞지 않을 때 수신이 어떻게 달라지는지 살펴본다."
 ---
 
 카메라 토픽이 목록에 뜨는데 영상이 들어오지 않을 때가 있다. ROS 2 Jazzy에서는 CLI로 토픽의 타입, 발행자와 구독자의 설정, 실제 메시지 수신을 차례로 확인할 수 있다.

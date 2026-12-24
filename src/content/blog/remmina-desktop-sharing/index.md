@@ -1,14 +1,14 @@
 ---
-title: "Remmina로 Ubuntu의 현재 화면 공유하기"
+title: "Ubuntu 화면 공유와 Remmina 원격 접속"
 slug: "remmina-desktop-sharing"
 date: "2026-11-24"
 createdAt: "2026-11-24T10:25:34+09:00"
 category: "개발 환경·배포"
 tags: [Ubuntu, Remmina, VNC, RDP]
-summary: "Ubuntu의 현재 데스크톱을 Remmina로 공유하고, Jetson에서 HDMI 더미 없이 RDP로 접속하는 방법."
+summary: "Ubuntu에서 현재 데스크톱을 공유하고 Remmina로 접속한다. Jetson에서 HDMI 없이 RDP로 접속하는 설정도 다룬다."
 ---
 
-Ubuntu에서 모니터에 표시되는 데스크톱을 다른 PC에서 보려면 화면 공유를 켜고 접속 PC에서 Remmina로 연결한다. 일반 Xorg 데스크톱은 `x11vnc`, GNOME Wayland는 내장 원격 데스크톱을 사용한다. Jetson Xorg에서 HDMI 연결 없이 RDP를 쓸 때는 4절을 참고한다.
+공유할 Ubuntu에서 화면 공유를 켜고, 다른 PC에서 Remmina로 현재 데스크톱에 접속한다. Xorg에는 `x11vnc`, GNOME Wayland에는 내장 원격 데스크톱을 사용한다. HDMI 없이 Jetson Xorg에 RDP로 접속하는 설정은 4절에 있다.
 
 ## 1. 접속하는 PC에 Remmina 준비
 

@@ -1,14 +1,14 @@
 ---
-title: "모니터 없는 Linux 장치의 Wi-Fi·SSH 연결"
+title: "헤드리스 Linux Wi-Fi 설정 및 SSH 접속"
 slug: "headless-linux-networking"
 date: "2025-03-01"
 updated: "2025-03-01"
 category: "시스템 통합"
 tags: [Linux, NetworkManager, SSH]
-summary: "nmcli 연결·IP 확인·원격 접속 실패 점검."
+summary: "nmcli로 Wi-Fi를 설정하고 IP 주소를 확인한 뒤 SSH로 다시 접속한다."
 ---
 
-모니터 없는 Jetson·Raspberry Pi 등의 장치는 네트워크를 바꾸면 기존 SSH 연결이 끊길 수 있다. **새 네트워크 준비와 장치에 다시 접근할 수단**을 먼저 마련한다. 아래 `nmcli` 예시는 NetworkManager가 네트워크를 관리하는 Linux 기준이다.
+모니터 없이 Jetson이나 Raspberry Pi를 관리할 때 Wi-Fi를 바꾸면 기존 SSH 연결이 끊길 수 있다. 전환 전에 새 네트워크 정보를 확인하고, 접속이 끊겼을 때 쓸 유선이나 시리얼 연결을 준비한다. 아래 `nmcli` 예시는 NetworkManager가 무선 인터페이스를 관리하는 Linux 기준이다.
 
 ## 1. 장치·연결 상태
 
@@ -24,7 +24,7 @@ ip route
 
 ## 2. Wi-Fi 연결
 
-아래 이름은 예시다. 실제 SSID를 넣고 비밀번호는 대화형으로 입력한다.
+`example-network`를 실제 SSID로 바꾼다. 비밀번호는 프롬프트가 뜨면 입력한다.
 
 ```bash
 nmcli --ask device wifi connect "example-network"
@@ -41,7 +41,7 @@ nmcli connection modify field-wifi connection.autoconnect no
 nmcli --ask connection up field-wifi
 ```
 
-마지막 줄이 실제 연결 전환이다. 기존 연결을 즉시 끊는 명령과 저장만 하는 명령을 구분한다. 자동 연결 설정은 현장에서 접속을 확인한 뒤 조정한다.
+앞의 세 줄은 프로필을 저장한다. 마지막의 `connection up`이 저장한 프로필로 연결을 시도한다. 자동 연결은 현장에서 접속을 확인한 뒤 설정한다.
 
 ## 3. 주소를 모를 때
 

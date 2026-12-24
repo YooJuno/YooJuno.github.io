@@ -1,5 +1,5 @@
 ---
-title: "Behavior Tree와 Recovery"
+title: "Nav2 Behavior Tree와 주행 복구"
 slug: "nav2-behavior-tree"
 date: "2026-11-15"
 createdAt: "2026-11-15T00:57:00+09:00"
@@ -8,7 +8,7 @@ tags:
   - ROS2
   - Nav2
   - Behavior Tree
-summary: "Nav2가 경로를 만들고 따라가는 순서와 주행이 막혔을 때의 복구 동작."
+summary: "Behavior Tree가 경로 계획과 추종을 연결하고, 주행이 막혔을 때 복구 동작을 실행하는 과정."
 ---
 
 Nav2의 Behavior Tree는 플래너에 경로를 요청하고 컨트롤러에 추종을 맡긴다. 경로를 만들지 못하거나 주행 중 막히면 트리에 설정된 복구 동작을 실행한 뒤 다시 시도할 수 있다.
@@ -18,7 +18,7 @@ Nav2의 Behavior Tree는 플래너에 경로를 요청하고 컨트롤러에 추
 - [위치 추정과 경로 계획](/blog/nav2-navigation-study/)
 - [Nav2 컨트롤러 RPP, DWB, MPPI 비교](/blog/nav2-controllers/)
 - **Behavior Tree와 주행 복구** — 현재 글
-- [GPS 주행](/blog/nav2-gps-waypoints/)
+- [GPS 웨이포인트 주행](/blog/nav2-gps-waypoints/)
 
 > 2026년 11월 15일에 ROS 2 Jazzy와 Nav2 소스 `645abd9`를 기준으로 확인했다. XML과 도식, 주행 시나리오는 각 노드의 동작을 설명하는 예시다.
 

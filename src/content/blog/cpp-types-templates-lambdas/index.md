@@ -1,14 +1,14 @@
 ---
-title: "타입 추론·템플릿·람다"
+title: "C++ 타입 추론, 템플릿, 람다"
 slug: "cpp-types-templates-lambdas"
 date: "2025-03-01"
 updated: "2025-03-01"
 category: "프로그래밍"
 tags: [C++, Templates, Lambda]
-summary: "auto·참조·constexpr와 템플릿·람다의 사용 기준."
+summary: "auto와 참조의 타입 추론, constexpr, 템플릿, 람다 캡처를 C++17 예제로 살펴본다."
 ---
 
-예제는 C++17 기준이다. 타입 추론은 타입을 없애는 기능이 아니라, 초기화 식에서 컴파일러가 타입을 결정하는 규칙이다.
+C++17 예제로 컴파일러가 초기화 식에서 타입을 추론하는 방식과 참조를 선언할 때 달라지는 점을 살펴본다.
 
 ## 1. auto와 참조
 
@@ -112,5 +112,5 @@ int main() {
 
 ## 관련 글
 
-- [컨테이너와 문자열](/blog/cpp-containers-strings)
-- [객체 수명과 스마트 포인터](/blog/cpp-memory-ownership)
+- [C++ 컨테이너 선택과 문자열 처리](/blog/cpp-containers-strings)
+- [C++ 객체 수명과 스마트 포인터](/blog/cpp-memory-ownership)
