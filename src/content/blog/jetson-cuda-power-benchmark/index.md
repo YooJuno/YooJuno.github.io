@@ -1,12 +1,12 @@
 ---
-title: "전력 모드별 CUDA 실행 시간 측정"
+title: "Jetson 전력 모드별 CUDA 실행 시간 측정"
 slug: "jetson-cuda-power-benchmark"
 date: "2026-11-23"
 updated: "2026-12-04"
 createdAt: "2026-11-23T03:35:52+09:00"
 category: "시스템 통합"
 tags: [Jetson, CUDA, 벤치마크]
-summary: "전력 모드별 GPU 실행 시간과 온도 비교 방법."
+summary: "전력 모드마다 CUDA 커널과 전체 처리 시간을 나눠 재고 클럭과 온도를 함께 기록한다."
 ---
 
 Jetson에서 전력 모드를 바꿔 비교할 때는 커널 시간과 전체 처리 시간을 나눠 재면 병목을 찾기 쉽다. 모드에 표시된 와트 수는 설정을 구분하는 값이므로 실행 중 소비전력과 클럭은 따로 기록한다.

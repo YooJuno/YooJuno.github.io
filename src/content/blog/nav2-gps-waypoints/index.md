@@ -1,5 +1,5 @@
 ---
-title: "GPS 주행"
+title: "Nav2 GPS 웨이포인트 주행"
 slug: "nav2-gps-waypoints"
 date: "2026-11-30"
 createdAt: "2026-11-30T14:36:57+09:00"
@@ -10,7 +10,7 @@ tags:
   - GNSS
   - RTK
   - robot_localization
-summary: "ROS 2 Jazzy에서 위경도 웨이포인트로 주행하는 방법."
+summary: "ROS 2 Jazzy에서 위경도 웨이포인트를 지도 좌표로 변환해 Nav2로 주행한다."
 ---
 
 - **현재 위치** — GNSS·IMU·휠 오도메트리를 융합해 `map` 기준 위치를 구한다.

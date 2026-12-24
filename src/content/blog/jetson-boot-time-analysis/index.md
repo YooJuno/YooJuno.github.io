@@ -1,12 +1,12 @@
 ---
-title: "부팅 시간과 서비스 준비 시간"
+title: "Jetson 부팅 및 서비스 준비 시간 측정"
 slug: "jetson-boot-time-analysis"
 date: "2026-11-23"
 updated: "2026-12-04"
 createdAt: "2026-11-23T03:35:52+09:00"
 category: "시스템 통합"
 tags: [Jetson, Linux, systemd, 부팅]
-summary: "전원 인가, systemd 시작, 서비스의 첫 정상 응답 시각을 나눠 잰다."
+summary: "전원을 켠 시점, systemd가 서비스를 시작한 시점, 첫 정상 응답 시점을 나눠 잰다."
 ---
 
 카메라 서비스가 `active`로 바뀐 뒤에도 첫 프레임은 늦게 들어올 수 있다. Jetson 부팅을 빠르게 하려면 프로세스가 언제 시작됐는지와 서비스가 실제 데이터를 언제 내보냈는지를 따로 재는 편이 좋다.

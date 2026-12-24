@@ -1,11 +1,11 @@
 ---
-title: "객체 수명과 스마트 포인터"
+title: "C++ 객체 수명과 스마트 포인터"
 slug: "cpp-memory-ownership"
 date: "2025-03-01"
 updated: "2025-03-01"
 category: "프로그래밍"
 tags: [C++, RAII, Smart Pointers]
-summary: "RAII·소유권·move·순환 참조와 콜백 수명."
+summary: "RAII로 자원을 관리하고 스마트 포인터의 소유권 이전, 순환 참조, 콜백 수명을 점검한다."
 ---
 
 메모리 관리에서 먼저 정할 것은 **누가 객체를 소유하고 언제 해제하는지**다. 포인터를 전달한다는 사실만으로 소유권이 이전되지는 않는다. 예제는 C++17 기준이다.

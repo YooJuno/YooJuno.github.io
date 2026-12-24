@@ -1,11 +1,11 @@
 ---
-title: "브랜치와 원격 저장소"
+title: "Git 브랜치와 원격 저장소 관리"
 slug: "git-branches-remotes"
 date: "2025-03-01"
 updated: "2025-09-08"
 category: "개발 환경·배포"
 tags: [Git, Branch, Workflow]
-summary: "fetch·pull·merge·push와 브랜치 생성·변경·정리."
+summary: "로컬·원격 브랜치의 관계를 살펴보고 fetch, pull, merge, push로 변경 사항을 주고받는다."
 ---
 
 브랜치는 특정 커밋을 가리키는 이름이다. 로컬 `main`, 원격 추적 참조 `origin/main`, 서버의 `main`은 역할이 다르다.

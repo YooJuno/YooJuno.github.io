@@ -1,5 +1,5 @@
 ---
-title: "워크스페이스와 패키지"
+title: "ROS 2 워크스페이스와 패키지 구성"
 slug: "ros2-workspace-packages"
 date: "2025-03-01"
 updated: "2026-12-04"
@@ -152,4 +152,4 @@ ros2 pkg executables study_nodes
 
 `ros2 pkg prefix`가 예전 워크스페이스를 가리키면 새 터미널에서 Jazzy와 사용할 overlay를 순서대로 읽는다. 올바른 패키지 경로가 나오는데 `ros2 pkg executables`에 `talker`가 없으면 Python에서는 `console_scripts`와 `setup.cfg`, C++에서는 `install(TARGETS ...)`와 빌드 로그를 확인한다.
 
-메시지가 들어오지 않을 때는 [ROS 2 토픽과 서비스, 액션을 확인하는 CLI](/blog/ros2-communication-cli)에서 QoS를 확인할 수 있다.
+메시지가 들어오지 않을 때는 [ROS 2 CLI로 토픽·서비스·액션 점검](/blog/ros2-communication-cli)의 QoS 확인 절차를 따른다.

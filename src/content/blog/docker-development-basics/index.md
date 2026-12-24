@@ -1,11 +1,11 @@
 ---
-title: "Docker 개발 환경: 실행·파일·포트"
+title: "Docker 컨테이너 실행, 파일 보존, 포트 연결"
 slug: "docker-development-basics"
 date: "2025-03-01"
 updated: "2025-03-01"
 category: "개발 환경·배포"
 tags: [Docker, Containers, Linux]
-summary: "컨테이너 수명·파일 보존·bind mount·Port Publishing."
+summary: "컨테이너를 실행하고, bind mount로 파일을 보존하고, 호스트 포트로 연결한다."
 ---
 
 이미지는 실행 환경의 기반이고, 컨테이너는 그 이미지에서 생성한 실행 인스턴스다. 프로그램 종료·컨테이너 삭제·이미지 삭제는 서로 다른 작업이다.

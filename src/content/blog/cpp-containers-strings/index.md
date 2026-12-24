@@ -1,11 +1,11 @@
 ---
-title: "컨테이너와 문자열"
+title: "C++ 컨테이너 선택과 문자열 처리"
 slug: "cpp-containers-strings"
 date: "2025-03-01"
 updated: "2025-03-01"
 category: "프로그래밍"
 tags: [C++, STL, Containers]
-summary: "vector·array·map·set 선택과 문자열 처리."
+summary: "저장 순서, 검색 방식, 크기 변경 여부에 따른 컨테이너 선택과 C++17 문자열 예제."
 ---
 
 컨테이너는 저장 순서, 검색 방식, 크기 변경 여부를 기준으로 고른다. 예제는 C++17 기준이다.

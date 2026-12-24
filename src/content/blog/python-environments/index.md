@@ -1,11 +1,11 @@
 ---
-title: "실행 환경과 의존성"
+title: "Python 가상 환경과 패키지 관리"
 slug: "python-environments"
 date: "2025-03-01"
 updated: "2025-03-01"
 category: "개발 환경·배포"
 tags: [Python, venv, Conda]
-summary: "인터프리터·pip·venv·Conda 환경 분리와 재현."
+summary: "인터프리터와 pip의 경로를 확인하고 venv나 Conda로 프로젝트 환경을 분리한다."
 ---
 
 Python 환경 문제는 실행한 인터프리터와 패키지를 설치한 위치가 다른 경우부터 확인한다. OS가 사용하는 Python은 유지하고 프로젝트별 환경을 분리한다.

@@ -1,5 +1,5 @@
 ---
-title: "JWT"
+title: "JWT 서명 검증과 토큰 관리"
 slug: "jwt"
 date: "2026-02-21"
 category: "웹·보안"
@@ -7,7 +7,7 @@ tags:
   - Web
   - 보안
   - 인증
-summary: "서명과 claims 검증과 토큰 저장·갱신·폐기."
+summary: "서명과 클레임을 검증하고 토큰을 저장·갱신·폐기하는 기준."
 ---
 
 JWT(JSON Web Token)는 **claim을 전달하는 토큰 형식**이다. 인증 시스템에서는 발급자·사용 대상·유효 기간을 검증하고, 저장·갱신·폐기 정책을 별도로 관리한다. [RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519).
