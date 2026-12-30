@@ -329,6 +329,8 @@
   font-weight: 600;
 }
 
+.post-content img[aria-haspopup="dialog"] { cursor: zoom-in; }
+
 .post-content img {
   display: block;
   max-width: 100%;

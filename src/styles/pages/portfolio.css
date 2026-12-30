@@ -402,8 +402,7 @@
   padding: 0 10px 8px;
 }
 
-.portfolio-page .media-tile img:focus-visible,
-.portfolio-page .lightbox-close:focus-visible {
+.portfolio-page .media-tile img:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import ContentImages from '../components/ContentImages'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import { EXPERIENCES, PROFILE, PROFILE_FACTS, PROJECTS, SUPPLEMENTARY_RECORDS } from '../lib/portfolio'
 import '../styles/pages/portfolio.css'
@@ -103,28 +104,13 @@ function ProjectEntry({ project }) {
 
 function Portfolio() {
   const containerRef = useRef(null)
-  const lightboxCloseRef = useRef(null)
   const location = useLocation()
   const navigate = useNavigate()
-  const [lightbox, setLightbox] = useState(null)
   useDocumentTitle()
 
   useEffect(() => {
     const container = containerRef.current
     if (!container) return undefined
-
-    const openImage = (image) => {
-      const src = image.currentSrc || image.src
-      if (!src) return
-      image.focus({ preventScroll: true })
-      setLightbox({ src, alt: image.alt || '프로젝트 이미지', hasAlt: Boolean(image.alt) })
-    }
-
-    container.querySelectorAll('.media-tile img').forEach((image) => {
-      image.tabIndex = 0
-      image.setAttribute('role', 'button')
-      image.setAttribute('aria-label', `${image.alt || '프로젝트 이미지'} 확대 보기`)
-    })
 
     const navigateToTarget = (url) => {
       url.searchParams.delete('section')
@@ -134,12 +120,6 @@ function Portfolio() {
     }
 
     const handleClick = (event) => {
-      const image = event.target.closest('.media-tile img')
-      if (image) {
-        event.preventDefault()
-        openImage(image)
-        return
-      }
       const summary = event.target.closest('.project-detail > summary')
       if (summary && !summary.parentElement.open && !event.defaultPrevented && event.button === 0) {
         event.preventDefault()
@@ -161,49 +141,9 @@ function Portfolio() {
       navigateToTarget(new URL(link.href))
     }
 
-    const handleImageKey = (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return
-      if (!event.target.matches('.media-tile img')) return
-      event.preventDefault()
-      openImage(event.target)
-    }
-
     container.addEventListener('click', handleClick)
-    container.addEventListener('keydown', handleImageKey)
-    return () => {
-      container.removeEventListener('click', handleClick)
-      container.removeEventListener('keydown', handleImageKey)
-    }
+    return () => container.removeEventListener('click', handleClick)
   }, [navigate])
-
-  useEffect(() => {
-    if (!lightbox) return undefined
-
-    // 열기 전 포커스를 기억했다가 닫을 때 되돌린다.
-    const previouslyFocused = document.activeElement
-    const handleKey = (event) => {
-      if (event.key === 'Escape') {
-        setLightbox(null)
-        return
-      }
-      // 대화상자 안에서 이동 가능한 요소는 닫기 버튼 하나뿐이므로
-      // Tab 이 배경으로 빠져나가지 않게 붙잡아 둔다.
-      if (event.key === 'Tab') {
-        event.preventDefault()
-        lightboxCloseRef.current?.focus()
-      }
-    }
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleKey)
-    lightboxCloseRef.current?.focus()
-
-    return () => {
-      window.removeEventListener('keydown', handleKey)
-      document.body.style.overflow = prevOverflow
-      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus()
-    }
-  }, [lightbox])
 
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -316,33 +256,7 @@ function Portfolio() {
           {PROJECTS.map(project => <ProjectEntry key={project.id} project={project} />)}
         </div>
       </section>
-      {lightbox && (
-        <div
-          className="lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightbox.alt || '이미지 확대 보기'}
-        >
-          <div
-            className="lightbox-backdrop"
-            onClick={() => setLightbox(null)}
-            aria-hidden="true"
-          />
-          <figure className="lightbox-content">
-            <button
-              className="lightbox-close"
-              type="button"
-              ref={lightboxCloseRef}
-              onClick={() => setLightbox(null)}
-              aria-label="닫기"
-            >
-              ×
-            </button>
-            <img src={lightbox.src} alt={lightbox.alt} />
-            {lightbox.hasAlt && <figcaption>{lightbox.alt}</figcaption>}
-          </figure>
-        </div>
-      )}
+      <ContentImages containerRef={containerRef} selector=".media-tile img" />
     </main>
   )
 }

@@ -59,15 +59,6 @@
 .service-source-links a, .service-source-pending { font-size: 13px; color: var(--ink); border: 1px solid var(--border); padding: 8px 12px; border-radius: 4px; background: var(--card); display: inline-flex; align-items: center; min-height: 44px; }
 .service-source-pending { display: inline-flex; align-items: center; gap: 8px; }
 .service-source-pending small { color: var(--muted); font-size: 11px; }
-.service-lightbox { width: min(1500px, 96vw); max-width: none; max-height: 94dvh; padding: 20px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
-.service-lightbox::backdrop { background: rgb(0 0 0 / 72%); }
-.service-lightbox-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 16px; position: sticky; top: 0; z-index: 1; background: var(--card); padding-bottom: 12px; border-bottom: 1px solid var(--border); left: 0; width: 100%; }
-.service-lightbox-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.service-lightbox-toolbar h2 { margin: 0; font-size: 18px; }
-.service-lightbox-toolbar button { border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; background: var(--card); cursor: pointer; min-height: 44px; font-size: 14px; flex-shrink: 0; }
-.service-lightbox > img { display: block; max-width: 100%; width: auto; height: auto; margin-inline: auto; }
-.service-lightbox > img.is-original { max-width: none; width: auto; }
-.service-lightbox > p { color: var(--muted); font-size: 14px; line-height: 1.8; margin-top: 12px; }
 @media (max-width: 850px) {
   .service-detail-header { grid-template-columns: 1fr; gap: 22px; }
   .service-actions { flex-direction: row; flex-wrap: wrap; gap: 20px; }
@@ -84,7 +75,4 @@
   .service-actions .btn { font-size: 14px; padding: 10px 13px; }
   .service-architecture { gap: 10px; }
   .service-architecture li { padding: 14px 0; }
-  .service-lightbox { padding: 12px; }
-  .service-lightbox-toolbar { display: grid; gap: 8px; }
-  .service-lightbox-actions { justify-self: end; }
 }

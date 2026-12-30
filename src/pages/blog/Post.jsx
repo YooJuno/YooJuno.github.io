@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getLoadedPost, getPostBySlug, loadPostBySlug } from '../../lib/posts'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
+import ContentImages from '../../components/ContentImages'
 import BlogDate from '../../components/BlogDate'
 import ErrorBoundary from '../../components/ErrorBoundary'
 import '../../styles/pages/blog.css'
@@ -31,6 +32,7 @@ function PostContent({ html }) {
 
 function Post() {
   const { slug } = useParams()
+  const containerRef = useRef(null)
   const location = useLocation()
   const metadata = getPostBySlug(slug)
   const [listLocation] = useState(() => location.state?.from)
@@ -73,7 +75,7 @@ function Post() {
   }
 
   return (
-    <main className="section post-main" id="main-content" tabIndex={-1}>
+    <main className="section post-main" id="main-content" tabIndex={-1} ref={containerRef}>
       <div className="container">
         <header className="post-header">
           <p className="post-meta">
@@ -90,7 +92,10 @@ function Post() {
             <button className="btn ghost" type="button" onClick={() => window.location.reload()}>다시 불러오기</button>
           </section>
         ) : post ? (
-          <PostContent html={post.html} />
+          <>
+            <PostContent html={post.html} />
+            <ContentImages containerRef={containerRef} selector=".post-content img" title={metadata.title} />
+          </>
         ) : <p className="post-load-state" role="status">글을 불러오는 중입니다.</p>}
         <footer className="post-footer">
           <Link className="post-back" to={backTo}>← 블로그로 돌아가기</Link>

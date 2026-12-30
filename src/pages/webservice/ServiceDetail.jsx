@@ -14,7 +14,7 @@ function ServiceDetail({ serviceId }) {
   const reviewTime = service.reviewedAt
     ? `${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(service.reviewedAt))} KST`
     : service.inspectedAt
-  const [selectedScreen, setSelectedScreen] = useState(null)
+  const [selectedIndex, setSelectedIndex] = useState(null)
 
   useEffect(() => {
     if (!location.hash) return
@@ -24,9 +24,12 @@ function ServiceDetail({ serviceId }) {
     if (target?.closest('.service-detail')) target.scrollIntoView({ behavior: 'instant', block: 'start' })
   }, [serviceId, location.hash])
 
-  const screenImageUrl = screen => service.reviewedAt
-    ? `${screen.image}${screen.image.includes('?') ? '&' : '?'}v=${encodeURIComponent(service.reviewedAt)}`
-    : screen.image
+  const screens = service.screens.map(screen => ({
+    ...screen,
+    image: service.reviewedAt
+      ? `${screen.image}${screen.image.includes('?') ? '&' : '?'}v=${encodeURIComponent(service.reviewedAt)}`
+      : screen.image,
+  }))
 
   return (
     <main className="section service-detail" id="main-content" tabIndex={-1}>
@@ -53,11 +56,11 @@ function ServiceDetail({ serviceId }) {
         <section className="service-section" id="screens" aria-labelledby="screens-heading">
           <div className="service-section-heading"><h2 id="screens-heading">실행 화면</h2></div>
           <div className="service-screen-grid">
-            {service.screens.map(screen => (
+            {screens.map((screen, index) => (
               <figure className="service-screen" key={screen.id}>
                 <div className="service-screen-heading"><h3>{screen.title}</h3></div>
-                <button className="service-screen-image" type="button" onClick={() => setSelectedScreen(screen)} aria-label={`${screen.title} 화면 확대`}>
-                  <img src={screenImageUrl(screen)} width={screen.width} height={screen.height} alt={screen.alt} loading="lazy" decoding="async" />
+                <button className="service-screen-image" type="button" onClick={() => setSelectedIndex(index)} aria-label={`${screen.title} 화면 확대`}>
+                  <img src={screen.image} width={screen.width} height={screen.height} alt={screen.alt} loading="lazy" decoding="async" />
                 </button>
                 <figcaption>{screen.caption}</figcaption>
                 {screen.annotations.length > 0 && <ol>{screen.annotations.map(annotation => <li key={annotation}>{annotation}</li>)}</ol>}
@@ -103,7 +106,8 @@ function ServiceDetail({ serviceId }) {
         </section>
       </div>
 
-      <ScreenLightbox screen={selectedScreen ? { ...selectedScreen, image: screenImageUrl(selectedScreen) } : null} onClose={() => setSelectedScreen(null)} />
+      {selectedIndex !== null && <ScreenLightbox screens={screens} index={selectedIndex}
+        onSelect={setSelectedIndex} onClose={() => setSelectedIndex(null)} />}
     </main>
   )
 }

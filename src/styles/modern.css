@@ -66,7 +66,6 @@ a.chip-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 .media-tile { min-width: 0; }
 .media-placeholder { color: var(--muted); background: var(--bg-alt); }
-.lightbox-content { border-radius: var(--radius); }
 .empty-page {
   min-height: 50vh;
   display: grid;
