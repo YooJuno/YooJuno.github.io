@@ -59,13 +59,17 @@ export function validateUtilities(root) {
         }
         check(section.note === undefined || (typeof section.note === 'string' && section.note.trim()), '분석 기능의 참고 내용을 확인하세요.')
         if (section.table !== undefined) {
-          const { columns, rows } = section.table
+          const { caption, columns, rows } = section.table
+          check(typeof caption === 'string' && caption.trim(), '분석 표에 평가 범위를 표시하세요.')
+          check(typeof section.finding === 'string' && section.finding.trim(), '분석 표의 결과를 확인하세요.')
+          check(section.report === undefined || /^docs\/experiments\/[a-z0-9-]+\.json$/.test(section.report), '실험 결과 파일 경로를 확인하세요.')
           check(Array.isArray(columns) && columns.length > 1 && columns.every(name => typeof name === 'string' && name.trim())
             && new Set(columns).size === columns.length, '분석 표의 열 제목을 확인하세요.')
           check(Array.isArray(rows) && rows.length && rows.every(row => Array.isArray(row) && row.length === columns.length
             && typeof row[0] === 'string' && row[0].trim() && row.slice(1).every(Number.isFinite))
             && new Set(rows.map(row => row[0])).size === rows.length, '분석 표의 행 제목과 수치를 확인하세요.')
         }
+        if (section.table && section.items === undefined) continue
         check(Array.isArray(section.items) && section.items.length, '분석 기능의 세부 항목을 하나 이상 입력하세요.')
         const names = new Set()
         for (const item of section.items) {

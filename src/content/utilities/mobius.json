@@ -2,43 +2,43 @@
   "id": "mobius",
   "title": "Möbius",
   "route": "/utilities/mobius",
-  "summary": "카메라 영상과 LiDAR 점군을 융합해 3D 객체를 검출하고 추적하는 데스크톱 앱입니다.",
+  "summary": "카메라와 LiDAR를 이용한 3D 객체 검출·추적 도구입니다.",
   "github": "https://github.com/YooJuno/perception_studio",
   "installUrl": "https://github.com/YooJuno/perception_studio#시작하기",
   "platforms": ["Ubuntu", "Windows", "macOS"],
   "tech": ["C++", "Dear ImGui", "OpenCV", "Python", "ONNX Runtime"],
-  "purpose": "같은 주행 기록에서 모델별 검출 결과를 비교하고, 오검출과 미검출이 발생한 프레임을 찾습니다.",
+  "purpose": "동일한 주행 데이터에 여러 인식 모델을 적용하고, 검출 결과를 원본 영상과 점군에서 비교합니다.",
   "screens": [
     {
       "id": "scene",
-      "title": "주행 화면",
+      "title": "주행 장면",
       "image": "/content/images/utilities/mobius/scene.png",
       "width": 1450,
       "height": 850,
       "alt": "왼쪽에는 전방 영상과 3D 점군, 오른쪽에는 자차 주변의 차량과 보행자를 표시한 Möbius Scene 3D",
-      "caption": "Argoverse 2의 145번째 프레임(14.40초)입니다. 왼쪽은 카메라 영상과 LiDAR 점군, 오른쪽은 두 센서로 검출한 차량과 보행자입니다.",
+      "caption": "Argoverse 2 Sensor, 145번 프레임(14.40초). 전방 영상과 LiDAR 점군(왼쪽), 센서 융합으로 추정한 객체의 3차원 위치(오른쪽).",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
     {
       "id": "models",
-      "title": "모델 설정",
+      "title": "검출 모델 설정",
       "image": "/content/images/utilities/mobius/models.png",
       "width": 1450,
       "height": 850,
       "alt": "Analysis에서 YOLOX-s와 CenterPoint tiny를 선택하고 카메라 영상과 점군에 검출 박스를 표시한 화면",
-      "caption": "카메라 모델은 YOLOX-s, 융합 방식은 Standard로 고정했습니다. LiDAR 모델만 CenterPoint tiny(A)와 TransFusion(B)으로 바꿔 비교합니다.",
+      "caption": "카메라 검출기는 YOLOX-s, 융합 방식은 Standard로 고정하고 LiDAR 검출기만 CenterPoint tiny(A)와 TransFusion(B)으로 교체했습니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
     {
       "id": "overlay",
-      "title": "전체 검출 결과",
+      "title": "3D 박스 매칭",
       "image": "/content/images/utilities/mobius/overlay.png",
       "width": 1450,
       "height": 850,
       "alt": "CenterPoint tiny와 TransFusion의 결과를 겹쳐 표시하고 차량, 보행자, 트럭별로 대응 개수를 집계한 표",
-      "caption": "A는 36개, B는 21개를 검출했습니다. 같은 종류의 3D 박스끼리 중심 간 수평 거리가 2m 이내일 때 하나씩 연결하면 21쌍이 일치하고 A에만 15개가 남습니다.",
+      "caption": "전체 검출 수는 A 36개, B 21개입니다. 같은 클래스에서 수평 중심 거리가 2m 이내인 박스를 일대일로 매칭하면 21쌍이 대응하고 A에만 15개가 남습니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
@@ -59,34 +59,34 @@
           ] }
         ]
       },
-      "title": "보행자 검출 차이",
+      "title": "보행자 검출 비교",
       "image": "/content/images/utilities/mobius/differences.png",
       "width": 1450,
       "height": 850,
       "alt": "왼쪽 전방 카메라의 가게 입구와 흰 차 부근에 A에서만 검출된 박스를 분홍색 점선으로 표시한 화면",
-      "caption": "A의 #4와 B의 #17은 같은 보행자를 가리킵니다. 두 박스의 중심은 약 2.8cm 차이입니다. 출입문 쪽 #26(분홍색 점선)은 A에서만 검출됐습니다.",
+      "caption": "두 모델이 검출한 보행자(A #4, B #17)의 중심 간 거리는 2.8cm입니다. CenterPoint tiny는 출입문 앞에도 보행자 박스(#26, 분홍색 점선)를 생성했습니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
     {
       "id": "pedestrian-4",
-      "title": "보행자 #4",
+      "title": "정검출 #4",
       "image": "/content/images/utilities/mobius/pedestrian-4.png",
       "width": 1450,
       "height": 850,
       "alt": "가게 앞에서 붉은색 상의를 입은 사람을 감싼 파란색 3D 박스와 4번 보행자 후보의 편집 항목",
-      "caption": "CenterPoint tiny의 #4를 선택한 화면입니다. 3D 박스 중심은 보행자의 공식 라벨 중심에서 0.44m 떨어져 있습니다.",
+      "caption": "CenterPoint tiny의 보행자 검출 결과. #4와 공식 라벨의 수평 중심 거리는 0.44m입니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
     {
       "id": "pedestrian-26",
-      "title": "CenterPoint tiny의 오검출",
+      "title": "오검출 #26",
       "image": "/content/images/utilities/mobius/pedestrian-26.png",
       "width": 1450,
       "height": 850,
       "alt": "같은 영상에서 붉은색 옷을 입은 사람 왼편의 출입문을 감싼 26번 보행자 후보",
-      "caption": "출입문 쪽 #26도 같은 보행자의 공식 라벨에서 1.23m 떨어져 있습니다. 더 가까운 #4가 이 라벨과 연결되므로 #26은 오검출로 집계합니다.",
+      "caption": "같은 시점의 #26. 출입문 앞에서 보행자로 분류한 박스 안에는 LiDAR 반사점이 32개 있습니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     }
@@ -103,7 +103,7 @@
         "Overlay로 두 결과를 겹쳐 보거나 Differences로 한쪽에서만 검출한 박스를 확인합니다."
       ],
       "result": "A에서만 검출한 박스는 보행자 12개, 승용차 2개, 트럭 1개입니다. B에서만 검출한 박스는 없습니다.",
-      "note": "Differences는 두 모델의 차이를 표시합니다. 어느 쪽이 맞는지는 원본 영상과 점군, 공식 라벨을 대조해 판단합니다."
+      "note": "검출 ID는 실행마다 독립적으로 부여됩니다. 모델 간 비교에는 클래스와 3D 위치를 사용합니다."
     },
     {
       "title": "라벨 검수와 내보내기",
@@ -121,20 +121,33 @@
   "analysis": [
     {
       "id": "pedestrians",
-      "title": "보행자 검출 평가",
-      "description": "145번째 프레임에서 자차 반경 30m 안에 있는 보행자 11명을 기준으로 두 모델을 평가했습니다.",
+      "title": "보행자 검출 성능",
+      "description": "카메라 검출기와 융합 조건을 고정하고 LiDAR 검출기만 교체했습니다. CenterPoint tiny는 보행자 11명 중 8명을 검출했습니다. TransFusion은 오검출이 없었지만 11명 중 3명만 검출했습니다.",
       "table": {
+        "caption": "Argoverse 2 Sensor · 145번 프레임 · 자차 반경 30m · 보행자 11명",
         "columns": ["LiDAR 모델", "검출", "정검출", "오검출", "미검출"],
         "rows": [
-          ["A · CenterPoint tiny", 14, 8, 6, 3],
-          ["B · TransFusion", 3, 3, 0, 8]
+          ["CenterPoint tiny", 14, 8, 6, 3],
+          ["TransFusion", 3, 3, 0, 8]
         ]
       },
-      "items": [
-        { "name": "결과", "description": "CenterPoint tiny가 보행자를 5명 더 찾았고, 오검출은 6건 더 많았습니다." },
-        { "name": "판정 기준", "description": "검출 박스와 공식 라벨의 중심 간 수평 거리가 2m 이내이면 일대일로 연결합니다. 짝이 없는 검출은 오검출, 짝이 없는 라벨은 미검출입니다." }
-      ],
-      "note": "이 표는 145번째 프레임의 보행자만 집계했습니다. 앞의 화면에서 비교한 36개와 21개는 거리 제한 없이 차량까지 포함한 전체 검출 수입니다."
+      "finding": "CenterPoint tiny가 검출한 #4와 #26의 중심은 한 보행자의 공식 라벨에서 각각 0.44m, 1.23m 떨어져 있습니다. 두 박스 모두 거리 기준인 2m를 충족하지만 일대일 매칭에서는 오차가 작은 #4만 정검출로 인정됩니다."
+    },
+    {
+      "id": "camera-recovery",
+      "title": "카메라 검증 효과",
+      "description": "CenterPoint tiny의 검출 임계값을 0.35에서 0.15로 낮추자 추가 검출 2,610건 중 1,444건이 오검출이었습니다. 이 구간의 후보에만 카메라 검증을 적용해 오검출 감소 폭과 정검출 손실을 측정했습니다.",
+      "table": {
+        "caption": "nuScenes Mini · 10개 장면 · 404프레임 · 10개 클래스 · 공식 라벨 11,871개",
+        "columns": ["검출 조건", "정검출", "오검출", "미검출"],
+        "rows": [
+          ["LiDAR ≥ 0.35", 2882, 441, 8989],
+          ["LiDAR ≥ 0.15", 4048, 1885, 7823],
+          ["LiDAR + YOLOX-s", 3574, 485, 8297]
+        ]
+      },
+      "finding": "추가 후보 중 YOLOX-s와 매칭된 박스는 736개였고, 이 중 692개(94.0%)가 공식 라벨과 일치했습니다. 카메라 검증으로 오검출 1,400건을 제거하는 과정에서 정검출 474건도 제외됐습니다.",
+      "report": "docs/experiments/nuscenes-camera-lidar-recovery.json"
     }
   ],
   "features": [
@@ -144,27 +157,27 @@
     { "title": "센서 장애 시험", "description": "카메라 프레임 누락이나 보정 각도 오차를 적용한 뒤, 원본과 비교해 미검출이나 ID 변경이 늘어난 구간을 찾습니다." }
   ],
   "overview": [
-    "현재 LiDAR 스캔까지 수집한 데이터로 추론합니다. 이후에 촬영한 영상과 공식 라벨은 모델 입력에서 제외합니다."
+    "Argoverse 2 Sensor의 145번 프레임에서 좌전방 카메라는 LiDAR보다 22.7ms, 전방 카메라는 10.2ms 먼저 촬영했습니다."
   ],
   "architecture": [
-    { "label": "시간 동기화", "detail": "LiDAR 스캔 직전 75ms 이내에 촬영한 영상만 사용합니다. 이 프레임에서는 7대 중 4대의 영상이 조건을 만족했습니다." },
-    { "label": "센서 융합", "detail": "LiDAR가 검출한 3D 박스의 꼭짓점을 카메라 영상에 투영합니다. 영상에서 같은 종류의 2D 박스와 얼마나 겹치는지 계산해 두 검출을 연결합니다." },
-    { "label": "객체 추적", "detail": "자차의 이동을 보정한 뒤 객체의 이전 위치와 속도로 현재 위치를 예측합니다. 새로 검출한 박스가 기존 궤적과 연결되면 같은 ID를 유지합니다." }
+    { "label": "입력 동기화", "detail": "LiDAR 스캔 시각을 기준으로 직전 75ms 이내에 촬영한 영상만 사용했습니다. 카메라 7대 중 4대가 이 조건을 충족했습니다." },
+    { "label": "3D 박스 투영", "detail": "카메라 외부 파라미터로 박스의 꼭짓점 8개를 카메라 좌표계로 변환한 뒤 내부 파라미터로 영상에 투영했습니다." },
+    { "label": "추적 조건", "detail": "검출기 비교에서는 이전 프레임의 추적 이력을 초기화했습니다. 연속 재생에서는 자차 이동을 보정한 후 기존 궤적에 새 검출을 연결합니다." }
   ],
   "decisions": [
-    { "title": "단일 프레임과 연속 재생", "description": "TransFusion으로 145번 프레임만 처리했을 때는 21개, 144번부터 연속으로 처리했을 때는 22개가 표시됐습니다. 모델 비교에서는 이전 추적 결과가 영향을 주지 않도록 두 모델 모두 145번 프레임만 실행했습니다." }
+    { "title": "평가 기준", "description": "추론이 끝난 뒤 같은 클래스의 검출 박스와 공식 라벨을 수평 중심 거리 2m 이내에서 일대일로 매칭했습니다. 매칭된 검출은 정검출, 남은 검출은 오검출, 남은 라벨은 미검출로 집계했습니다." }
   ],
   "api": [],
   "compatibility": [
-    { "environment": "Ubuntu", "format": "CMake · DEB", "note": "실행 화면은 Ubuntu 26.04에서 캡처했습니다. 저장소에 Ubuntu 24.04용 패키지 생성 방법이 있습니다." },
+    { "environment": "Ubuntu", "format": "CMake · DEB", "note": "실험 환경은 Ubuntu 26.04이며, Ubuntu 24.04용 DEB 빌드를 지원합니다." },
     { "environment": "Windows", "format": "CMake · EXE", "note": "카메라와 LiDAR 모듈의 빌드 의존성이 필요합니다." },
-    { "environment": "macOS", "format": "CMake · 앱 번들", "note": "Apple Silicon 빌드에 필요한 Homebrew 패키지와 설정을 안내합니다." }
+    { "environment": "macOS", "format": "CMake · 앱 번들", "note": "Apple Silicon 기준으로 Homebrew 의존성을 설치합니다." }
   ],
   "limitations": [
     "TransFusion을 사용하려면 원본 반사 강도가 포함된 점군과 모델 가중치가 필요합니다.",
     "모델 간 비교는 라벨 없이도 가능합니다. 오검출과 미검출을 자동으로 집계하려면 기준이 되는 3D 라벨이 필요합니다."
   ],
-  "distributionNote": "GitHub 저장소를 하위 모듈과 함께 내려받고 Python 환경을 준비한 뒤 perception_studio 대상을 빌드합니다.",
+  "distributionNote": "하위 모듈을 포함해 저장소를 복제한 뒤 Python 환경을 구성하고 CMake로 perception_studio를 빌드합니다.",
   "readings": [
     { "title": "LiDAR–Camera Fusion", "slug": "lidar-camera-projection" },
     { "title": "3D Object Detection — CenterPoint", "slug": "lidar-object-detection" }
@@ -183,5 +196,5 @@
   "revision": "965b2a3b94a31f76e0ddf82285c048f2b363e53a",
   "reviewedAt": "2026-12-30",
   "inspectedAt": "2026-12-30",
-  "sourceNote": "Argoverse 2 Sensor의 04994d08-156c-3018-9717-ba0e29be8153 주행에서 315971500460100000 ns 시점의 스캔을 사용했습니다. 각 모델의 추론을 새로 실행하고 영상과 점군 위에 결과를 표시했습니다. 캡처는 CC BY-NC-SA 4.0으로 공유합니다. Windows와 macOS에서는 이번 비교를 재실행하지 않았습니다."
+  "sourceNote": "Argoverse 2 Sensor · 주행 04994d08-156c-3018-9717-ba0e29be8153 · LiDAR 시각 315971500460100000 ns. 영상과 점군에 모델 출력을 표시한 그림은 CC BY-NC-SA 4.0으로 공유합니다. nuScenes Mini 결과는 저장소에 공개한 404프레임 평가 기록을 사용했습니다."
 }

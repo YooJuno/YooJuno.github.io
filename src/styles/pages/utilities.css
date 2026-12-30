@@ -133,6 +133,8 @@
 .utility-section.utility-pipeline { display: block; }
 .utility-pipeline > [role="status"] { min-height: 670px; color: var(--muted); }
 .utility-analysis-table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+.utility-analysis-table caption { text-align: left; padding: 4px 0 8px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.utility-report { display: inline-block; margin-top: 10px; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .utility-analysis-table :is(th, td) { padding: 10px 8px; border-bottom: 1px solid var(--border); }
 .utility-analysis-table th { font-weight: 600; }
 .utility-analysis-table th:first-child { text-align: left; }
@@ -153,6 +155,9 @@
 .utility-analysis-list dd { color: var(--ink); }
 .utility-section-body .utility-analysis-note { margin-top: 14px; color: var(--muted); font-size: 13px; }
 .utility-example + .utility-example { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--border); }
+details.utility-example + details.utility-example { margin-top: 8px; padding-top: 8px; }
+.utility-example summary { padding: 8px 0; font-weight: 600; cursor: pointer; }
+.utility-example[open] summary { margin-bottom: 8px; }
 .utility-example h3 { font-size: 16px; margin-bottom: 14px; }
 .utility-example-input strong, .utility-example-result strong { display: block; font-size: 12px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
 .utility-example ol { padding-left: 20px; margin: 18px 0; color: var(--ink); font-size: 15px; line-height: 1.9; }
@@ -167,6 +172,7 @@
 .utility-architecture dt { font-weight: 500; }
 .utility-architecture dd { color: var(--ink); }
 .utility-decisions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; margin-top: 28px; }
+.utility-decisions article:only-child { grid-column: 1 / -1; }
 .utility-decisions h3 { font-size: 15px; margin-bottom: 8px; }
 .utility-decisions p { font-size: 14px; }
 .utility-compatibility { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; line-height: 1.85; }
