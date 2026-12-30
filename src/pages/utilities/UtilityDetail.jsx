@@ -65,7 +65,6 @@ function UtilityArticle({ utility }) {
               ? <a className="btn primary" href={utility.installUrl} target="_blank" rel="noopener noreferrer">설치 방법 ↗</a>
               : <a className="btn primary" href={utility.buildUrl} target="_blank" rel="noopener noreferrer" aria-describedby="utility-build-note">빌드 파일 ↗</a>)}
             <a className="utility-repository" href={utility.github} target="_blank" rel="noopener noreferrer"><GitHubMark /> GitHub <span aria-hidden="true">↗</span></a>
-            {hasPipeline && <Link className="utility-repository" to="#pipeline">인지 파이프라인 ↓</Link>}
           </div>
           {!utility.downloadUrl && !utility.installUrl && <p className="utility-build-note" id="utility-build-note">GitHub Actions의 Artifacts에서 제공합니다. 다운로드에는 GitHub 로그인이 필요합니다.</p>}
           <dl className="utility-facts"><div><dt>지원 환경</dt><dd>{utility.platforms.join(' · ')}</dd></div><div><dt>기술</dt><dd>{utility.tech.join(' · ')}</dd></div></dl>

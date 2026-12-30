@@ -1,102 +1,40 @@
 .mp {
-  --wire: #8b95a5;
   --gap: 18px;
-  --link: 28px;
-  margin-top: 16px;
   font-size: 14px;
+  line-height: 1.65;
   font-variant-numeric: tabular-nums;
 }
-.mp-toolbar, .mp-toolbar > div, .mp-node h3, .mp-fusion h3, .mp-key {
-  display: flex;
-  align-items: center;
-}
-.mp-toolbar {
-  position: sticky;
-  top: var(--nav-height);
-  z-index: 2;
-  background: var(--bg);
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 6px 0 12px;
-}
-.mp-toolbar > span, .mp h3 span { font-size: 13px; color: var(--muted); font-weight: 500; }
-.mp-toolbar > div { border-bottom: 1px solid var(--border); gap: 20px; }
-.mp-toolbar button {
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  color: var(--muted);
-  min-height: 40px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.mp-toolbar button:hover { color: var(--ink); }
-.mp-toolbar button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
-.mp-flow {
+.mp-input { color: var(--muted); font-size: 13px; margin: 6px 0 18px; }
+.mp-head, .mp-detection, .mp-road {
   display: grid;
-  gap: var(--link) var(--gap);
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-areas: 'input input input' 'camera lidar road' 'fusion fusion road';
+  gap: var(--gap);
 }
-.mp-flow > *, .mp-road-detail { position: relative; }
-.mp-input { grid-area: input; text-align: center; padding: 5px 0 8px; border-bottom: 1px solid var(--wire); }
-.mp-camera { grid-area: camera; }
-.mp-cloud { grid-area: lidar; }
-.mp-node h3, .mp-fusion h3 { justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; }
-.mp h3 { font-size: 16px; line-height: 1.45; }
-.mp-road { grid-area: road; display: flex; flex-direction: column; gap: var(--link); }
-.mp-node svg, .mp-fusion svg {
-  background: #102033;
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  border-radius: 2px;
-}
-.mp-node svg { margin: 7px 0; }
-.mp-node p { font-size: 13px; }
-.mp-fusion, .mp-road-detail {
-  display: grid;
-  align-items: center;
-  gap: 18px;
-  padding: 12px 0;
-  border-block: 1px solid var(--border);
-}
-.mp-fusion { grid-area: fusion; grid-template-columns: minmax(130px, 29%) 1fr; row-gap: 6px; }
-.mp-fusion svg { grid-row: span 2; }
-.mp-fusion > div { align-self: end; }
-.mp-note { align-self: start; }
-.mp-fusion h3 { justify-content: flex-start; gap: 2px 14px; }
-.mp-fusion h3 span { color: var(--muted); font-size: 14px; }
-.mp-key { font-size: 12px; margin: 4px 0 8px; gap: 6px 14px; flex-wrap: wrap; color: var(--muted); }
+.mp-head { font-weight: 600; font-size: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+.mp-head span { display: flex; justify-content: space-between; }
+.mp-head span:first-child::after { content: '+'; color: var(--muted); }
+.mp-head span:nth-child(2)::after { content: '→'; color: var(--muted); }
+.mp-key { display: flex; margin: 5px 0 9px; gap: 3px 14px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
 .mp-key span::before { content: ''; display: inline-block; width: 18px; margin-right: 5px; vertical-align: middle; border-top: 2px solid #008cb6; }
 .mp-key span + span::before { border-top: 2px dashed #c26006; }
-.mp-road-detail { flex: 1; align-content: center; gap: 6px; }
-
-/* Only camera and LiDAR detections join at the association step. */
-.mp-camera::before, .mp-cloud::before, .mp-road::before, .mp-road-detail::before, .mp-fusion::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: calc(-1 * var(--link));
-  width: 11px;
-  height: calc(var(--link) - 4px);
-  background: var(--wire);
-  transform: translateX(-50%);
-  clip-path: polygon(44% 0, 56% 0, 56% 70%, 100% 70%, 50% 100%, 0 70%, 44% 70%);
+.mp svg { display: block; width: 100%; background: #102033; border-radius: 2px; overflow: hidden; }
+.mp svg text {
+  text-anchor: middle;
+  fill: #ffca61;
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: #101d31;
+  stroke-width: .13em;
 }
-.mp-camera::after, .mp-cloud::after {
-  content: '';
-  position: absolute;
-  top: calc(100% + 2px);
-  height: calc(var(--link) / 2 - 2px);
-  width: calc(50% + var(--gap) / 2);
-  border-bottom: 1.5px solid var(--wire);
-}
-.mp-camera::after { left: 50%; border-left: 1.5px solid var(--wire); border-bottom-left-radius: 5px; }
-.mp-cloud::after { right: 50%; border-right: 1.5px solid var(--wire); border-bottom-right-radius: 5px; }
-.mp-fusion::before { top: calc(-1 * var(--link) / 2); height: calc(var(--link) / 2 - 3px); clip-path: polygon(44% 0, 56% 0, 56% 40%, 100% 40%, 50% 100%, 0 40%, 44% 40%); }
+.mp-detection, .mp-road { padding: 16px 0; border-bottom: 1px solid var(--border); }
+.mp-key + .mp-detection { padding-top: 0; }
+.mp-detection svg + p { color: var(--muted); font-size: 13px; margin-top: 5px; }
+.mp-result h3 { font-size: 15px; line-height: 1.5; }
+.mp-result h3 span { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.mp-result p { margin-top: 10px; }
+.mp-result strong { margin-right: 6px; }
+.mp-road { align-items: center; }
+.mp-road .mp-result { grid-column: span 2; }
 .mp details { margin: 9px 0 6px; font-size: 13px; line-height: 1.8; }
 .mp summary { color: var(--muted); width: fit-content; cursor: pointer; padding: 4px 0; }
 .mp details p { margin: 6px 0; max-width: 840px; }
@@ -104,40 +42,20 @@
 .mp small a:hover, .mp summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 940px) {
   .utility-section.utility-pipeline { padding-top: 24px; }
-  .mp { margin-top: 6px; }
-  .mp-fusion { grid-template-columns: 150px 1fr; }
 }
-
-@media (max-width: 760px) {
-  .mp { --gap: 12px; --link: 25px; }
-  .mp-flow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: 'input input' 'camera lidar' 'fusion fusion' 'road road';
-  }
-  .mp-toolbar { gap: 8px; }
-  .mp-road { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: center; }
-  .mp-road::before, .mp-road-detail::before { display: none; }
-  .mp-road-detail { border: 0; padding: 0; }
-  .mp-input, .mp-road-detail, .mp-fusion p { font-size: 13px; }
-  .mp-fusion { gap: 12px; }
-  .mp h3 { font-size: 14px; }
-  .mp-road .mp-node h3 { display: block; }
-  .mp-road .mp-node h3 span { display: block; }
-  .mp-fusion svg { grid-row: auto; }
-  .mp-fusion > div { align-self: center; }
-  .mp-note { grid-column: 1 / -1; }
+@media (max-width: 880px) {
+  .mp { --gap: 12px; }
+  .mp-head, .mp-detection, .mp-road { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-head span:last-child, .mp-head span::after { display: none; }
+  .mp-detection .mp-result { grid-column: 1 / -1; }
+  .mp-road .mp-result { grid-column: auto; }
+  .mp-result p { margin-top: 6px; }
 }
-@media (max-width: 510px) {
-  .mp-toolbar > div { width: 100%; gap: 6px; }
-  .mp-toolbar button { flex: 1; padding: 0; font-size: 13px; min-height: 40px; }
-  .mp-toolbar > span, .mp-node p, .mp h3 span { font-size: 12px; }
-  .mp-node h3 { display: block; }
-  .mp-node h3 span { display: block; }
-  .mp-fusion { grid-template-columns: min(37%, 126px) 1fr; gap: 10px; }
-  .mp-fusion h3 span { font-size: 14px; }
-  .mp-key { gap: 2px 10px; }
+@media (max-width: 560px) {
+  .mp { --gap: 9px; font-size: 13px; }
+  .mp-head { font-size: 14px; }
+  .mp-detection svg + p, .mp-input, .mp-result h3 span { font-size: 12px; }
+  .mp-key { gap: 4px 10px; }
   .mp-key span::before { width: 12px; }
-}
-@media (max-height: 520px) {
-  .mp-toolbar { position: static; }
+  .mp-road { grid-template-columns: 1fr; }
 }
