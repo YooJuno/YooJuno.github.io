@@ -107,6 +107,22 @@ export function validateUtilities(root) {
       const bytes = fs.readFileSync(imagePath)
       check(bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a', '화면 캡처는 PNG로 저장하세요.')
       check(bytes.readUInt32BE(16) === screen.width && bytes.readUInt32BE(20) === screen.height, `이미지 원본 크기를 확인하세요: ${screen.image}`)
+      if (screen.comparison) {
+        const { image, width, height, viewBox, models } = screen.comparison
+        const source = path.resolve(root, 'public', '.' + image)
+        check(image.startsWith('/content/images/') && fs.existsSync(source) && fs.realpathSync(source).startsWith(imagesRoot + path.sep),
+          '비교할 원본 영상의 경로를 확인하세요.')
+        const bounds = viewBox.split(' ').map(Number)
+        const [x, y, w, h] = bounds
+        check(bounds.length === 4 && bounds.every(Number.isFinite) && x >= 0 && y >= 0 && w > 0 && h > 0
+          && x + w <= width && y + h <= height, '비교할 영상 영역을 확인하세요.')
+        check(models.length === 2 && models.every(model => model.label && Array.isArray(model.boxes)), '비교할 두 모델이 필요합니다.')
+        for (const { boxes } of models) {
+          check(boxes.every(box => Number.isInteger(box.id) && typeof box.paired === 'boolean'
+            && box.corners.length === 8 && box.corners.every(point => point.length === 2 && point.every(Number.isFinite))),
+          '비교에 사용할 3D 박스와 투영 좌표를 확인하세요.')
+        }
+      }
       if (screen.animation !== undefined) {
         check(typeof screen.animation === 'string' && /^\/content\/images\/[^%?#\\]+\.gif$/.test(screen.animation), '시연 영상은 public/content/images 안의 GIF를 사용하세요.')
         const animationPath = path.resolve(root, 'public', `.${screen.animation}`)

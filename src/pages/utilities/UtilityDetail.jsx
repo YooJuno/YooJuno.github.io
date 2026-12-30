@@ -17,6 +17,7 @@ function UtilityArticle({ utility }) {
   const next = utilities[index + 1]
   const localSource = utility.sourceState === 'local'
   const hasPipeline = utility.id === 'mobius'
+  const linkedScreen = utility.screens.findIndex(screen => location.hash === '#' + screen.id)
   const analysis = utility.analysis ?? []
   const examples = utility.examples ?? []
   useDocumentTitle()
@@ -40,9 +41,9 @@ function UtilityArticle({ utility }) {
         {examples.map(example => (
           <article className="utility-example" key={example.title}>
             <h3>{example.title}</h3>
-            <p className="utility-example-input"><strong>입력</strong>{example.input}</p>
+            <p className="utility-example-input">{!hasPipeline && <strong>입력</strong>}{example.input}</p>
             <ol>{example.steps.map(step => <li key={step}>{step}</li>)}</ol>
-            <p className="utility-example-result"><strong>출력·동작</strong>{example.result}</p>
+            <p className="utility-example-result">{!hasPipeline && <strong>출력·동작</strong>}{example.result}</p>
             <p className="utility-example-note">{example.note}</p>
           </article>
         ))}
@@ -56,7 +57,7 @@ function UtilityArticle({ utility }) {
         <Link to="/utilities" className="utility-back">← 유틸리티 목록</Link>
         <header className="utility-header">
           <h1>{utility.title}</h1>
-          <p className="utility-summary">{utility.summary}</p>
+          <p className="utility-summary">{utility.summary}{hasPipeline && <><br />{utility.purpose}</>}</p>
           <div className="utility-header-actions">
             {utility.site && <a className="btn primary" href={utility.site} target="_blank" rel="noopener noreferrer">웹에서 사용 ↗</a>}
             {utility.downloadUrl && <a className={`btn${utility.site ? '' : ' primary'}`} href={utility.downloadUrl} target="_blank" rel="noopener noreferrer">다운로드 ↗</a>}
@@ -70,12 +71,14 @@ function UtilityArticle({ utility }) {
           <dl className="utility-facts"><div><dt>지원 환경</dt><dd>{utility.platforms.join(' · ')}</dd></div><div><dt>기술</dt><dd>{utility.tech.join(' · ')}</dd></div></dl>
         </header>
 
-        <UtilityGallery screens={utility.screens} />
+        <UtilityGallery key={linkedScreen} screens={utility.screens} initialIndex={Math.max(0, linkedScreen)} />
 
-        <section className="utility-section utility-purpose" aria-labelledby="purpose-heading">
-          <h2 id="purpose-heading">만든 목적</h2>
-          <div className="utility-section-body"><p>{utility.purpose}</p></div>
-        </section>
+        {!hasPipeline && (
+          <section className="utility-section utility-purpose" aria-labelledby="purpose-heading">
+            <h2 id="purpose-heading">만든 목적</h2>
+            <div className="utility-section-body"><p>{utility.purpose}</p></div>
+          </section>
+        )}
 
         {hasPipeline && (
           <section className="utility-section utility-pipeline" id="pipeline" aria-labelledby="pipeline-heading">

@@ -8,6 +8,7 @@
 - 주행 `04994d08-156c-3018-9717-ba0e29be8153`의 145번째 프레임. 스캔 시각은 `315971500460100000` ns입니다.
 - 카메라 YOLOX-s와 Standard 융합을 유지하고 LiDAR 검출기만 CenterPoint tiny(A)에서 TransFusion(B)으로 변경했습니다. 두 번 모두 단일 프레임에서 추적 이력과 모델 출력 캐시 없이 실행했습니다.
 - `scene.png`와 `models.png`는 A, `overlay.png`와 `differences.png`는 A와 B의 비교입니다. `pedestrian-4.png`와 `pedestrian-26.png`는 A의 후보를 각각 선택해 왼쪽 전방 영상을 같은 배율로 확대한 것입니다.
+- 네 번째 그림은 `front-left.jpg`의 같은 영역에 두 모델의 3D 박스 꼭짓점을 각각 투영했습니다. [앱의 비교 코드](https://github.com/YooJuno/perception_studio/blob/965b2a3b94a31f76e0ddf82285c048f2b363e53a/src/driving_frame_compare.hpp)는 같은 클래스에서 수평 거리 2m 이내인 박스를 일대일로 연결합니다. A의 #4와 B의 #17은 중심 간 수평 거리가 0.0279m입니다. A의 #26은 대응하는 박스가 없습니다. 앱 화면 보기에서 원본 `differences.png`를 볼 수 있습니다.
 
 ## 보행자 평가
 

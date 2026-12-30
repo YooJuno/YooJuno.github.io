@@ -16,18 +16,18 @@ const runs = {
 const cases = {
   4: {
     name: '보행자 #4', run: runs.single,
-    decision: distance => `차에서 ${distance} 떨어진 보행자입니다. 어깨부터 발끝까지 두 박스가 거의 포개집니다.`,
-    check: '공식 라벨은 #4에서 0.44m, #26에서 1.23m 떨어져 있습니다. 더 가까운 #4를 정검출로 셌습니다.',
+    decision: distance => `두 센서 모두 좌전방 ${distance}에 있는 보행자를 검출했습니다.`,
+    check: '카메라 박스와 영상에 투영한 LiDAR 박스의 겹침 비율(IoU)이 기준값 30%를 넘어 같은 사람으로 연결했습니다.',
   },
   26: {
     name: '보행자 #26', run: runs.single,
-    decision: distance => `LiDAR가 ${distance} 거리에 잡은 박스는 출입문에 걸쳐 있습니다. 옆 사람과는 가장자리만 겹칩니다.`,
-    check: 'LiDAR 점수가 단독 검출 기준인 0.35를 넘어 박스가 남았습니다. 이 자리에 대응하는 보행자 라벨은 없어 오검출로 셌습니다.',
+    decision: distance => `LiDAR가 ${distance} 거리에서 검출한 #26은 카메라 박스와 겹치는 비율이 30% 미만이라 연결되지 않았습니다.`,
+    check: 'LiDAR 점수가 0.539로 단독 검출 기준인 0.35를 넘어 최종 결과에 남았습니다.',
   },
   23: {
     name: '차량 #23', run: runs.sequence,
-    decision: distance => `전방 ${distance}에 있는 픽업트럭입니다. LiDAR 점수는 0.35보다 낮지만 카메라에서도 같은 차를 찾았습니다.`,
-    check: '두 박스가 30% 이상 겹쳐 검출을 유지했습니다. 표시된 거리는 144번 프레임의 관측과 연결해 추적한 값입니다.',
+    decision: distance => `전방 ${distance}에 있는 픽업트럭입니다. LiDAR 점수는 0.288로 단독 검출 기준인 0.35에 못 미칩니다.`,
+    check: '카메라에서도 같은 차량을 검출해 박스를 유지했습니다. 이전 프레임의 관측과 연결해 위치를 갱신했습니다.',
   },
 }
 
@@ -93,8 +93,8 @@ function Road() {
         <p>전방 영상 · 노면 표시 후보 2곳</p>
       </div>
       <div className="mp-road-detail">
-        <h3>노면 위치</h3>
-        <p>왼쪽 윤곽 안에 LiDAR 점 110개, 오른쪽에 58개가 들어왔습니다. 이 점들의 좌표로 도로 위 위치를 잡습니다.</p>
+        <h3>노면 표시의 위치 추정</h3>
+        <p>전방 영상에서 찾은 두 영역에 LiDAR 점을 투영합니다. 왼쪽에 포함된 점 110개와 오른쪽의 58개로 각 영역의 실제 위치를 추정합니다.</p>
       </div>
     </div>
   )
@@ -139,11 +139,11 @@ export default function MobiusPipeline() {
       </div>
       <figcaption>
         <details>
-          <summary>판정 기준과 처리 시간</summary>
-          <p>점선은 LiDAR 박스의 꼭짓점 8개를 사진에 옮겨 그 점들을 감싼 사각형입니다. 점선과 실선이 겹친 넓이를 두 사각형이 차지하는 전체 넓이로 나눈 값이 IoU입니다.</p>
-          <p>Standard 설정에서는 같은 종류끼리 IoU 30% 이상일 때 연결합니다. 카메라 점수는 0.50 이상이어야 합니다. LiDAR 점수가 0.15 이상 0.35 미만이면 카메라 검출과 짝을 이뤄야 남습니다.</p>
-          <p>이 프레임 한 장을 처리하는 데 {run.duration}초 걸렸습니다. 카메라 {run.cameraMs.toLocaleString('ko-KR')}ms(OpenVINO GPU)와 LiDAR {run.lidarMs.toLocaleString('ko-KR')}ms(CPU)는 병렬로 실행한 시간입니다.</p>
-          <p>그림은 Möbius에서 실행한 결과로 그렸습니다. 박스 밖의 점은 일부만 표시했습니다. 공식 라벨은 추론이 끝난 뒤 검수에만 썼습니다.</p>
+          <summary>센서 융합 기준과 처리 시간</summary>
+          <p>실선은 카메라가 검출한 2D 박스입니다. 점선은 3D 박스의 꼭짓점 8개를 영상에 투영한 뒤 모두 포함하도록 그린 사각형입니다. 두 사각형의 교집합 면적을 합집합 면적으로 나눈 값이 IoU입니다.</p>
+          <p>Standard 설정에서는 카메라 점수가 0.50 이상인 박스만 사용합니다. 객체 종류가 같고 IoU가 30% 이상이면 카메라별로 일대일 연결합니다. LiDAR 점수가 0.15 이상 0.35 미만인 박스는 카메라와 연결됐을 때만 유지합니다.</p>
+          <p>이 프레임의 전체 처리 시간은 {run.duration}초입니다. 카메라 추론(OpenVINO GPU, {run.cameraMs.toLocaleString('ko-KR')}ms)과 LiDAR 추론(CPU, {run.lidarMs.toLocaleString('ko-KR')}ms)은 병렬로 실행했습니다.</p>
+          <p>그림은 Möbius에서 실행한 결과를 시각화한 것입니다. 박스 바깥의 점은 일부만 표시했습니다. 공식 라벨은 검출이 끝난 뒤 평가에만 사용했습니다.</p>
         </details>
         <small><a href="https://www.argoverse.org/av2.html">Argoverse 2 Sensor · Wilson 외</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></small>
       </figcaption>

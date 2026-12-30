@@ -15,8 +15,41 @@ function prefersReducedMotion() {
   return window.matchMedia(reducedMotionQuery).matches
 }
 
-export default function UtilityGallery({ screens }) {
-  const [index, setIndex] = useState(0)
+function FrameComparison({ comparison: { image, width, height, viewBox, models } }) {
+  return (
+    <span className="utility-frame-pair">
+      {models.map(({ label, boxes }) => (
+        <span key={label}>
+          <strong>{label}</strong>
+          <svg viewBox={viewBox} aria-hidden="true">
+            <image href={image} width={width} height={height} />
+            {boxes.map(({ id, corners, paired }) => {
+              const x = corners.slice(4).reduce((sum, point) => sum + point[0], 0) / 4
+              const y = Math.min(...corners.map(point => point[1])) - 12
+              const color = paired ? '#57e8ff' : '#ff85cc'
+              return (
+                <g key={id}>
+                  <g fill="none" stroke={color} strokeWidth="4" strokeDasharray={paired ? undefined : '12 6'}>
+                    <polygon points={corners.slice(0, 4).join(' ')} />
+                    <polygon points={corners.slice(4).join(' ')} />
+                    {corners.slice(0, 4).map(([x1, y1], i) => (
+                      <line key={i} x1={x1} y1={y1} x2={corners[i + 4][0]} y2={corners[i + 4][1]} />
+                    ))}
+                  </g>
+                  <text x={x} y={y} textAnchor="middle" fill={color} fontSize="35" fontWeight="650"
+                    stroke="#111820" strokeWidth="5" paintOrder="stroke">#{id}</text>
+                </g>
+              )
+            })}
+          </svg>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+export default function UtilityGallery({ screens, initialIndex = 0 }) {
+  const [index, setIndex] = useState(initialIndex)
   const [expanded, setExpanded] = useState(false)
   const viewer = useRef(null)
   const strip = useRef(null)
@@ -56,9 +89,11 @@ export default function UtilityGallery({ screens }) {
       <figure className="utility-gallery-figure" id={screen.id}>
         <div className="utility-gallery-viewer" ref={viewer} onKeyDown={onKeyDown}>
           <button className={`utility-gallery-stage${multiple ? '' : ' is-single'}`} type="button"
-            onClick={() => setExpanded(true)} aria-label={`${screen.title} 화면 확대`} aria-haspopup="dialog" {...swipe}>
-            <img key={stageImage} src={stageImage} alt={screen.alt} width={screen.width} height={screen.height} decoding="async" fetchpriority={index === 0 ? 'high' : 'auto'} />
-            <span className="utility-gallery-enlarge">확대 ↗</span>
+            onClick={() => setExpanded(true)} aria-label={screen.comparison ? `${screen.title} 앱 화면 보기` : `${screen.title} 화면 확대`} aria-haspopup="dialog" {...swipe}>
+            {screen.comparison
+              ? <FrameComparison comparison={screen.comparison} />
+              : <img key={stageImage} src={stageImage} alt={screen.alt} width={screen.width} height={screen.height} decoding="async" fetchpriority={index === 0 ? 'high' : 'auto'} />}
+            <span className="utility-gallery-enlarge">{screen.comparison ? '앱 화면 보기' : '확대'} ↗</span>
           </button>
           {multiple && <>
             <GalleryArrow previous move={move} />

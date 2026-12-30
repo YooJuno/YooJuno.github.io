@@ -74,7 +74,7 @@ export const ROUTE_META = {
   },
   '/utilities/mobius': {
     title: 'Möbius',
-    description: '카메라와 LiDAR로 차량과 보행자를 검출하고 추적하는 데스크톱 앱. Argoverse 2의 같은 장면에서 CenterPoint tiny와 TransFusion이 찾은 보행자와 놓친 보행자를 비교했습니다.',
+    description: '카메라와 LiDAR를 융합해 3D 객체를 검출하고 추적하는 데스크톱 앱. Argoverse 2 주행 기록에서 CenterPoint tiny와 TransFusion의 검출 결과를 비교합니다.',
   },
   '/utilities/lidar-studio': {
     title: 'LiDAR Studio',
