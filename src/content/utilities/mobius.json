@@ -2,12 +2,12 @@
   "id": "mobius",
   "title": "Möbius",
   "route": "/utilities/mobius",
-  "summary": "주행 영상과 LiDAR 점군에서 3D 객체를 검출·추적하고, 같은 프레임에서 모델별 오검출과 미검출을 비교합니다.",
+  "summary": "주행 영상과 LiDAR 점군을 한 화면에 띄워 놓고, 같은 장면에서 여러 모델의 검출·추적 결과를 비교하는 데스크톱 앱입니다.",
   "github": "https://github.com/YooJuno/perception_studio",
   "installUrl": "https://github.com/YooJuno/perception_studio#시작하기",
   "platforms": ["Ubuntu", "Windows", "macOS"],
   "tech": ["C++", "Dear ImGui", "OpenCV", "Python", "ONNX Runtime"],
-  "purpose": "가게 앞에 서 있는 사람 옆에 보행자 박스가 하나 더 생겼습니다. LiDAR 모델을 바꾸자 이 박스가 사라졌지만, 다른 보행자 다섯 명도 함께 놓쳤습니다. 모델을 바꿀 때마다 이런 차이가 어디서 생기는지 확인하고 싶었습니다. 그래서 한 프레임에 두 결과를 겹쳐 보고, 의심스러운 박스를 영상과 점군에서 바로 확인할 수 있게 만들었습니다.",
+  "purpose": "가게 앞에 빨간 옷을 입은 사람은 한 명인데 보행자 박스가 두 개 생겼습니다. 하나는 사람을, 다른 하나는 옆 출입문을 감쌌습니다. LiDAR 모델을 바꾸니 출입문 쪽 박스가 사라졌습니다. 이때 다른 보행자까지 놓치진 않았는지 보려고 두 결과를 같은 프레임에 겹쳐 봤습니다.",
   "screens": [
     {
       "id": "scene",
@@ -16,7 +16,7 @@
       "width": 1450,
       "height": 850,
       "alt": "왼쪽에는 전방 영상과 3D 점군, 오른쪽에는 자차 주변의 차량과 보행자를 표시한 Möbius Scene 3D",
-      "caption": "Argoverse 2의 145번째 프레임입니다. 오른쪽 차량과 보행자는 왼쪽 영상과 점군을 입력해 얻은 모델의 검출 결과입니다.",
+      "caption": "Argoverse 2 주행 기록을 14.40초에서 멈췄습니다. 왼쪽은 그때 들어온 영상과 점군, 오른쪽은 Möbius에서 검출한 차량과 보행자입니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
@@ -27,7 +27,7 @@
       "width": 1450,
       "height": 850,
       "alt": "Analysis에서 YOLOX-s와 CenterPoint tiny를 선택하고 카메라 영상과 점군에 검출 박스를 표시한 화면",
-      "caption": "카메라는 YOLOX-s, LiDAR는 CenterPoint tiny로 설정했습니다. 영상 위의 작은 점은 카메라 좌표로 투영한 LiDAR 반사점입니다.",
+      "caption": "카메라에는 YOLOX-s, LiDAR에는 CenterPoint tiny를 썼습니다. 영상 위에 LiDAR 점을 겹쳐 두면 박스 안에 실제로 어떤 물체가 있는지 보입니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
@@ -38,7 +38,7 @@
       "width": 1450,
       "height": 850,
       "alt": "CenterPoint tiny와 TransFusion의 결과를 겹쳐 표시하고 차량, 보행자, 트럭별로 대응 개수를 집계한 표",
-      "caption": "LiDAR 모델만 TransFusion으로 바꿨습니다. A의 36개와 B의 21개 중 서로 짝을 이룬 박스는 21개입니다.",
+      "caption": "LiDAR 모델만 TransFusion으로 바꿔 다시 돌렸습니다. 두 모델이 공통으로 찾은 물체는 21개, CenterPoint tiny만 찾은 물체는 15개입니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
@@ -49,7 +49,7 @@
       "width": 1450,
       "height": 850,
       "alt": "왼쪽 전방 카메라의 가게 입구와 흰 차 부근에 A에서만 검출된 박스를 분홍색 점선으로 표시한 화면",
-      "caption": "Differences를 켜면 A에만 있는 15개가 남습니다. 왼쪽 전방 카메라에서 가게 입구의 분홍색 점선 박스를 확인했습니다.",
+      "caption": "Differences를 켜고 왼쪽 전방 카메라를 골랐습니다. 가게 앞에 서 있는 사람 바로 왼편에 분홍색 점선 박스가 남았습니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
@@ -60,7 +60,7 @@
       "width": 1450,
       "height": 850,
       "alt": "가게 앞에서 붉은색 상의를 입은 사람을 감싼 파란색 3D 박스와 4번 보행자 후보의 편집 항목",
-      "caption": "4번 박스가 붉은색 옷을 입은 사람을 감쌉니다. 왼쪽 전방 카메라에서도 같은 위치에 보행자가 검출됐습니다.",
+      "caption": "먼저 #4를 골라 확대했습니다. 파란 박스 안에 빨간 옷을 입은 사람의 머리부터 발끝까지 들어옵니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     },
@@ -71,30 +71,31 @@
       "width": 1450,
       "height": 850,
       "alt": "같은 영상에서 붉은색 옷을 입은 사람 왼편의 출입문을 감싼 26번 보행자 후보",
-      "caption": "같은 배율에서 26번 박스를 선택했습니다. 박스가 출입문 쪽에 놓여 있고, 대응하는 카메라 검출도 없습니다.",
+      "caption": "배율을 그대로 두고 #26으로 바꿨습니다. 박스가 출입문으로 옮겨 갑니다. 카메라가 이 근처에서 찾은 사람은 여전히 한 명입니다.",
       "annotations": [],
       "source": { "label": "Argoverse 2 Sensor · Wilson 외 · CC BY-NC-SA 4.0", "url": "https://www.argoverse.org/av2.html" }
     }
   ],
   "examples": [
     {
-      "title": "같은 프레임에서 LiDAR 모델 바꾸기",
-      "input": "Argoverse 2 Sensor 주행 녹화, 145번째 프레임(14.40초)",
+      "title": "LiDAR 모델 비교",
+      "input": "Argoverse 2 Sensor · 145번째 프레임(14.40초)",
       "steps": [
         "Datasets → Camera + LiDAR에서 녹화를 열고 Ctrl+G로 145번 프레임에 이동합니다.",
-        "Analysis → Models에서 YOLOX-s, CenterPoint tiny, Standard를 선택합니다. Run on this frame으로 추론한 뒤 Pin as A로 고정합니다.",
-        "LiDAR만 TransFusion으로 바꾸고 Run B on this frame을 누릅니다.",
+        "Analysis → Models에서 YOLOX-s, CenterPoint tiny, Standard를 선택합니다.",
+        "Run on this frame으로 실행하고 Pin as A로 결과를 고정합니다.",
+        "LiDAR 모델만 TransFusion으로 바꾸고 Run B on this frame을 누릅니다.",
         "Differences를 켜고 Front left 카메라에서 가게 입구를 확인합니다."
       ],
       "result": "A에만 표시된 박스는 보행자 12개, 승용차 2개, 트럭 1개입니다.",
-      "note": "Differences는 두 결과의 차이를 표시합니다. 오검출 판정에는 별도의 기준이 필요합니다."
+      "note": "이 15개에는 A가 잘못 찾은 물체와 B가 놓친 물체가 섞여 있습니다."
     },
     {
-      "title": "보행자 박스 검수와 내보내기",
-      "input": "비교 화면의 A 결과에서 선택한 3D 라벨 후보",
+      "title": "3D 라벨 검수",
+      "input": "A에서 검출한 보행자 #4와 #26",
       "steps": [
         "Label A를 누르고 Isolate를 켭니다. 4번과 26번을 번갈아 선택해 영상과 점군을 확인합니다.",
-        "필요하면 Adjust 3D box에서 위치·크기·방향을 수정하고 Approve 또는 Reject로 판정합니다.",
+        "필요하면 Adjust 3D box에서 위치·크기·방향을 수정합니다. 사람을 감싼 #4는 Approve, 출입문에 걸친 #26은 Reject를 선택합니다.",
         "Save revision으로 저장한 뒤 Export approved를 누릅니다."
       ],
       "result": "승인한 3D 박스와 검출 근거가 JSON 파일에 담깁니다.",
@@ -105,31 +106,37 @@
     {
       "id": "pedestrians",
       "title": "보행자 검출 비교",
-      "description": "같은 프레임에서 자차 반경 30m 안의 보행자만 따로 집계했습니다. 공식 주석은 11개입니다. 주석과 검출 박스의 중심이 수평 거리 기준 2m 이내이면 일대일로 짝을 지었습니다.",
+      "description": "145번째 프레임에서 차를 중심으로 반경 30m 안에 보행자가 11명 있었습니다. 카메라는 YOLOX-s로 고정하고 LiDAR 모델만 바꿔 두 번 돌렸습니다. 이전 프레임의 추적 기록은 두 번 모두 비웠습니다.",
+      "table": {
+        "columns": ["LiDAR 모델", "검출", "정검출", "오검출", "미검출"],
+        "rows": [
+          ["A · CenterPoint tiny", 14, 8, 6, 3],
+          ["B · TransFusion", 3, 3, 0, 8]
+        ]
+      },
       "items": [
-        { "name": "A · CenterPoint tiny", "description": "검출한 14개 중 8개가 주석과 일치했습니다. 미검출 3건, 오검출 6건입니다." },
-        { "name": "B · TransFusion", "description": "검출한 3개가 모두 주석과 일치했습니다. 오검출은 없었고 8명을 놓쳤습니다." },
-        { "name": "가게 입구", "description": "4번과 26번 모두 같은 보행자 주석에서 2m 안에 있었습니다. 더 가까운 4번(0.44m)이 이 주석과 연결됐습니다. 26번(1.23m)은 주변에 짝을 지을 다른 주석이 없어 오검출로 집계됐습니다." }
+        { "name": "모델을 바꾼 뒤", "description": "TransFusion으로 바꾸자 출입문을 포함한 오검출 6건이 사라졌습니다. 대신 보행자 11명 중 8명을 놓쳤습니다." },
+        { "name": "집계 기준", "description": "검출 박스와 Argoverse 2 공식 라벨의 중심을 지면에 투영한 뒤, 2m 안에서 하나씩 짝을 지었습니다. #4와 #26처럼 두 박스가 같은 사람을 가리키면 한쪽만 정검출로 셉니다." }
       ],
-      "note": "이 수치는 Argoverse 2의 한 프레임에서 측정한 결과입니다. 추적 이력이나 장면이 달라지면 결과도 달라집니다."
+      "note": "표는 한 프레임의 보행자만 센 결과입니다. 위 화면의 36개와 21개에는 30m 밖의 물체와 차량도 포함됩니다."
     }
   ],
   "features": [
-    { "title": "데이터셋 관리", "description": "카메라, LiDAR, 두 센서가 함께 있는 녹화를 구분해 찾습니다. 선택한 녹화에 맞춰 영상과 점군을 엽니다." },
-    { "title": "점군 분석", "description": "점에 카메라 색상이나 반사 강도를 입힙니다. 지면을 분리하고 관심 영역 안의 점을 골라 저장할 수 있습니다." },
+    { "title": "녹화 목록", "description": "카메라만 있는 녹화, LiDAR만 있는 녹화, 두 센서를 함께 기록한 녹화를 골라 엽니다." },
+    { "title": "점군 보기", "description": "반사 강도나 카메라에서 읽은 색으로 점을 표시합니다. 지면을 걷어내거나 선택한 영역만 잘라 저장할 수 있습니다." },
     { "title": "추적 오류 탐색", "description": "Analysis → Failures에서 같은 객체의 연속된 오류를 묶어 보여 줍니다. 항목을 누르면 해당 프레임과 객체가 보이는 카메라가 열립니다." },
     { "title": "센서 장애 시험", "description": "같은 녹화에 카메라 프레임 누락이나 보정 각도 오차를 적용하고, 미검출이나 추적 ID 변경이 늘어난 구간을 찾습니다." }
   ],
   "overview": [
-    "카메라 검출기는 이미지에 2D 박스를, LiDAR 검출기는 점군에 3D 박스를 만듭니다. 두 결과를 연결하려면 먼저 어느 박스가 같은 물체를 가리키는지 찾아야 합니다."
+    "145번째 프레임에서 왼쪽 전방 카메라는 LiDAR보다 22.7ms, 정면 카메라는 10.2ms 먼저 촬영했습니다. 같은 프레임 번호로 묶인 센서도 촬영 시각은 조금씩 다릅니다."
   ],
   "architecture": [
-    { "label": "투영", "detail": "센서 간 위치와 회전, 카메라 내부 파라미터를 이용해 3D 박스의 꼭짓점을 영상 좌표로 옮깁니다." },
-    { "label": "융합", "detail": "두 검출의 객체 종류를 비교하고 영상에서 두 박스가 얼마나 겹치는지 계산합니다. 가게 앞 4번 박스는 카메라 검출과의 겹침 비율(IoU)이 약 0.75였습니다." },
-    { "label": "추적", "detail": "연속 재생에서는 이전 프레임의 위치와 속도로 현재 위치를 예측하고 새 관측과 연결해 객체 ID를 유지합니다." }
+    { "label": "시간 동기화", "detail": "현재 LiDAR 스캔 시각을 기준으로 직전 75ms 안의 보정된 영상만 고릅니다. 이 프레임에서는 카메라 7대 중 4대가 조건을 만족했습니다." },
+    { "label": "센서 융합", "detail": "센서 간 위치와 회전, 카메라 내부 파라미터로 3D 박스의 꼭짓점을 영상에 투영합니다. 같은 종류의 후보끼리 카메라별로 한 번씩만 짝을 짓습니다." },
+    { "label": "객체 추적", "detail": "연속 재생에서는 자차의 이동을 보정한 뒤, 이전 위치와 속도로 예측한 객체 위치에 현재 관측을 연결해 ID를 유지합니다." }
   ],
   "decisions": [
-    { "title": "추론과 검수의 입력 분리", "description": "두 모델 모두 같은 프레임에서 추적 이력 없이 실행했습니다. 공식 3D 주석은 추론이 끝난 뒤 오검출과 미검출을 셀 때만 사용했습니다." }
+    { "title": "추적 이력", "description": "연속으로 재생했을 때 TransFusion이 145번 프레임에 표시한 객체는 22개였습니다. 같은 프레임만 따로 돌렸을 때는 21개였습니다. 모델끼리 비교할 때는 양쪽 모두 같은 시점에서 추적을 시작합니다." }
   ],
   "api": [],
   "compatibility": [
@@ -150,6 +157,7 @@
     { "label": "Scene과 모델 비교", "path": "src/driving_studio_ui.cpp" },
     { "label": "검출·추적 파이프라인", "path": "tools/driving_perception.py" },
     { "label": "카메라와 LiDAR 대응", "path": "tools/fusion_association.py" },
+    { "label": "도로 인식", "path": "tools/driving_live_road.py" },
     { "label": "오류 집계", "path": "tools/driving_detection_failures.py" },
     { "label": "박스 매칭", "path": "tools/surround_metrics.py" },
     { "label": "3D 라벨 편집", "path": "src/driving_scene_labels.cpp" }

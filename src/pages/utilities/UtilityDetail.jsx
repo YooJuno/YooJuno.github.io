@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getUtility, utilities } from '../../lib/utilities'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
@@ -8,12 +8,15 @@ import NotFound from '../NotFound'
 import '../../styles/pages/webservice.css'
 import '../../styles/pages/utilities.css'
 
+const MobiusPipeline = lazy(() => import('./MobiusPipeline'))
+
 function UtilityArticle({ utility }) {
   const location = useLocation()
   const index = utilities.indexOf(utility)
   const previous = utilities[index - 1]
   const next = utilities[index + 1]
   const localSource = utility.sourceState === 'local'
+  const hasPipeline = utility.id === 'mobius'
   const analysis = utility.analysis ?? []
   const examples = utility.examples ?? []
   useDocumentTitle()
@@ -30,6 +33,23 @@ function UtilityArticle({ utility }) {
     }
   }, [location.hash, location.key])
 
+  const usage = examples.length > 0 && (
+    <section className="utility-section" id="examples" aria-labelledby="examples-heading">
+      <h2 id="examples-heading" tabIndex={-1}>사용 예시</h2>
+      <div className="utility-section-body utility-examples">
+        {examples.map(example => (
+          <article className="utility-example" key={example.title}>
+            <h3>{example.title}</h3>
+            <p className="utility-example-input"><strong>입력</strong>{example.input}</p>
+            <ol>{example.steps.map(step => <li key={step}>{step}</li>)}</ol>
+            <p className="utility-example-result"><strong>출력·동작</strong>{example.result}</p>
+            <p className="utility-example-note">{example.note}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+
   return (
     <main className="section utility-detail" id="main-content" tabIndex={-1}>
       <div className="container">
@@ -44,6 +64,7 @@ function UtilityArticle({ utility }) {
               ? <a className="btn primary" href={utility.installUrl} target="_blank" rel="noopener noreferrer">설치 방법 ↗</a>
               : <a className="btn primary" href={utility.buildUrl} target="_blank" rel="noopener noreferrer" aria-describedby="utility-build-note">빌드 파일 ↗</a>)}
             <a className="utility-repository" href={utility.github} target="_blank" rel="noopener noreferrer"><GitHubMark /> GitHub <span aria-hidden="true">↗</span></a>
+            {hasPipeline && <Link className="utility-repository" to="#pipeline">인지 파이프라인 ↓</Link>}
           </div>
           {!utility.downloadUrl && !utility.installUrl && <p className="utility-build-note" id="utility-build-note">GitHub Actions의 Artifacts에서 제공합니다. 다운로드에는 GitHub 로그인이 필요합니다.</p>}
           <dl className="utility-facts"><div><dt>지원 환경</dt><dd>{utility.platforms.join(' · ')}</dd></div><div><dt>기술</dt><dd>{utility.tech.join(' · ')}</dd></div></dl>
@@ -56,22 +77,16 @@ function UtilityArticle({ utility }) {
           <div className="utility-section-body"><p>{utility.purpose}</p></div>
         </section>
 
-        {examples.length > 0 && (
-          <section className="utility-section" id="examples" aria-labelledby="examples-heading">
-            <h2 id="examples-heading" tabIndex={-1}>사용 예시</h2>
-            <div className="utility-section-body utility-examples">
-              {examples.map(example => (
-                <article className="utility-example" key={example.title}>
-                  <h3>{example.title}</h3>
-                  <p className="utility-example-input"><strong>입력</strong>{example.input}</p>
-                  <ol>{example.steps.map(step => <li key={step}>{step}</li>)}</ol>
-                  <p className="utility-example-result"><strong>출력·동작</strong>{example.result}</p>
-                  <p className="utility-example-note">{example.note}</p>
-                </article>
-              ))}
-            </div>
+        {hasPipeline && (
+          <section className="utility-section utility-pipeline" id="pipeline" aria-labelledby="pipeline-heading">
+            <h2 id="pipeline-heading" tabIndex={-1}>인지 파이프라인</h2>
+            <Suspense fallback={<p role="status">추론 사례를 불러오는 중…</p>}>
+              <MobiusPipeline />
+            </Suspense>
           </section>
         )}
+
+        {!hasPipeline && usage}
 
         {analysis.map(section => (
           <section className="utility-section utility-analysis" key={section.id} id={section.id} aria-labelledby={`analysis-${section.id}-heading`}>
@@ -80,6 +95,19 @@ function UtilityArticle({ utility }) {
             </div>
             <div className="utility-section-body">
               <p>{section.description}</p>
+              {section.table && (
+                <table className="utility-analysis-table" aria-label={section.title}>
+                  <thead><tr>{section.table.columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+                  <tbody>
+                    {section.table.rows.map(([model, ...values]) => (
+                      <tr key={model}>
+                        <th scope="row">{model}</th>
+                        {values.map((value, i) => <td key={section.table.columns[i + 1]}>{value}</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
               <dl className="utility-analysis-list">
                 {section.items.map(item => (
                   <div key={item.name}>
@@ -92,6 +120,8 @@ function UtilityArticle({ utility }) {
             </div>
           </section>
         ))}
+
+        {hasPipeline && usage}
 
         <section className="utility-section" aria-labelledby="features-heading">
           <h2 id="features-heading">주요 기능</h2>
