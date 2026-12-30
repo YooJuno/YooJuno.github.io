@@ -14,6 +14,7 @@
 - `limitations`: 미지원 기능과 자동 시험·실장비 확인의 차이.
 - `downloadUrl`: 이미 배포 파일이 있는 GitHub Releases 주소. 없다면 생략합니다.
 - `buildUrl`, `distributionNote`: OS·CPU별 자동 빌드, 태그 릴리스 조건, 서명·공증과 지원 범위.
+- `installUrl`: 소스에서 직접 빌드하는 프로그램은 `buildUrl` 대신 설치 안내 주소를 넣습니다. 이 경우 상단에는 ‘설치 방법’ 링크가 표시됩니다.
 - `revision`, `reviewedAt`, `sources`: 확인한 전체 커밋 SHA·검토 시각·실제 소스 경로.
 - `sourceNote`: 캡처 방법·검증하지 않은 항목·자산 출처. 본문의 기능 설명과 분리해 검토 기록에 모읍니다.
 - `readings`: 선택 항목. 원리·구현을 설명한 블로그 글의 `title`·`slug` 목록이며, 검사에서 글의 존재와 중복 주소를 확인합니다.

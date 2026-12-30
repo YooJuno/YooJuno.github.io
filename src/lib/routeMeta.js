@@ -70,7 +70,11 @@ export const ROUTE_META = {
   },
   '/utilities': {
     title: '유틸리티',
-    description: '직접 쓰기 위해 만든 LiDAR 분석·지도 편집·시스템 관리 프로그램의 목적, 사용 화면과 구현.',
+    description: '직접 만든 카메라·LiDAR 인지 분석, 지도 편집, 시스템 관리 프로그램의 사용 화면과 구현.',
+  },
+  '/utilities/mobius': {
+    title: 'Möbius',
+    description: '카메라와 LiDAR로 주행 장면의 3D 객체를 검출하고 추적하는 데스크톱 앱. Argoverse 2에서 CenterPoint와 TransFusion의 보행자 검출을 비교하고 오검출을 확인합니다.',
   },
   '/utilities/lidar-studio': {
     title: 'LiDAR Studio',

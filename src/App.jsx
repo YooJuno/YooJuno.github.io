@@ -94,6 +94,7 @@ const NAV_SECTIONS = [
     to: '/utilities',
     label: '유틸리티',
     items: [
+      { to: '/utilities/mobius', label: 'Möbius' },
       { to: '/utilities/lidar-studio', label: 'LiDAR Studio' },
       { to: '/utilities/map-editor', label: 'Map Editor' },
       { to: '/utilities/ubuntu-status-bar', label: 'Ubuntu Status Bar' },

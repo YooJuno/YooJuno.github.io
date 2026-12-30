@@ -14,9 +14,10 @@ export function validateUtilities(root) {
     const check = (valid, message) => {
       if (!valid) throw new Error(`${filename}: ${message}`)
     }
-    for (const field of ['id', 'title', 'summary', 'purpose', 'github', 'revision', 'distributionNote', 'buildUrl']) {
+    for (const field of ['id', 'title', 'summary', 'purpose', 'github', 'revision', 'distributionNote']) {
       check(typeof entry[field] === 'string' && entry[field].trim(), `${field} 값을 확인하세요.`)
     }
+    check(entry.buildUrl || entry.installUrl, '빌드 파일 또는 소스 설치 안내 주소를 입력하세요.')
     check(entry.id === filename.slice(0, -5) && !ids.has(entry.id), '파일 이름과 ID 또는 중복 ID를 확인하세요.')
     ids.add(entry.id)
     check(entry.route === `/utilities/${entry.id}` && ROUTE_META[entry.route], '라우트와 메타데이터를 확인하세요.')
@@ -83,7 +84,7 @@ export function validateUtilities(root) {
         check(typeof target[field] === 'string' && target[field].trim(), `지원 환경의 ${field} 값을 입력하세요.`)
       }
     }
-    for (const field of ['github', 'site', 'downloadUrl', 'buildUrl']) {
+    for (const field of ['github', 'site', 'downloadUrl', 'buildUrl', 'installUrl']) {
       if (entry[field]) check(new URL(entry[field]).protocol === 'https:', `${field}는 실제 HTTPS 주소여야 합니다.`)
     }
     const screenIds = new Set()

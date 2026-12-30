@@ -40,10 +40,12 @@ function UtilityArticle({ utility }) {
           <div className="utility-header-actions">
             {utility.site && <a className="btn primary" href={utility.site} target="_blank" rel="noopener noreferrer">웹에서 사용 ↗</a>}
             {utility.downloadUrl && <a className={`btn${utility.site ? '' : ' primary'}`} href={utility.downloadUrl} target="_blank" rel="noopener noreferrer">다운로드 ↗</a>}
-            {!utility.downloadUrl && <a className="btn primary" href={utility.buildUrl} target="_blank" rel="noopener noreferrer" aria-describedby="utility-build-note">빌드 파일 ↗</a>}
+            {!utility.downloadUrl && (utility.installUrl
+              ? <a className="btn primary" href={utility.installUrl} target="_blank" rel="noopener noreferrer">설치 방법 ↗</a>
+              : <a className="btn primary" href={utility.buildUrl} target="_blank" rel="noopener noreferrer" aria-describedby="utility-build-note">빌드 파일 ↗</a>)}
             <a className="utility-repository" href={utility.github} target="_blank" rel="noopener noreferrer"><GitHubMark /> GitHub <span aria-hidden="true">↗</span></a>
           </div>
-          {!utility.downloadUrl && <p className="utility-build-note" id="utility-build-note">GitHub Actions의 Artifacts에서 제공합니다. 다운로드에는 GitHub 로그인이 필요합니다.</p>}
+          {!utility.downloadUrl && !utility.installUrl && <p className="utility-build-note" id="utility-build-note">GitHub Actions의 Artifacts에서 제공합니다. 다운로드에는 GitHub 로그인이 필요합니다.</p>}
           <dl className="utility-facts"><div><dt>지원 환경</dt><dd>{utility.platforms.join(' · ')}</dd></div><div><dt>기술</dt><dd>{utility.tech.join(' · ')}</dd></div></dl>
         </header>
 
@@ -112,7 +114,9 @@ function UtilityArticle({ utility }) {
           <div className="utility-section-body">
             <table className="utility-compatibility"><caption className="visually-hidden">{utility.title} 플랫폼별 실행 형식과 지원 범위</caption><thead><tr><th scope="col">환경</th><th scope="col">형식</th><th scope="col">지원 범위</th></tr></thead><tbody>{utility.compatibility.map(target => <tr key={target.environment}><th scope="row">{target.environment}</th><td>{target.format}</td><td>{target.note}</td></tr>)}</tbody></table>
             <ul className="utility-limitations">{utility.limitations.map(limitation => <li key={limitation}>{limitation}</li>)}</ul>
-            <details className="utility-disclosure"><summary>자동 빌드·배포</summary><p>{utility.distributionNote}</p><a href={utility.buildUrl} target="_blank" rel="noopener noreferrer">GitHub Actions 확인 ↗</a></details>
+            {utility.buildUrl
+              ? <details className="utility-disclosure"><summary>자동 빌드·배포</summary><p>{utility.distributionNote}</p><a href={utility.buildUrl} target="_blank" rel="noopener noreferrer">GitHub Actions 확인 ↗</a></details>
+              : <p>{utility.distributionNote}</p>}
           </div>
         </section>
 
