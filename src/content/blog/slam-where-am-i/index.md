@@ -1,18 +1,26 @@
 ---
-title: "SLAM의 위치 추정과 지도 작성"
+title: "ORB-SLAM 논문 리뷰"
 slug: "slam-where-am-i"
 date: "2024-08-30"
+updated: "2026-12-31"
 category: "Perception"
 tags:
   - SLAM
+  - ORB-SLAM
   - Localization
   - Mapping
   - Robotics
   - Computer Vision
-summary: "Visual SLAM·LiDAR SLAM의 원리와 처리 과정."
+summary: "단안 카메라의 ORB 특징점으로 자세를 추정하고 지도를 갱신하는 과정. Tracking, Local Mapping, Loop Closing."
 ---
 
-# SLAM? ⇒ Where Am I?
+**ORB-SLAM**은 영상에서 같은 ORB 특징점을 추적해 카메라의 움직임과 주변의 3D 구조를 함께 추정한다. [Mur-Artal 외, 2015](https://arxiv.org/abs/1502.00956)
+
+<dl class="algorithm-io">
+<dt>분류</dt><dd>단안 Visual SLAM · 특징점 기반</dd>
+<dt>입력</dt><dd>연속 단안 영상, 카메라 내부 파라미터와 왜곡 계수</dd>
+<dt>출력</dt><dd>카메라 궤적, 키프레임, 3D 특징점 지도. 단안만으로는 절대 축척을 결정할 수 없다.</dd>
+</dl>
 
 ## Simultaneous Localization And Mapping
 
@@ -219,15 +227,15 @@ https://jaehoon-daddy.tistory.com/48
 
 ## SLAM Pipeline
 
-아래 예시는 ORB feature를 사용하는 ORB-SLAM에 대한 내용임.
+ORB-SLAM은 추적, 로컬 매핑, 루프 검출을 별도 스레드에서 실행한다.
 
 <div id="tracking-local-mapping-loop-closing-세-개의-쓰레드로-구성" class="post-heading-anchor" aria-hidden="true"></div>
 
 ### Tracking · Local Mapping · Loop Closure
 
-![](./image_6-1.png)
+![원 논문의 Tracking, Local Mapping, Loop Closing과 공유 지도](./image_6-1.png)
 
-[출처] https://www.researchgate.net/figure/ORB-SLAM-system-overview-showing-all-the-steps-performed-by-the-tracking-local-mapping_fig1_271823237
+*Mur-Artal, Montiel, Tardós · [ORB-SLAM, 그림 1](https://arxiv.org/pdf/1502.00956#page=4) · IEEE Transactions on Robotics, 2015*
 
 ### 1. Tracking
 

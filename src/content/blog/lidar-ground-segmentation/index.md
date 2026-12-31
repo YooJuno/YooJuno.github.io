@@ -1,5 +1,5 @@
 ---
-title: "Ground Segmentation — GSeg3D·FugSeg"
+title: "GSeg3D와 FugSeg 지면 분할 비교"
 slug: "lidar-ground-segmentation"
 date: "2026-11-12"
 createdAt: "2026-11-12T06:21:09+09:00"
@@ -20,7 +20,7 @@ LiDAR ground segmentation은 포인트 클라우드에서 **지면에 해당하�
 
 **LiDAR 시리즈**
 
-- **Ground Segmentation — GSeg3D·FugSeg** — 현재 글
+- **GSeg3D와 FugSeg 지면 분할 비교** — 현재 글
 - [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)
 - [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)
 

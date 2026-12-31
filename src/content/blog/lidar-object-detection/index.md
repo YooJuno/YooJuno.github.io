@@ -1,5 +1,5 @@
 ---
-title: "3D Object Detection — CenterPoint"
+title: "CenterPoint 3D 객체 검출"
 slug: "lidar-object-detection"
 date: "2026-11-15"
 createdAt: "2026-11-15T16:42:28+09:00"

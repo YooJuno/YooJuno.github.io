@@ -16,9 +16,9 @@ LiDAR Studio의 Euclidean 3D·Projected XY 구현을 기준으로 거리 조건,
 
 **LiDAR 시리즈**
 
-- [Ground Segmentation — GSeg3D·FugSeg](/blog/lidar-ground-segmentation/)
+- [GSeg3D와 FugSeg 지면 분할 비교](/blog/lidar-ground-segmentation/)
 - **포인트 클라우드 클러스터링** — 현재 글
-- [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)
+- [CenterPoint 3D 객체 검출](/blog/lidar-object-detection/)
 
 ## 1. 입력과 출력
 
@@ -206,4 +206,4 @@ clustering:
 - [Ester 외, DBSCAN, KDD 1996](https://cdn.aaai.org/KDD/1996/KDD96-037.pdf), [Open3D 구현 사용법](https://www.open3d.org/docs/release/tutorial/geometry/pointcloud.html#dbscan-clustering): 밀도 조건·잡음 라벨과의 비교.
 - [화면 출처·데이터 이용 조건](/content/images/blog/lidar-study/SOURCE.md): 공개 예제, 캡처 조건, 원본 고지.
 
-**다음 글:** [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)
+**다음 글:** [CenterPoint 3D 객체 검출](/blog/lidar-object-detection/)

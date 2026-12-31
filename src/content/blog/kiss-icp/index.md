@@ -3,6 +3,7 @@ title: "KISS-ICP"
 slug: "kiss-icp"
 date: "2026-11-20"
 createdAt: "2026-11-20T23:31:33+09:00"
+updated: "2026-12-31"
 category: "Perception"
 tags:
   - LiDAR
@@ -12,7 +13,15 @@ tags:
 summary: "ICP의 대응점과 자세 갱신, KISS-ICP의 scan deskewing·adaptive correspondence threshold, 실제 LiDAR 오도메트리 영상."
 ---
 
-## ICP란
+**KISS-ICP**는 현재 스캔을 이전 스캔으로 만든 로컬 맵에 [point-to-point ICP](/blog/icp/)로 맞춰 LiDAR의 움직임을 추정한다.
+
+<dl class="algorithm-io">
+<dt>분류</dt><dd>3D LiDAR 오도메트리 · 스캔과 로컬 맵 정합</dd>
+<dt>입력</dt><dd>연속 3D 포인트 클라우드, 스캔 왜곡 보정에 쓰는 포인트별 시각</dd>
+<dt>출력</dt><dd>첫 스캔 기준 LiDAR 위치(X, Y, Z)와 회전(롤, 피치, 요)</dd>
+</dl>
+
+## ICP 정합
 
 ICP는 **Iterative Closest Point**의 약자다. 서로 다른 위치에서 찍은 두 점군을 같은 좌표계에 맞추는 방법이다. 예를 들어 LiDAR가 기둥 앞에서 오른쪽으로 움직이면 같은 기둥도 다음 스캔에서는 센서 기준으로 왼쪽에 찍힌다. ICP는 두 관측이 겹치도록 현재 스캔을 얼마나 이동하고 회전해야 하는지 계산한다. [논문 II][paper]
 
@@ -34,7 +43,15 @@ KISS는 논문에서 **Keep It Small and Simple**을 뜻한다. KISS-ICP는 poin
 | 스캔 정합 | 직전 이동량으로 예측한 자세에서 point-to-point ICP 반복 | 보정된 센서 자세 |
 | 갱신 | 보정된 자세로 참조 점군을 갱신하고 예측 오차를 누적 | 다음 스캔의 참조 점군과 대응 거리 |
 
-## 실제 LiDAR 오도메트리 GIF
+## 로컬 맵 갱신
+
+1. 첫 스캔의 센서 좌표계를 기준으로 정하고 초기 자세를 단위 변환으로 둔다. 첫 포인트 클라우드가 로컬 맵의 시작이다.
+2. 다음 스캔을 예측 자세로 옮겨 로컬 맵에 맞춘다. 정합 결과는 현재 LiDAR에서 시작 좌표계로의 변환이다.
+3. 보정한 자세로 새 포인트를 맵에 넣는다. 복셀마다 포인트 수를 제한하고 센서에서 멀어진 복셀을 제거한다. [구현][pipeline]
+
+위치 X·Y와 요만 꺼내 평면 궤적을 그려도 정합 자체에는 Z·롤·피치가 함께 쓰인다. 로컬 맵의 범위를 줄이는 동작과 재방문으로 과거 궤적을 고치는 [루프 클로저](/blog/loop-closure/)는 서로 독립적이다.
+
+## Office1 주행
 
 공개 Office1 기록의 첫 20초에서 Livox LiDAR 패킷 다섯 개씩을 묶어 200개 스캔을 만들었다. XYZ 점과 점별 시각으로 KISS-ICP v1.3.0을 실행했다. scan deskewing을 켰고, 거리 범위는 0.5~30 m, 기준 복셀은 0.30 m로 설정했다.
 

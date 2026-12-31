@@ -1,11 +1,11 @@
 ---
-title: "IPC: 파이프·Unix 소켓·공유 메모리"
+title: "Linux IPC"
 slug: "linux-ipc"
 date: "2026-11-23"
 createdAt: "2026-11-23T07:13:38+09:00"
 category: "시스템 통합"
 tags: [Linux, IPC, Unix Socket, Shared Memory]
-summary: "프로세스 간 통신 방식의 선택 기준과 Unix 소켓 예제."
+summary: "파이프·Unix 소켓·공유 메모리의 선택 기준과 Unix 소켓 예제."
 ---
 
 IPC(Inter-Process Communication)는 서로 다른 프로세스가 데이터를 보내거나 작업 상태를 알리는 방법이다. 같은 프로세스의 스레드는 주소 공간을 공유하지만 프로세스끼리는 기본적으로 분리된다. 공유 메모리를 쓰려면 양쪽에서 같은 영역을 명시적으로 매핑해야 한다.

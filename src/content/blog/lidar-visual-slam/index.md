@@ -3,7 +3,7 @@ title: "LiDAR–Visual SLAM"
 slug: "lidar-visual-slam"
 date: "2026-11-30"
 createdAt: "2026-11-30T16:09:07+09:00"
-updated: "2026-11-30"
+updated: "2026-12-31"
 category: "Perception"
 tags:
   - LiDAR
@@ -13,6 +13,14 @@ tags:
   - Occupancy Grid
 summary: "KITTI 02의 360° Velodyne 스캔을 전방 영상에 투영하고, LiDAR가 Loop Closure와 2D Occupancy Grid에 미치는 영향을 비교한다."
 ---
+
+스테레오 영상으로 이동을 추정하고, 재방문한 곳의 상대 자세와 장애물 지도를 LiDAR로 보정한다.
+
+<dl class="algorithm-io">
+<dt>분류</dt><dd>RTAB-Map 기반 Visual SLAM · LiDAR 융합</dd>
+<dt>입력</dt><dd>스테레오 영상, 3D 포인트 클라우드, 센서 간 보정값</dd>
+<dt>출력</dt><dd>그래프 최적화 후의 카메라 궤적과 2D 점유 격자 지도</dd>
+</dl>
 
 KITTI 02의 **5.07 km 실제 도로 주행**에서 스테레오 카메라와 Velodyne을 함께 사용했다. 세 실행에 동일한 stereo odometry를 넣고 **2D Occupancy Grid 입력**과 **Loop Closure의 LiDAR ICP 적용 여부**를 바꿨다. [Visual SLAM](/blog/visual-slam/) · [C++ 레포](https://github.com/YooJuno/lidar-visual-slam)
 

@@ -3,6 +3,7 @@ title: "Elevator-LIO 논문 리뷰"
 slug: "elevator-lio"
 date: "2026-11-20"
 createdAt: "2026-11-20T14:29:19+09:00"
+updated: "2026-12-31"
 category: "Perception"
 tags:
   - LiDAR
@@ -11,6 +12,14 @@ tags:
   - ROS 2
 summary: "엘리베이터의 수직 운동을 분리하는 LiDAR–IMU 추정 모델과 정차 보정. 논문 실험과 공개 데이터 20개 시퀀스의 매핑 결과."
 ---
+
+**Elevator-LIO**는 승강기 안에서 로봇이 움직인 거리와 승강기 자체가 이동한 높이를 분리해 추정한다.
+
+<dl class="algorithm-io">
+<dt>분류</dt><dd>LiDAR·IMU 융합 오도메트리 · 층간 이동</dd>
+<dt>입력</dt><dd>LiDAR 스캔, IMU 가속도와 각속도, 센서 간 보정값</dd>
+<dt>출력</dt><dd>로봇의 위치와 자세, 승강기의 수직 운동 추정값</dd>
+</dl>
 
 **Yifan Zhang 외 · arXiv:2605.24495 · 2026년 5월** [논문](https://arxiv.org/abs/2605.24495) · [공개 구현](https://github.com/xiaofan4122/Elevator-LIO/tree/4868796)
 

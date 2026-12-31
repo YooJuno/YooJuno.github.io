@@ -1,11 +1,11 @@
 ---
-title: "Windows C++ 개발 환경: WSL·MSYS2"
+title: "Windows C++ 개발 환경"
 slug: "windows-wsl-cpp"
 date: "2025-03-01"
 updated: "2025-08-26"
 category: "개발 환경·배포"
 tags: [Windows, WSL, C++]
-summary: "Linux 개발용 WSL과 Windows 실행 파일용 도구 구분."
+summary: "Linux용 WSL과 Windows용 MSYS2의 설치 및 빌드 설정."
 ---
 
 Windows에서 C++을 개발할 때는 **어느 OS에서 실행할 바이너리인지** 먼저 정한다. WSL의 Linux 바이너리와 Windows의 `.exe`는 서로 다른 산출물이다.

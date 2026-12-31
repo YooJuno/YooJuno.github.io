@@ -1,5 +1,5 @@
 ---
-title: "Ubuntu 듀얼부팅: GRUB과 시간 설정"
+title: "Ubuntu 듀얼부팅"
 slug: "ubuntu-dual-boot-troubleshooting"
 date: "2025-03-01"
 updated: "2025-07-30"

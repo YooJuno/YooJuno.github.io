@@ -250,6 +250,26 @@
   padding-left: 24px;
 }
 
+.post-content .algorithm-io {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 20px;
+  margin: 18px 0 26px;
+  padding: 14px 0;
+  border-block: 1px solid var(--border);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.post-content .algorithm-io dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.post-content .algorithm-io dd {
+  margin: 0;
+}
+
 .post-content li + li {
   margin-top: 6px;
 }

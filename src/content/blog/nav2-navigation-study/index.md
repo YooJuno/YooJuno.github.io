@@ -3,6 +3,7 @@ title: "Nav2 위치 추정과 전역 경로 계획"
 slug: "nav2-navigation-study"
 date: "2026-10-14"
 createdAt: "2026-10-14T10:47:44+09:00"
+updated: "2026-12-31"
 category: "Planning"
 tags:
   - ROS2
@@ -135,6 +136,24 @@ C(d) ∝ exp[-k × (d - r_inscribed)]
 미관측 공간은 자유 공간과 다르다. Costmap의 `track_unknown_space`와 planner의 `allow_unknown`을 함께 확인한다. Planner에서 unknown 통과를 허용해도 새로운 센서 정보가 생기는 것은 아니다.
 
 Voxel Layer 역시 최종적으로 2D 계획 공간에 투영한다. 이 표현만으로 계단·낙하 지형·발 디딤 가능성을 판정할 수는 없다. 지면 제거가 필요하면 [LiDAR Ground Segmentation](/blog/lidar-ground-segmentation/)와 연결해 관측 입력부터 구성한다.
+
+### 3.4 Ground Consistency Layer
+
+경사로를 올라가면 앞쪽 노면도 센서 기준으로 높아진다. Nav2의 [3D LiDAR 예제](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_ground_consistency_layer/navigation2_with_ground_consistency_layer/)에서는 각 위치의 **지면과 장애물 사이 높이 차이**를 사용한다.
+
+- **입력** — GSeg3D로 분리한 지면·비지면 포인트 클라우드, 센서 시각에 맞춘 좌표 변환
+- **위치 추정** — [KISS-ICP](/blog/kiss-icp/)가 3D 스캔으로 X·Y·Z와 롤·피치·요를 추정한다. 기울어진 센서에서 들어온 포인트를 로컬 지도의 좌표계로 옮기는 데 쓰인다.
+- **출력** — 로봇 주변의 2D 비용지도. 장애물 주변에 Inflation Layer를 적용한 뒤 컨트롤러가 후보 경로의 충돌 비용을 계산한다.
+
+#### 셀별 장애물 판정
+
+1. 같은 XY 셀에서 관측한 지면의 높이를 기준으로 비지면 포인트의 상대 높이를 구한다. 로봇이 통과할 수 있는 머리 위 구조물과 몸체에 닿는 장애물을 구분한다.
+2. 지면과 비지면 관측 점수를 각각 누적한다. 이전 관측의 영향은 갱신할 때마다 감쇠시킨다.
+3. 비지면 누적 점수(`nonground_occ_thresh`)와 비지면 비율(`nonground_prob_thresh`)을 함께 검사한다. 반환점이 하나뿐인 셀은 비지면 비율이 100%여도 누적 점수가 낮다.
+
+공식 예제의 비지면 점수 증가량은 1.5, 누적 기준은 6.0, 비율 기준은 0.75다. 감쇠를 무시하면 비지면 관측 네 번에 6.0이 된다. 한 스캔에서도 여러 포인트가 같은 셀에 들어올 수 있으므로 **관측 네 번이 네 프레임을 뜻하지는 않는다**.
+
+지면 분할 결과가 틀리면 먼저 [지면·비지면 분류](/blog/lidar-ground-segmentation/)를 확인한다. 분류가 맞는데도 지나간 차량이 오래 남으면 비지면 점수의 감쇠와 갱신 주기를 확인한다. 위 설정은 Nav2 Rolling 튜토리얼 기준이다.
 
 <div id="4-글로벌-플래너" class="post-heading-anchor" aria-hidden="true"></div>
 

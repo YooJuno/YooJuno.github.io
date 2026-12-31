@@ -1,5 +1,5 @@
 ---
-title: "사족보행 오도메트리: 관절·IMU 융합"
+title: "사족보행 오도메트리"
 slug: "quadruped-leg-imu-odometry"
 date: "2026-11-12"
 createdAt: "2026-11-12T07:48:30+09:00"

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link, NavLink, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, Navigate, NavLink, useLocation } from 'react-router-dom'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import Home from './pages/Home.jsx'
 
@@ -239,6 +239,9 @@ const AppRoutes = () => {
           <Route path="/utilities" element={<Utilities />} />
           <Route path="/utilities/:slug" element={<UtilityDetail />} />
           <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/lego-loam" element={
+            <Navigate replace state={location.state} to={{ pathname: '/blog/loam/', search: location.search, hash: location.hash || '#lego-loam' }} />
+          } />
           <Route path="/blog/:slug" element={<Post />} />
           <Route path="/blog/elevator-lio/campus2" element={<Campus2Viewer />} />
           <Route path="/web-service" element={<WebService />} />

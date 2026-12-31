@@ -180,7 +180,7 @@
   "distributionNote": "하위 모듈을 포함해 저장소를 복제한 뒤 Python 환경을 구성하고 CMake로 perception_studio를 빌드합니다.",
   "readings": [
     { "title": "LiDAR–Camera Fusion", "slug": "lidar-camera-projection" },
-    { "title": "3D Object Detection — CenterPoint", "slug": "lidar-object-detection" }
+    { "title": "CenterPoint 3D 객체 검출", "slug": "lidar-object-detection" }
   ],
   "sources": [
     { "label": "Scene과 모델 비교", "path": "src/driving_studio_ui.cpp" },

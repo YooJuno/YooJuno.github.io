@@ -1,11 +1,11 @@
 ---
-title: "ESP-AT: Wi-Fi 연결과 TCP 데이터 송수신"
+title: "ESP-AT 통신"
 slug: "esp-at-networking"
 date: "2025-03-01"
 updated: "2025-03-01"
 category: "시스템 통합"
 tags: [ESP32, ESP-AT, TCP]
-summary: "AT 명령 흐름·전송 바이트 수·비동기 응답 처리."
+summary: "Wi-Fi 연결과 TCP 송수신에 쓰는 AT 명령, 전송 바이트 수, 비동기 응답 처리."
 ---
 
 ESP-AT는 호스트 MCU가 UART 등의 인터페이스로 Wi-Fi 모듈을 제어하도록 제공하는 펌웨어다. 모든 ESP32·ESP8266 제품이 같은 AT 명령과 기본 baud rate를 사용하는 것은 아니다. **칩·펌웨어 버전을 먼저 확인**한다.
