@@ -1,5 +1,5 @@
 ---
-title: "Phase-Guided Terrain Traversal"
+title: "PGTT (Phase-Guided Terrain Traversal)"
 slug: "phase-guided-terrain-traversal"
 date: "2026-11-30"
 createdAt: "2026-11-30T16:52:58+09:00"
