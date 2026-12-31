@@ -1,5 +1,5 @@
 ---
-title: "LiDAR-based 3DOD (3D Object Detection)"
+title: "LiDAR-based 3D Object Detection"
 slug: "lidar-based-3d-object-detection"
 date: "2026-12-31"
 createdAt: "2026-12-31T17:20:00+09:00"
