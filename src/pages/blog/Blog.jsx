@@ -1,7 +1,8 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { getCachedSearchText, loadSearchText, posts } from '../../lib/posts'
 import { BLOG_CATEGORIES, normalizeBlogCategory } from '../../lib/blogCategories'
+import { indexPosts, searchPosts } from '../../lib/blogSearch'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import BlogDate from '../../components/BlogDate'
 import '../../styles/pages/blog.css'
@@ -24,6 +25,7 @@ function Blog() {
   const location = useLocation()
   const navigationType = useNavigationType()
   const searchInput = useRef(null)
+  const composing = useRef(false)
   const categoryNavigation = useRef(null)
   const urlQuery = searchParams.get('q') || ''
   const [searchDraft, setSearchDraft] = useState({ locationKey: location.key, value: urlQuery })
@@ -36,7 +38,6 @@ function Blog() {
   const requestedCategory = searchParams.get('category') || ''
   const activeCategory = normalizeBlogCategory(requestedCategory)
   const normalizedQuery = query.trim().toLowerCase()
-  const deferredQuery = useDeferredValue(normalizedQuery)
   const [searchText, setSearchText] = useState(getCachedSearchText)
   const [searchError, setSearchError] = useState(false)
 
@@ -80,15 +81,10 @@ function Blog() {
     return () => { current = false }
   }, [normalizedQuery, searchText])
 
-  const filtered = useMemo(() => posts.filter(post => {
-    if (activeCategory && post.category !== activeCategory) return false
-    if (!deferredQuery) return true
-    const text = [post.title, post.summary, post.category, post.tags.join(' '), searchText?.[post.slug] || '']
-      .join(' ').toLowerCase()
-    return text.includes(deferredQuery)
-  }), [deferredQuery, activeCategory, searchText])
+  const index = useMemo(() => indexPosts(posts, searchText), [searchText])
+  const filtered = searchPosts(index, normalizedQuery, activeCategory)
 
-  const searching = Boolean(normalizedQuery && ((!searchText && !searchError) || normalizedQuery !== deferredQuery))
+  const searching = Boolean(normalizedQuery && !searchText && !searchError)
   const resultParams = new URLSearchParams(searchParams)
   if (query) resultParams.set('q', query)
   else resultParams.delete('q')
@@ -101,6 +97,7 @@ function Blog() {
   }
   const updateQuery = value => {
     setSearchDraft({ locationKey: location.key, value })
+    if (composing.current || urlQuery === value) return
     const next = new URLSearchParams(searchParams)
     if (value) next.set('q', value)
     else next.delete('q')
@@ -112,7 +109,10 @@ function Blog() {
       <div className="container">
         <header className="section-head">
           <h1>블로그</h1>
-          <form className="blog-controls" role="search" onSubmit={event => event.preventDefault()}>
+          <form className="blog-controls" role="search" onSubmit={event => {
+            event.preventDefault()
+            if (!composing.current) searchInput.current?.blur()
+          }}>
             <label className="visually-hidden" htmlFor="blog-search">글 검색</label>
             <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
               <circle cx="8" cy="8" r="6" />
@@ -124,6 +124,12 @@ function Blog() {
               ref={searchInput}
               type="search"
               placeholder="글 검색"
+              enterKeyHint="search"
+              onCompositionStart={() => { composing.current = true }}
+              onCompositionEnd={event => {
+                composing.current = false
+                updateQuery(event.currentTarget.value)
+              }}
               value={query}
               onChange={event => updateQuery(event.target.value)}
             />
@@ -170,7 +176,7 @@ function Blog() {
         </nav>
 
         <section aria-label={`${activeCategory || '전체'} 글`}>
-          <p className={searching ? 'blog-search-status' : 'visually-hidden'} role="status">
+          <p className={normalizedQuery ? 'blog-search-status' : 'visually-hidden'} role="status">
             {searching ? '본문 검색 중…' : `${filtered.length}개의 글`}
           </p>
           {searchError && normalizedQuery && <p className="blog-search-error" role="alert">본문 검색을 불러오지 못했습니다. 제목·요약·키워드로 검색한 결과입니다.</p>}

@@ -7,6 +7,12 @@ const INDEX_ID = 'virtual:blog-index'
 const SEARCH_ID = 'virtual:blog-search'
 const POST_PREFIX = 'virtual:blog-post/'
 
+// Index the visible text, excluding link destinations, HTML attributes and anchor IDs.
+const searchBody = markdown => marked.parse(markdown)
+  .replace(/<[^>]*>/g, ' ')
+  .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, ' ')
+  .replace(/\s+/g, ' ')
+
 const headingId = text => String(text)
   .toLowerCase()
   .replace(/<[^>]*>/g, '')
@@ -100,7 +106,7 @@ export default function blogContentPlugin({ rootDir, readImageSize }) {
         return `export default ${JSON.stringify(posts.map(metadata))};\nexport const postLoaders = {${loaders}};`
       }
       if (id === `\0${SEARCH_ID}`) {
-        return `export default ${JSON.stringify(Object.fromEntries(posts.map(post => [post.slug, post.content.toLowerCase()])))};`
+        return `export default ${JSON.stringify(Object.fromEntries(posts.map(post => [post.slug, searchBody(post.content)])))};`
       }
       const slug = id.slice(POST_PREFIX.length + 1)
       const post = posts.find(entry => entry.slug === slug)

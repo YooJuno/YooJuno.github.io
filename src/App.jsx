@@ -33,7 +33,8 @@ const ScrollToTop = () => {
     previousLocation.current = location
     const blogControlUpdate = normalizePathname(location.pathname) === '/blog'
       && normalizePathname(previous.pathname) === '/blog'
-      && previous.search !== location.search && previous.hash === location.hash
+      && (previous.search !== location.search || location.state?.blogSearch === true)
+      && previous.hash === location.hash
       && (location.state?.blogFilter === true
         || new URLSearchParams(previous.search).get('category') === new URLSearchParams(location.search).get('category'))
     if (blogControlUpdate) return
