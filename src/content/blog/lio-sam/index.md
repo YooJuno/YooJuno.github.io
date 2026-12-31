@@ -33,6 +33,13 @@ summary: "IMU 사전적분과 LiDAR 키프레임 정합. MIT Campus에서 GPS와
 
 [Shan 외, LIO-SAM III-B](https://arxiv.org/html/2007.00258#S3.SS2)
 
+<figure class="post-figure post-figure--diagram">
+
+![현장 사진과 같은 회전 구간에서 LOAM과 LIO-SAM이 복원한 건물 입구](./rotation.jpg)
+
+<figcaption>제자리에서 센서를 최대 133.7°/s로 회전한 실험이다. 가운데 LOAM 지도에서 흐릿하게 겹친 유리문과 기둥이 아래 LIO-SAM 지도에서는 분리된다. <a href="https://arxiv.org/pdf/2007.00258#page=5">Shan 외, 그림 3</a></figcaption>
+</figure>
+
 ## LiDAR 키프레임
 
 1. IMU로 스캔 중의 회전을 보정하고 정합의 초기 자세를 예측한다.

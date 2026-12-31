@@ -99,6 +99,13 @@ r = sqrt(x² + y²)
 
 DBSCAN은 반경 `eps` 안의 이웃 수가 `min_samples` 이상인 **핵심점(core point)**에서 군집을 확장한다. 핵심점에 연결된 경계점과 잡음도 구분한다. Open3D API에서는 이 밀도 기준을 `min_points`라고 부르며 잡음 라벨은 `-1`이다. [Open3D DBSCAN](https://www.open3d.org/docs/release/tutorial/geometry/pointcloud.html#dbscan-clustering), [DBSCAN 원논문](https://cdn.aaai.org/KDD/1996/KDD96-037.pdf).
 
+<figure class="post-figure post-figure--diagram">
+
+![DBSCAN에서 경계점 p와 핵심점 q의 같은 반경 안에 포함된 이웃 비교](./dbscan-core.png)
+
+<figcaption>두 원의 반경은 같다. 핵심점 q에서 경계점 p까지는 군집이 확장되지만, p에는 이웃이 부족해 반대 방향으로 확장할 수 없다. <a href="https://cdn.aaai.org/KDD/1996/KDD96-037.pdf#page=3">Ester 외, 그림 2</a></figcaption>
+</figure>
+
 LiDAR Studio의 `min_cluster_size`는 **연결 성분을 모두 구한 뒤 적용하는 전체 점 수 필터**다. 주변 밀도를 확인하는 DBSCAN의 핵심점 조건과 다르다. 현재 앱에 DBSCAN이 구현돼 있다는 뜻도 아니다.
 
 <div id="4-공간-해시와-박스-추정" class="post-heading-anchor" aria-hidden="true"></div>

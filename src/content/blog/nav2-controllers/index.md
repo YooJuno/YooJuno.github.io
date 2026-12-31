@@ -123,6 +123,13 @@ RPP는 Pure Pursuit에 속도 기반 lookahead, 곡률·장애물 비용·목표
 
 RPP의 감속·충돌 검사는 우회 경로 검색과 다르다. 충돌이 예상되면 `NoValidControl` 예외가 발생할 수 있고, Controller Server의 처리와 BT 정책에 따라 추종 실패·재계획·복구로 이어진다. [충돌 처리 구현](https://github.com/ros-navigation/navigation2/blob/645abd95f2be02a13ca539b29c2ddc065db34f89/nav2_regulated_pure_pursuit_controller/src/regulated_pure_pursuit_controller.cpp).
 
+<figure class="post-figure post-figure--diagram">
+
+![직각으로 꺾이는 기준 경로와 PP, APP, RPP의 추종 궤적](./rpp-turn.png)
+
+<figcaption>TurtleBot3의 Gazebo 실험. RPP(×)는 코너에서 감속해 APP(+)보다 빨간 목표 경로를 적게 벗어났다. <a href="https://arxiv.org/pdf/2305.20026#page=7">Macenski 외, 그림 3</a></figcaption>
+</figure>
+
 ### 3.3 부분 설정
 
 아래 `FollowPath` 블록은 `controller_server.ros__parameters` 아래에 둔다. 제자리 회전 가능한 전진 플랫폼의 설명용 예시이며 공통 서버·costmap 설정은 생략했다.
@@ -214,6 +221,24 @@ U_new ≈ U + Σ w_k ε_k
 ```
 
 이전 해를 활용하고 예측을 반복하지만 전역 최적해·충돌 회피를 보장하는 것은 아니다. Nav2 MPPI가 예측하는 것은 설정 모델에 따른 **로봇의 움직임**이다. 이동 장애물의 미래 궤적 추정은 별도 인지·예측이 필요하다. [MPPI 이론 논문](https://arxiv.org/abs/1707.02342), [Nav2 Optimizer 구현](https://github.com/ros-navigation/navigation2/blob/645abd95f2be02a13ca539b29c2ddc065db34f89/nav2_mppi_controller/src/optimizer.cpp).
+
+#### 비포장 트랙 실험
+
+Williams 외의 IT-MPC 실험은 비포장 트랙에서 조향과 스로틀을 제어했다. Nav2 MPPI는 로봇의 속도 명령을 샘플링한다.
+
+<figure class="post-figure post-figure--diagram">
+
+![Georgia Tech 비포장 시험장의 코너를 지나는 실험 차량의 위치를 시간 순서대로 합성한 사진](./mpc-turn.jpg)
+
+<figcaption>한 대의 시험 차량이 코너를 통과하는 연속 장면이다. 회전 진입부에서 왼쪽 앞바퀴가 지면에서 들린다. <a href="https://arxiv.org/pdf/1707.02342#page=17">Williams 외, 그림 8</a></figcaption>
+</figure>
+
+<figure class="post-figure">
+
+![곡선 구간의 움푹 팬 노면을 지나며 앞바퀴와 뒷바퀴가 차례로 들리는 네 장면](./mpc-recovery.jpg)
+
+<figcaption>선회 중 바퀴가 노면의 구덩이를 지나며 앞뒤 차축이 차례로 들렸다. 이 구간에서는 조향 입력이 같아도 바퀴의 접지 상태에 따라 실제 경로가 달라진다. <a href="https://arxiv.org/pdf/1707.02342#page=19">Williams 외, 그림 11</a></figcaption>
+</figure>
 
 ### 5.2 예측 범위와 계산량
 

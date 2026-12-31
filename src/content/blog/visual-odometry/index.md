@@ -62,6 +62,19 @@ Feature-based와 Direct는 자세를 구할 때 어떤 오차를 줄이는지에
 3. **Pose Refinement**　조정한 위치와 3D 점의 투영 위치 사이의 오차를 줄여 카메라 자세를 다시 구한다.
 4. **Depth Filter**　별도 매핑 과정에서 에피폴라 선을 따라 같은 점을 찾고, 반복 관측으로 깊이의 불확실성이 줄어든 점을 지도에 추가한다.
 
+<figure class="post-figure">
+
+<div class="post-figure-pair">
+
+![SVO의 두 카메라 위치에서 관측한 특징점과 깊이 추정 구간](./svo-depth.png)
+
+![드론이 이동하면서 짧아지는 분홍색 깊이 불확실성 구간](./svo-uncertainty.png)
+
+</div>
+
+<figcaption>같은 특징점을 두 시점에서 관측하면 삼각측량으로 깊이를 갱신할 수 있다. (a)에서 (c)로 갈수록 분홍색으로 표시한 깊이의 불확실성 구간이 짧아진다. <a href="https://github.com/uzh-rpg/rpg_svo/blob/master/Forster2014ICRA.pdf">Forster 외, 그림 5·6</a></figcaption>
+</figure>
+
 [논문 그림 13][svo]의 `fast` 설정에서 노트북 CPU(Intel i7, 2.8 GHz)의 프레임당 운동 추정 시간은 **3.04 ms**였다. 이 중 패치별 Feature Alignment가 1.73 ms를 차지했다. Depth Filter는 별도로 실행했다.
 
 ## Direct VO
@@ -84,6 +97,13 @@ Feature-based와 Direct는 자세를 구할 때 어떤 오차를 줄이는지에
 
 [논문 그림 16][dso]은 TUM monoVO에서 활성 프레임 수와 포인트 수를 각각 바꾸어 궤적 정렬 오차를 비교했다. 이 실험에서는 활성 프레임 7장이나 포인트 500개를 넘어선 뒤의 개선 폭이 작았다. 저자들은 더 조밀한 복원을 위해 실시간 기본값으로 **7장과 2,000점**을 사용했다.
 
+<figure class="post-figure">
+
+![DSO가 복원한 세 실내 공간과 각 장면에서 추적한 픽셀의 깊이](./dso-landmarks.jpg)
+
+<figcaption>위는 카메라 궤적과 복원한 3D 점, 아래는 각 장면의 깊이 추정 결과다. 색이 표시된 픽셀은 벽면보다 문틀과 가구의 윤곽에 집중된다. <a href="https://arxiv.org/pdf/1607.02565#page=16">Engel 외, 그림 23</a></figcaption>
+</figure>
+
 ## Learning-based VO
 
 ### DPVO
@@ -93,6 +113,13 @@ Feature-based와 Direct는 자세를 구할 때 어떤 오차를 줄이는지에
 1. **Patch Graph**　패치와 그 패치를 관측하는 프레임을 연결한다. 현재 자세와 역깊이로 패치를 각 영상에 투영한다.
 2. **Update Operator**　투영 위치 주변에서 학습한 특징의 유사도를 계산한다. 패치 중심의 가로·세로 보정량과 방향별 가중치를 예측한다.
 3. **Differentiable Bundle Adjustment**　수정한 목표 위치와 재투영 위치 사이의 가중 오차를 줄인다. 한 번의 네트워크 갱신마다 Gauss–Newton을 두 차례 적용해 카메라 자세와 패치 역깊이를 갱신한다.
+
+<figure class="post-figure">
+
+![DPVO에서 두 키프레임에 걸쳐 새로 선택한 패치와 후속 프레임까지 이어지는 궤적](./dpvo-tracks.jpg)
+
+<figcaption>초록 선은 첫 번째 키프레임에서 고른 패치를 따라간다. 세 번째 영상이 새 키프레임이 되면 파란색 패치의 추적이 시작된다. <a href="https://papers.neurips.cc/paper_files/paper/2023/file/7ac484b0f1a1719ad5be9aa8c8455fbb-Paper-Conference.pdf#page=6">Teed 외, 그림 3</a></figcaption>
+</figure>
 
 ### EuRoC 궤적 오차
 

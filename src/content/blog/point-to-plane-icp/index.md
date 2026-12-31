@@ -76,6 +76,17 @@ Jδ ≈ −r
 <figcaption>왼쪽은 정합 후 첫 번째 거리 영상, 오른쪽은 두 영상의 깊이 차이다. 아래 히스토그램은 두 표면이 겹치는 영역의 오차 분포다. <a href="https://graphics.stanford.edu/courses/cs164-10-spring/Handouts/paper_chenmedioni.pdf#page=5">Chen·Medioni, 1991, 그림 4</a></figcaption>
 </figure>
 
+## KinectFusion의 정합 기준
+
+KinectFusion은 새 깊이 영상을 누적 모델에서 렌더링한 깊이 영상에 Point-to-Plane ICP로 맞춘다. 저자들은 테이블 주위를 촬영한 영상에서 정합 기준을 직전 프레임으로 바꿔 궤적과 복원 결과를 비교했다.
+
+<figure class="post-figure">
+
+![KinectFusion에서 테이블 주위를 돌며 직전 프레임 또는 누적 모델에 정합한 카메라 궤적과 표면](./kinectfusion-tracking.png)
+
+<figcaption>(a)에서는 직전 프레임에 맞추면서 오차가 누적돼 궤적이 일찍 꺾였다. 누적 모델에 맞춘 (c)에서는 마지막에 첫 프레임을 다시 입력했을 때 추정 위치가 시작점과 거의 겹쳤다. <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/ismar2011.pdf#page=8">Newcombe 외, 그림 8</a></figcaption>
+</figure>
+
 ## Argoverse 2 정합 결과
 
 여기서는 최근접점을 대응점으로 선택하는 방식을 직접 구현했다. [ICP 실험](/blog/icp/#실험-조건)과 같은 교차로에서 0번 스캔을 고정했다. 기준 포인트의 최근접점 20개로 법선을 추정하고 단위 변환에서 시작했다. 각 반복의 이동 오차는 데이터셋의 기준 이동 벡터와 추정 이동 벡터 사이의 거리다.

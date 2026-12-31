@@ -71,6 +71,13 @@ OpenVSLAM은 카메라의 투영 모델을 추적·매핑 코드와 분리하고
 
 두 구간 모두 원 논문의 OpenVSLAM에서 추적 시간이 짧았다. 이 실험으로는 이후에 개발된 stella_vslam의 처리 속도나 저장 지도에서의 재위치 추정 성공률을 알 수 없다.
 
+<figure class="post-figure post-figure--diagram">
+
+![어안 카메라로 계단과 통로를 지나 출발점으로 돌아온 OpenVSLAM의 경로와 촬영 영상](./fisheye-street.jpg)
+
+<figcaption>OpenVSLAM의 실외 어안 카메라 실험. 측면도에는 계단을 오르내린 높이 차가 나타나고 평면도에는 출발 지점으로 돌아와 루프를 닫은 위치가 표시된다. <a href="https://arxiv.org/pdf/1910.01122#page=5">Sumikura 외, 그림 7</a></figcaption>
+</figure>
+
 ## 지도 저장과 재사용
 
 stella_vslam의 `run_video_slam`으로 같은 장소에서 두 번 촬영한 영상을 처리하는 예시다. `camera.yaml`은 단안 카메라의 영상 해상도와 보정값을 담은 설정 파일이고, `orb_vocab.fbow`는 장소 검색용 ORB 사전이다.

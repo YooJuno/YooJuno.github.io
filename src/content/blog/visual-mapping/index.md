@@ -91,6 +91,13 @@ ElasticFusion은 관측한 표면을 작은 원판인 **Surfel**로 표현한다
 <figcaption>같은 테이블을 복원한 결과. 오른쪽 끝 ElasticFusion 지도에는 촬영 중 움직인 물체의 일부가 테이블 가장자리에 남아 있다. <a href="https://www.mdpi.com/1424-8220/23/7/3529#sensors-23-03529-f007">Lu 외, 그림 7</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
 </figure>
 
+<figure class="post-figure">
+
+![ElasticFusion에서 최근 관측한 표면과 과거 표면을 다시 맞추는 열 단계](./elasticfusion-loop.png)
+
+<figcaption>아래 줄 (vii)의 빨간 선은 최근 관측한 표면과 과거에 저장한 회색 표면 사이의 대응이다. (viii)에서 전역 루프 보정을 거치면 어긋난 두 표면이 겹친다. <a href="https://www.roboticsproceedings.org/rss11/p01.pdf#page=2">Whelan 외, 그림 2</a></figcaption>
+</figure>
+
 ### ICL-NUIM 표면 오차
 
 [Whelan 외, RSS 2015, 표 III](https://www.roboticsproceedings.org/rss11/p01.pdf#page=7)는 합성 노이즈를 포함한 거실 장면에서 복원한 각 점과 기준 3D 모델의 가장 가까운 표면 사이 거리를 평균했다.

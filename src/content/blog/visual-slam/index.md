@@ -54,6 +54,13 @@ summary: "영상에서 움직임을 구하는 VO, 3D 지도 구성, 재방문 �
 - **TSDF fusion** — [KinectFusion](https://www.cs.jhu.edu/~misha/Fall13b/Papers/Newcombe11.pdf)은 깊이 영상에서 관측한 표면까지의 부호 있는 거리를 voxel마다 누적한다.
 - **Surfel fusion** — [ElasticFusion](https://github.com/mp3guy/ElasticFusion)은 표면을 위치·법선·색을 가진 작은 원판으로 표현하고 같은 표면의 관측을 합친다.
 
+<figure class="post-figure">
+
+![Kinect 깊이 입력, 여러 관측을 결합한 얼굴 표면과 실내 3D 복원 결과](./kinectfusion-reconstruction.jpg)
+
+<figcaption>KinectFusion의 첫 세 그림은 같은 얼굴이다. 한 프레임에서 비어 있던 얼굴 표면이 여러 방향의 깊이 관측을 합치면서 채워진다. 색은 표면의 법선 방향이다. <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/ismar2011.pdf#page=1">Newcombe 외, 그림 1</a></figcaption>
+</figure>
+
 ## Loop Closure
 
 [Loop Closure](/blog/loop-closure/#visual-place-recognition)는 재방문한 두 시점 사이의 상대 변환을 구해 궤적에 제약을 추가한다.
@@ -76,6 +83,13 @@ summary: "영상에서 움직임을 구하는 VO, 3D 지도 구성, 재방문 �
 
 - **Bundle Adjustment** — 여러 영상에 관측된 점의 reprojection error를 줄이도록 카메라 자세와 3D 점을 함께 보정한다. [DROID-SLAM](https://arxiv.org/abs/2108.10869)은 픽셀 단위의 대응과 신뢰도를 추정해 Dense Bundle Adjustment로 자세와 깊이를 갱신한다.
 - **Pose Graph Optimization** — keyframe 사이의 상대 자세 제약으로 궤적을 보정한다. ORB-SLAM은 중복된 연결을 줄인 Essential Graph를 이용한다.
+
+<figure class="post-figure">
+
+![DROID-SLAM이 단안 영상으로 추정한 실내외 3D 구조와 카메라 자세](./droid-reconstruction.jpg)
+
+<figcaption>DROID-SLAM의 단안 영상 실험. 하늘색 도형은 카메라의 위치와 방향이다. 왼쪽 위에서는 건물 주위를 이동하며 서로 다른 각도에서 촬영한 벽면이 하나의 지도로 이어진다. <a href="https://arxiv.org/pdf/2108.10869#page=7">Teed·Deng, 그림 3</a></figcaption>
+</figure>
 
 [cuVSLAM](/blog/cuvslam/)은 새 keyframe이 생길 때 주변 landmark를 보정하고, Loop Closure가 일어나면 전역 궤적을 다시 맞춘다. 로컬 최적화는 처음 지나는 구간에서도 계속 실행된다.
 

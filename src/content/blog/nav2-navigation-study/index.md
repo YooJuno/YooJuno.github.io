@@ -141,9 +141,23 @@ Voxel Layer 역시 최종적으로 2D 계획 공간에 투영한다. 이 표현�
 
 경사로를 올라가면 앞쪽 노면도 센서 기준으로 높아진다. Nav2의 [3D LiDAR 예제](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_ground_consistency_layer/navigation2_with_ground_consistency_layer/)에서는 각 위치의 **지면과 장애물 사이 높이 차이**를 사용한다.
 
+<figure class="post-figure">
+
+![Gazebo의 벽과 나무 앞 로봇 및 분할 전의 빨간색 LiDAR 포인트](./raw_points.png)
+
+<figcaption>Nav2의 Gazebo 시뮬레이션. 오른쪽의 동심원은 바닥에서 돌아온 반사점이고 여러 층으로 쌓인 직선은 벽에 해당한다. <a href="https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_ground_consistency_layer/navigation2_with_ground_consistency_layer/">Nav2, Ground Terrain Segmentation using 3D Lidar</a></figcaption>
+</figure>
+
 - **입력** — GSeg3D로 분리한 지면·비지면 포인트 클라우드, 센서 시각에 맞춘 좌표 변환
 - **위치 추정** — [KISS-ICP](/blog/kiss-icp/)가 3D 스캔으로 X·Y·Z와 롤·피치·요를 추정한다. 기울어진 센서에서 들어온 포인트를 로컬 지도의 좌표계로 옮기는 데 쓰인다.
 - **출력** — 로봇 주변의 2D 비용지도. 장애물 주변에 Inflation Layer를 적용한 뒤 컨트롤러가 후보 경로의 충돌 비용을 계산한다.
+
+<figure class="post-figure">
+
+![GSeg3D로 분리한 초록색 바닥 포인트와 자홍색 벽 및 수목 포인트](./segmented_points.png)
+
+<figcaption>지면은 초록색, 비지면은 자홍색이다. 벽 사이 통로를 가로지르는 지면 포인트는 남고 양쪽 벽은 비지면으로 분리된다. <a href="https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_ground_consistency_layer/navigation2_with_ground_consistency_layer/">Nav2, Ground Terrain Segmentation using 3D Lidar</a></figcaption>
+</figure>
 
 #### 셀별 장애물 판정
 
@@ -152,6 +166,13 @@ Voxel Layer 역시 최종적으로 2D 계획 공간에 투영한다. 이 표현�
 3. 비지면 누적 점수(`nonground_occ_thresh`)와 비지면 비율(`nonground_prob_thresh`)을 함께 검사한다. 반환점이 하나뿐인 셀은 비지면 비율이 100%여도 누적 점수가 낮다.
 
 공식 예제의 비지면 점수 증가량은 1.5, 누적 기준은 6.0, 비율 기준은 0.75다. 감쇠를 무시하면 비지면 관측 네 번에 6.0이 된다. 한 스캔에서도 여러 포인트가 같은 셀에 들어올 수 있으므로 **관측 네 번이 네 프레임을 뜻하지는 않는다**.
+
+<figure class="post-figure">
+
+![RViz에서 3D 포인트와 지면에 놓인 2D 로컬 Costmap을 겹쳐 본 화면](./robot_in_action.png)
+
+<figcaption>RViz에서 본 로컬 Costmap. 자홍색 포인트가 모인 위치 아래로 검은 장애물 셀이 나타나고, 로봇 주변의 초록색 지면에는 빈 공간이 남는다. <a href="https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_ground_consistency_layer/navigation2_with_ground_consistency_layer/">Nav2, Ground Terrain Segmentation using 3D Lidar</a></figcaption>
+</figure>
 
 지면 분할 결과가 틀리면 먼저 [지면·비지면 분류](/blog/lidar-ground-segmentation/)를 확인한다. 분류가 맞는데도 지나간 차량이 오래 남으면 비지면 점수의 감쇠와 갱신 주기를 확인한다. 위 설정은 Nav2 Rolling 튜토리얼 기준이다.
 

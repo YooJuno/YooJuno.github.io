@@ -50,6 +50,13 @@ Argoverse 2에서 차량 한 대를 골라 XY 평면에 표시했다. 파란 선
 - **추론** — 학습된 가중치와 새로운 스캔으로 박스를 예측한다. GT 박스는 평가 단계에서만 대조한다.
 - **평가** — 클래스별로 예측과 GT를 대응시킨다. [KITTI](https://www.cvlibs.net/datasets/kitti/eval_object.php?obj_benchmark=3d)는 3D IoU, [nuScenes](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/eval/detection/README.md)는 XY 중심 거리를 매칭 기준으로 쓴다.
 
+<figure class="post-figure">
+
+![KITTI 주행 영상에서 차량, 보행자, 자전거 탑승자를 감싼 VoxelNet의 3D 박스](./voxelnet-kitti.jpg)
+
+<figcaption>왼쪽부터 차량, 보행자, 자전거 탑승자다. VoxelNet은 LiDAR만으로 검출했다. 녹색 박스는 검출 위치를 확인할 수 있도록 카메라 영상에 투영한 결과다. <a href="https://arxiv.org/pdf/1711.06396#page=8">Zhou·Tuzel, 그림 6</a></figcaption>
+</figure>
+
 ## 입력 표현
 
 <div class="post-compact-table">
@@ -104,6 +111,19 @@ XY 셀 안의 포인트를 높이 방향으로 나누지 않고 하나의 pillar
 <figcaption>각 pillar 안의 포인트를 하나의 특징 벡터로 압축한다. 이 벡터를 원래 XY 위치에 배치한 pseudo-image가 2D CNN의 입력이다. <a href="https://arxiv.org/pdf/1812.05784#page=3">Lang 외, 2019, 그림 2</a></figcaption>
 </figure>
 
+<figure class="post-figure">
+
+<div class="post-figure-pair">
+
+![PointPillars의 KITTI 사례 (a) 보행자와 자전거 탑승자 혼동, (b) 기둥을 보행자로 오인한 사례](./pillars-kitti-ab.jpg)
+
+![PointPillars의 KITTI 사례 (c) 정답에 빠진 객체, (d) 보행자와 테이블을 묶은 자전거 탑승자 박스](./pillars-kitti-cd.jpg)
+
+</div>
+
+<figcaption>KITTI의 검출 오류. (d)에서는 보행자와 테이블을 자전거 탑승자 한 명으로 분류했다. (c)에는 모델이 검출했지만 정답에서 누락된 물체가 있다. 회색은 정답, 색이 있는 박스는 예측이다. <a href="https://arxiv.org/pdf/1812.05784#page=4">Lang 외, 그림 4</a></figcaption>
+</figure>
+
 ### PointRCNN
 
 [Shi 외, CVPR 2019](https://arxiv.org/abs/1812.04244) · **Point + 2단계 검출**
@@ -115,6 +135,13 @@ XY 셀 안의 포인트를 높이 방향으로 나누지 않고 하나의 pillar
 ![PointRCNN의 포인트 단위 foreground 분류와 3D 박스 후보 보정](./pointrcnn.png)
 
 <figcaption>위 단계의 주황색 박스가 아래 단계의 입력이다. 각 후보 안의 포인트를 같은 방향으로 정렬한 뒤 박스 오차를 예측한다. <a href="https://arxiv.org/pdf/1812.04244#page=3">Shi 외, 2019, 그림 2</a></figcaption>
+</figure>
+
+<figure class="post-figure">
+
+![PointRCNN이 KITTI에서 검출한 차량을 카메라 영상과 같은 시점의 LiDAR 스캔에 표시한 네 장면](./pointrcnn-kitti.jpg)
+
+<figcaption>차량이 향하는 방향을 위 영상에서는 박스 앞면의 X로, 아래 포인트 클라우드에서는 빨간 선으로 표시했다. <a href="https://arxiv.org/pdf/1812.04244#page=9">Shi 외, 그림 6 일부</a></figcaption>
 </figure>
 
 ### PV-RCNN
@@ -130,6 +157,13 @@ XY 셀 안의 포인트를 높이 방향으로 나누지 않고 하나의 pillar
 <figcaption>위 경로는 voxel에서 박스 후보를 생성한다. 아래 경로는 같은 3D 특징을 keypoint에 모아 후보별 보정에 사용한다. <a href="https://arxiv.org/pdf/1912.13192#page=4">Shi 외, 2020, 그림 2</a></figcaption>
 </figure>
 
+<figure class="post-figure post-figure--diagram">
+
+![PV-RCNN의 박스 내부 격자점과 두 반경에서 수집한 keypoint](./roi-neighbors.png)
+
+<figcaption>빨간 점은 박스 안에 일정한 간격으로 배치한 grid point다. 각 위치에서 반경을 달리해 노란색 keypoint의 특징을 모은다. <a href="https://arxiv.org/pdf/1912.13192#page=5">Shi 외, 그림 4</a></figcaption>
+</figure>
+
 <div id="centerpoint-학습" class="post-heading-anchor" aria-hidden="true"></div>
 
 ### CenterPoint
@@ -137,6 +171,13 @@ XY 셀 안의 포인트를 높이 방향으로 나누지 않고 하나의 pillar
 [Yin 외, CVPR 2021](https://arxiv.org/abs/2006.11275) · **BEV + Center Heatmap**
 
 포인트 특징을 위에서 내려다본 평면(BEV)에 배치하고 클래스별 중심 heatmap을 예측한다. 국소 최댓값을 찾은 뒤 해당 셀의 offset, 높이, 크기, 방향을 읽어 3D 박스를 복원한다.
+
+<figure class="post-figure">
+
+![Waymo 검증 데이터의 도로 두 곳에서 CenterPoint가 예측한 3D 박스와 내부 포인트](./centerpoint-waymo.png)
+
+<figcaption>Waymo 검증 세트. 파란색은 원본 포인트, 녹색은 예측 박스, 빨간색은 박스에 포함된 포인트다. 차체의 한쪽 면에서만 반사점이 잡혀도 박스는 차량 전체를 감싼다. <a href="https://arxiv.org/pdf/2006.11275#page=8">Yin 외, 그림 3</a></figcaption>
+</figure>
 
 <div id="argoverse-2-추론" class="post-heading-anchor" aria-hidden="true"></div>
 <div id="box-decoding" class="post-heading-anchor" aria-hidden="true"></div>
@@ -155,6 +196,13 @@ DSVT는 검출기의 backbone으로 사용한다. 각 window 안에서 포인트
 ![DSVT의 같은 window를 X축과 Y축 기준으로 각각 묶은 sparse voxel 집합](./dsvt.png)
 
 <figcaption>왼쪽과 오른쪽의 활성 voxel 위치는 같다. 분할 축을 바꾸면 같은 색으로 묶여 attention을 계산하는 이웃이 달라진다. <a href="https://arxiv.org/pdf/2301.06051#page=2">Wang 외, 2023, 그림 2</a></figcaption>
+</figure>
+
+<figure class="post-figure">
+
+![DSVT를 사용한 Waymo 검증 장면에서 파란색 정답 박스와 초록색 예측 박스의 차이](./dsvt-waymo.png)
+
+<figcaption>Waymo 검증 장면. 파란색은 정답, 초록색은 예측이다. 오른쪽 앞의 차량은 두 박스의 중심이 가까워도 지붕 쪽 모서리에서 차이가 보인다. <a href="https://arxiv.org/pdf/2301.06051#page=14">Wang 외, 그림 4(a)</a></figcaption>
 </figure>
 
 ## Detection Head 비교

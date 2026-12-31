@@ -82,6 +82,13 @@ summary: "LiDAR 특징점과 IMU를 결합하는 반복 확장 칼만 필터. �
 <figcaption>왼쪽 확대도에는 원형 비행 궤적이, 오른쪽에는 이착륙 때의 높이 변화가 보인다. <a href="https://arxiv.org/pdf/2010.08196#page=6">Xu·Zhang, 그림 3</a> 인용.</figcaption>
 </figure>
 
+<figure class="post-figure post-figure--diagram">
+
+![회전 속도가 높은 실내 구간의 LOAM, LOAM과 IMU, FAST-LIO 지도 및 저속 기준 실험](./indoor-maps.jpg)
+
+<figcaption>빠르게 회전하는 구간에서 LOAM(왼쪽 위)은 같은 벽을 여러 방향으로 겹쳐 그렸다. FAST-LIO(왼쪽 아래)는 저속 실험(오른쪽 아래)과 비슷한 직사각형 윤곽을 유지했다. <a href="https://arxiv.org/pdf/2010.08196#page=7">Xu·Zhang, 그림 5</a></figcaption>
+</figure>
+
 후속 연구인 [FAST-LIO2](/blog/fast-lio2/)는 특징점 선별과 로컬 맵 관리 방식도 바꿨다.
 
 [LIO 방식 비교](/blog/lio/#추정-방식)

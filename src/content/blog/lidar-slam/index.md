@@ -48,6 +48,13 @@ summary: "스캔 정합과 Local Map 갱신, 재방문 검증과 Pose Graph Opti
 
 KISS-ICP는 첫 스캔으로 Local Map을 만든다. 다음 스캔을 지도에 정합하고, 구한 자세로 포인트를 옮겨 지도에 추가한다. 순서를 바꿔 먼저 추가하면 현재 스캔이 자기 자신과 대응할 수 있다. Voxel 안의 포인트 수를 제한하고 센서에서 멀어진 영역을 지운다.
 
+<figure class="post-figure post-figure--diagram">
+
+![FAST-LIO2가 복원한 건물 주변의 포인트 클라우드와 센서 이동 경로](./fast-lio2-mapping.jpg)
+
+<figcaption>FAST-LIO2로 약 650 m의 실내외 구간을 지나며 각 스캔을 같은 좌표계에 누적한 결과다. 오른쪽 아래 확대도에는 계단의 단차와 센서 궤적이 함께 보인다. <a href="https://arxiv.org/pdf/2107.06829#page=15">Xu 외, 그림 7 일부</a></figcaption>
+</figure>
+
 전역 지도를 보정하려면 과거 관측과 그때의 자세도 필요하다. 시스템마다 이 둘을 보관하는 단위가 다르다.
 
 <div id="lego-loam" class="post-heading-anchor" aria-hidden="true"></div>

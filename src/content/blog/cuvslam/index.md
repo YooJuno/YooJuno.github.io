@@ -41,6 +41,17 @@ summary: "스테레오 특징점 추적과 비동기 지도 보정. KITTI 오도
 
 키프레임이 들어오면 희소 번들 조정이 주변 자세와 랜드마크 위치를 함께 갱신한다. 각 3D 점을 다시 영상에 투영한 위치와 관측 픽셀 사이의 오차를 줄이는 과정이다. [논문 2.1–2.2절](https://arxiv.org/pdf/2506.04359#page=3)
 
+### 카메라 가림 실험
+
+Carter에 스테레오 카메라 네 쌍을 장착하고 주행 중 일부를 20–60초씩 가렸다. 그림에는 각 쌍의 왼쪽 영상만 표시했다.
+
+<figure class="post-figure">
+
+![Carter 로봇의 네 방향 카메라 영상과 각 영상을 촬영한 위치를 표시한 궤적](./carter-occlusion.jpg)
+
+<figcaption>궤적의 ③과 세 번째 줄을 함께 보면 왼쪽과 뒤쪽이 가려져도 앞쪽과 오른쪽 시야가 남는다. 실험 내내 최소 한 쌍은 가리지 않았다. <a href="https://arxiv.org/pdf/2506.04359#page=11">Korovko 외, 그림 8</a></figcaption>
+</figure>
+
 ## 루프 클로저
 
 - 과거 키프레임의 위치를 KD 트리에서 검색한다. 현재 추정 위치에서 일정 반경 안의 후보를 고른다.
@@ -48,6 +59,13 @@ summary: "스테레오 특징점 추적과 비동기 지도 보정. KITTI 오도
 - 추적에 성공한 관측으로 상대 자세를 구한다. 이 제약과 키프레임 사이의 오도메트리를 함께 사용해 포즈 그래프를 최적화한다.
 
 재방문 후보를 찾는 첫 조건이 공간 거리다. 위치 오차가 검색 반경보다 커지면 같은 곳에 돌아와도 후보에서 빠질 수 있다. [논문 7–8쪽](https://arxiv.org/pdf/2506.04359#page=7)
+
+<figure class="post-figure post-figure--diagram">
+
+![동일한 경로 두 곳에서 스테레오 카메라 한 쌍과 네 쌍으로 검출한 루프 위치](./loop-events.png)
+
+<figcaption>빨간 점은 스테레오 네 쌍, 초록 점은 한 쌍으로 검출한 루프다. 왼쪽 경로의 위쪽 직선 구간에서는 네 쌍을 사용했을 때만 재방문을 검출했다. <a href="https://arxiv.org/pdf/2506.04359#page=12">Korovko 외, 그림 9</a></figcaption>
+</figure>
 
 ## 논문 실험
 
@@ -65,6 +83,13 @@ summary: "스테레오 특징점 추적과 비동기 지도 보정. KITTI 오도
 궤적과 축척을 정렬한 뒤의 위치 RMSE가 1.02 m 줄었다. 표 2는 궤적을 구간별로 나누지 않았다. KITTI의 100–800 m 구간별 평가는 논문 그림 10에 따로 실렸다.
 
 **처리 지연** — [표 1](https://arxiv.org/pdf/2506.04359#page=8)에서 768×480 스테레오 영상 한 쌍의 추적 함수 실행 시간은 RTX 4090에서 0.4 ms, Jetson AGX Orin 64 GB의 MAXN 모드에서 1.8 ms였다. 영상 획득과 후처리는 측정에서 빠졌다. Orin Nano에서 ROS 2 메시지를 수신하고 자세를 발행하기까지의 지연은 별도 측정이 필요하다.
+
+<figure class="post-figure post-figure--diagram">
+
+![Jetson Orin Nano에서 스테레오 카메라 수에 따른 CPU와 GPU 사용률 및 추적 시간](./orin-nano.png)
+
+<figcaption>Jetson Orin Nano와 RealSense의 640×360, 30 FPS 입력. 빨간 선은 평균 추적 시간이다. 오른쪽부터 스테레오 한 쌍은 6.2 ms, 두 쌍은 9.4 ms, 세 쌍은 13.7 ms다. <a href="https://arxiv.org/pdf/2506.04359#page=21">Korovko 외, 그림 14</a></figcaption>
+</figure>
 
 ## Isaac ROS Visual SLAM
 

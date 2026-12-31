@@ -34,7 +34,21 @@ summary: "Argoverse 2의 동일한 세 스캔 쌍에 적용한 ICP와 3D NDT. 0.
 2. 셀마다 평균 위치 μ와 공분산 Σ를 구한다. 포인트가 부족한 셀은 제외한다.
 3. 공분산의 작은 고윳값에 하한을 둔다. 모든 점이 한 평면에 있으면 법선 방향의 분산이 0에 가까워 역행렬 계산이 불안정해진다.
 
+<figure class="post-figure">
+
+![실내 레이저 스캔 원본과 동일한 공간의 NDT 셀별 공분산 타원체](./room-cells.png)
+
+<figcaption>왼쪽은 실내 스캔, 오른쪽은 같은 공간을 셀별 분포로 표현한 결과다. 벽에 닿은 타원체는 벽면을 따라 납작하게 퍼진다. <a href="https://mdpi-res.com/d_attachment/remotesensing/remotesensing-09-00433/article_deploy/remotesensing-09-00433.pdf#page=6">Li 외, 그림 4</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
 벽을 따라 찍힌 포인트는 벽과 평행한 방향으로 넓게, 수직 방향으로 좁게 퍼진다. 똑같이 10 cm 어긋나도 벽을 뚫고 들어가는 방향의 오차에 더 큰 비용이 붙는다.
+
+<figure class="post-figure post-figure--diagram">
+
+![벽 모서리를 포함한 NDT 격자와 셀에 속한 포인트의 공분산 타원](./cell-covariance.png)
+
+<figcaption>왼쪽 위 셀의 타원은 세로로 길고 오른쪽 아래 셀은 가로로 길다. 두 벽이 만나는 셀에서는 한 방향으로 정렬되는 경향이 약하다. <a href="https://mdpi-res.com/d_attachment/remotesensing/remotesensing-09-00433/article_deploy/remotesensing-09-00433.pdf#page=6">Li 외, 그림 5</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
 
 ## 자세 추정
 
@@ -46,7 +60,7 @@ summary: "Argoverse 2의 동일한 세 스캔 쌍에 적용한 ICP와 3D NDT. 0.
 - PCL의 NDT는 주변 셀에서 `exp(−c·d²/2)`에 비례하는 점수를 합산한다. 분포 중심에 가깝고 분산이 큰 방향일수록 높은 점수를 받는다.
 - 점수의 기울기와 헤시안으로 뉴턴 방향을 구하고, More–Thuente 선 탐색으로 갱신 폭을 정한다. [PCL 1.15.1 구현](https://github.com/PointCloudLibrary/pcl/blob/pcl-1.15.1/registration/include/pcl/registration/impl/ndt.hpp)
 
-2D에서 추정하는 값은 X·Y·요, 3D에서는 X·Y·Z·롤·피치·요다. 위 그림은 3D 정합 결과를 위에서 본 것이다.
+2D에서 추정하는 값은 X·Y·요, 3D에서는 X·Y·Z·롤·피치·요다. 글 첫머리의 Argoverse 2 그림은 3D 정합 결과를 위에서 본 것이다.
 
 ## 광산 터널의 정합 실험
 

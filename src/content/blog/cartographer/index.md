@@ -92,6 +92,13 @@ Freiburg 병원에서는 성긴 격자와 낮은 정합 점수 기준을 사용�
 
 데이터에 스캔과 서브맵 사이의 정답 쌍이 없어 최적화 후 잔차로 판정했다. 놓친 재방문 횟수나 3D 주행 성능은 이 표에서 알 수 없다.
 
+<figure class="post-figure post-figure--diagram">
+
+![Revo LDS의 2D 레이저 스캔으로 작성한 Cartographer의 실내 지도와 주행 궤적](./revo-lds.png)
+
+<figcaption>Revo LDS로 만든 5 cm 해상도의 지도다. 주황색 선은 센서 궤적이고, 주변의 검은 선은 벽과 장애물의 윤곽이다. <a href="https://research.google.com/pubs/archive/45466.pdf#page=6">Hess 외, 그림 5</a></figcaption>
+</figure>
+
 ## 2D와 3D
 
 - **2D** — X, Y, yaw 추정. 기본 격자 해상도는 5 cm다. IMU를 쓰지 않는 구성도 가능하다.

@@ -45,6 +45,13 @@ summary: "포인트와 로컬 평면을 직접 정합하는 반복 필터. ikd-T
 
 매 스캔마다 지도에 포인트가 들어오고 나간다. [ikd-Tree](https://github.com/hku-mars/ikd-Tree)는 포인트를 추가하거나 지울 때 트리 일부를 고칠 수 있는 증분 k-d 트리다.
 
+<figure class="post-figure post-figure--diagram">
+
+![ikd-Tree의 한쪽으로 치우친 하위 트리를 배열로 펼친 뒤 다시 구성한 결과](./rebuild-tree.png)
+
+<figcaption>검은 테두리 안의 파란 노드만 배열로 펼쳐 균형을 맞춘다. 주황색 노드의 연결은 유지된다. <a href="https://arxiv.org/pdf/2107.06829#page=9">Xu 외, 그림 4</a></figcaption>
+</figure>
+
 ### 복셀 내 대표점
 
 같은 복셀에 여러 포인트가 들어왔을 때의 다운샘플링 절차다.
@@ -87,5 +94,14 @@ summary: "포인트와 로컬 평면을 직접 정합하는 반복 필터. ikd-T
 </div>
 
 `utbm_10`에서는 직접 정합의 오차가 5.79 m 작았고, `nclt_4`에서는 0.21 m 컸다. 각 시퀀스의 이동 거리가 달라 표의 절대 오차만으로 주행 환경의 난이도를 비교하기는 어렵다.
+
+### 실내 비행
+
+<figure class="post-figure">
+
+![드론이 공중에서 회전한 실험 공간의 FAST-LIO2 포인트 클라우드와 현장 사진](./room-map.jpg)
+
+<figcaption>드론의 공중회전 실험. 오른쪽 사진의 안전망과 그 뒤 실험대가 왼쪽 지도에서는 서로 다른 깊이에 놓여 있다. <a href="https://arxiv.org/pdf/2107.06829#page=16">Xu 외, 그림 10</a></figcaption>
+</figure>
 
 [LIO 방식 비교](/blog/lio/#추정-방식)
