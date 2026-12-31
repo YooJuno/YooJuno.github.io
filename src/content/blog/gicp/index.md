@@ -29,6 +29,13 @@ summary: "두 포인트의 공분산과 마할라노비스 거리. Argoverse 2�
 
 두 번째 경우에도 해당 쌍은 계산에 남을 수 있다. 거리 상한과 잘못된 대응을 걸러내는 조건은 별도로 정한다.
 
+<figure class="post-figure post-figure--diagram">
+
+![평행한 두 면의 대응점과 모서리에서 만나는 두 면의 공분산 타원](./surfaces.png)
+
+<figcaption>점선 타원의 긴 축은 표면의 접선 방향이다. 수평면에서는 위아래 오차에, 수직면에서는 좌우 오차에 큰 가중치가 붙는다. <a href="https://www.roboticsproceedings.org/rss05/p21.pdf#page=4">Segal 외, 2009, 그림 1</a></figcaption>
+</figure>
+
 ## 공분산 모델
 
 포인트 주변의 분포를 주성분으로 분해하고 분산이 가장 작은 방향을 법선 n으로 둔다. 아래 실험은 두 접선 방향의 분산을 1, 법선 방향의 분산을 ε로 설정했다.
@@ -63,6 +70,13 @@ E = Σᵢ dᵢᵀ Σᵢ⁻¹ dᵢ
 - **조건**　실외 Velodyne 스캔 쌍마다 초기 자세를 10회 변경했다. 각 축의 초기 오차 범위는 이동 ±1.5 m, 회전 ±15°였다.
 - **결과**　대응 거리 상한을 키울 때 GICP의 평균 위치 오차가 Point-to-Point, Point-to-Plane보다 완만하게 증가했다. [그림 5(c)](https://www.roboticsproceedings.org/rss05/p21.pdf#page=6)
 - **기준 자세**　실험보다 촘촘한 간격으로 스캔을 정합해 얻은 SLAM 궤적을 사용했다. 기준 궤적에도 정합 오차가 남을 수 있다.
+
+<figure class="post-figure post-figure--diagram">
+
+![Velodyne 포인트 15,000개에서 최대 대응 거리별 세 정합 방식의 평균 오차](./distance-limit.png)
+
+<figcaption>대응 거리 상한을 1 m에서 5 m로 늘리면 세 방법의 오차가 모두 증가한다. 이 구간에서 증가 폭이 가장 작은 곡선이 GICP(빨강)다. <a href="https://www.roboticsproceedings.org/rss05/p21.pdf#page=6">Segal 외, 2009, 그림 5c</a></figcaption>
+</figure>
 
 ## Argoverse 2 비교
 

@@ -40,6 +40,13 @@ summary: "IMU 사전적분과 LiDAR 키프레임 정합. MIT Campus에서 GPS와
 3. 현재 특징점과 로컬 맵의 직선·평면 사이 거리를 줄인다.
 4. 이동량이나 회전량이 기준을 넘으면 키프레임을 저장하고 이전 키프레임과의 상대 자세를 그래프에 추가한다.
 
+<figure class="post-figure">
+
+![연속한 상태를 잇는 IMU·LiDAR 제약과 GPS 위치 제약, 멀리 떨어진 두 시점 사이의 루프 제약](./lio-sam-factors.png)
+
+<figcaption>주황색은 IMU 사전적분, 초록색은 LiDAR 정합 제약이다. 검은 곡선은 재방문으로 연결된 두 시점을 잇는다. <a href="https://arxiv.org/pdf/2007.00258#page=2">Shan 외, 그림 1</a> 인용.</figcaption>
+</figure>
+
 ## 두 개의 그래프
 
 [공개 ROS 1 구현](https://github.com/TixiaoShan/LIO-SAM#system-architecture)은 상태를 갱신하는 주기와 보관 범위에 따라 그래프를 나눈다.
@@ -62,6 +69,13 @@ summary: "IMU 사전적분과 LiDAR 키프레임 정합. MIT Campus에서 GPS와
 | GPS와 루프 클로저 추가 | 0.12 m |
 
 </div>
+
+<figure class="post-figure post-figure--diagram">
+
+![MIT Campus 보행 궤적 네 가지와 출발점 부근의 종점 확대도](./lio-sam-campus.png)
+
+<figcaption>가운데 확대도에서 검은 선(LIO-GPS)은 출발점인 빨간 점 왼쪽에서 끝난다. 청록색 선(LIO-SAM)의 끝은 빨간 점과 거의 겹친다. <a href="https://arxiv.org/pdf/2007.00258#page=7">Shan 외, 그림 5(a)</a> 인용.</figcaption>
+</figure>
 
 GPS가 끊긴 후반부에 누적된 오차는 출발점 부근의 재방문 제약으로 줄었다. 0.12 m는 시작 위치와 종료 위치의 추정값 사이 거리다. 경로 중간의 위치 오차는 이 값만으로 알 수 없다.
 

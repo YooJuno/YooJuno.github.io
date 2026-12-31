@@ -31,6 +31,13 @@ summary: "포인트 시각별 상태 갱신과 IMU 포화 처리. 센서의 측�
 3. **IMU 관측** — 측정한 각속도·비력과 현재 상태에서 예상한 센서 출력의 차이로 보정한다.
 4. **LiDAR 관측** — 해당 시각의 자세로 포인트를 지도에 옮긴다. 주변 평면까지의 수직 거리를 잔차로 사용한다.
 
+<figure class="post-figure">
+
+![Point-LIO가 측정 순서에 따라 LiDAR와 IMU의 잔차를 각각 계산해 상태를 갱신하는 흐름](./point-lio-update.png)
+
+<figcaption>위쪽 LiDAR 경로에서는 대응 평면을 찾은 점으로 자세를 보정한다. 아래쪽 IMU 경로에서는 잔차를 구하기 전에 포화 여부를 검사한다. <a href="https://chennan.site/files/AIS-Point.pdf#page=3">© 2023 He 외, 그림 1</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · PNG 변환.</figcaption>
+</figure>
+
 한 점이 평면 안에서 어느 방향으로 움직였는지는 수직 거리만으로 구별하기 어렵다. 서로 다른 방향의 평면을 연속해서 관측하면 이동과 회전을 제약하는 정보가 늘어난다. [측정 시각별 처리 코드](https://github.com/hku-mars/Point-LIO/blob/point-lio-with-grid-map/src/laserMapping.cpp#L555-L690)
 
 ## IMU 포화
@@ -65,6 +72,24 @@ Point-LIO 논문의 운동 모델은 **각속도와 가속도도 추정 상태�
 ### 자이로 포화
 
 같은 논문의 Satu-1 실험에서는 자이로 한도가 35 rad/s인 장치를 최대 75 rad/s까지 회전시켰다. Vicon 기준 회전 RMSE는 **4.60°**, 위치 RMSE는 **0.233 m**였다. 저자들은 Y축의 위치 오차가 컸던 원인으로 해당 방향의 기하 제약 부족을 들었다. [논문 5.5.1절, 그림 10](https://onlinelibrary.wiley.com/doi/full/10.1002/aisy.202200459)
+
+<figure class="post-figure">
+
+![실내 회전 실험 환경, Point-LIO가 복원한 지도, 회전 중 카메라 영상](./point-lio-spin.png)
+
+<figcaption>왼쪽은 실험실의 네 방향, 가운데는 회전 중 복원한 지도다. 오른쪽 두 장은 센서와 함께 회전한 카메라 영상이다. <a href="https://chennan.site/files/AIS-Point.pdf#page=12">© 2023 He 외, 그림 10</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · PNG 변환.</figcaption>
+</figure>
+
+### 초기 각속도
+
+앞선 실험에서는 추적을 시작한 뒤 회전 속도를 높였다. 연구진은 이미 회전 중인 장치에서도 추적을 시작해 초기 각속도의 영향을 측정했다. [논문 표 3](https://chennan.site/files/AIS-Point.pdf#page=13)에서 34.85 rad/s로 시작했을 때의 회전 RMSE는 18.7°였다. 자이로 한도를 넘긴 37.68 rad/s에서는 추적에 실패했다.
+
+<figure class="post-figure">
+
+![추정 시작 시의 각속도를 6.28 rad/s에서 37.68 rad/s까지 바꾼 일곱 회전 실험의 지도 비교](./point-lio-initial-rate.png)
+
+<figcaption>아래쪽 가운데 34.85 rad/s에서는 방의 윤곽이 남았다. 오른쪽 37.68 rad/s에서는 추정 궤적이 회전축에서 벗어났다. <a href="https://chennan.site/files/AIS-Point.pdf#page=13">© 2023 He 외, 그림 12</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · PNG 변환.</figcaption>
+</figure>
 
 ## 기록과 출력 주기
 

@@ -25,6 +25,13 @@ summary: "영상에서 움직임을 구하는 VO, 3D 지도 구성, 재방문 �
 
 [Visual Odometry](/blog/visual-odometry/)는 연속 영상에서 카메라의 이동과 회전을 구한다. 왼쪽과 오른쪽 영상에 찍힌 같은 점의 시차는 **깊이**를, 시간에 따라 그 점이 영상 안에서 움직인 양은 **카메라 운동**을 추정하는 데 쓰인다.
 
+<figure class="post-figure">
+
+![주차장 연속 영상에서 역방향 광류 검사와 RANSAC으로 잘못된 특징점 대응을 제외한 결과](./optical-flow-inliers.png)
+
+<figcaption>GL-VSLAM의 특징점 추적. 역방향 추적으로 빨간 대응을, RANSAC으로 초록 대응을 제외하면 파란 대응이 남는다. <a href="https://www.mdpi.com/1424-8220/25/24/7467#sensors-25-07467-f013">Li 외, 그림 13</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
 <div class="post-compact-table">
 
 | 분류 | 대표 구현 | 추정에 쓰는 정보 |
@@ -54,6 +61,13 @@ summary: "영상에서 움직임을 구하는 VO, 3D 지도 구성, 재방문 �
 1. **Place Recognition** — DBoW2는 특징점을 visual word로 바꿔 과거 영상을 검색한다. NetVLAD는 학습한 영상 descriptor로 유사한 장소를 찾는다.
 2. **Geometric Verification** — 같은 장소처럼 보이는 영상 쌍에서 실제 3D 대응을 검증한다. 단안 ORB-SLAM은 RANSAC으로 이동·회전과 축척을 포함한 Sim(3)을 추정한다.
 
+<figure class="post-figure">
+
+![차량의 위치가 다른 두 교차로 영상에서 RANSAC 검증을 통과한 특징점 쌍](./loop-ransac.jpg)
+
+<figcaption>같은 교차로를 다시 촬영한 두 영상. 오른쪽에만 차량이 보이지만 건물과 울타리에서는 대응점이 남는다. <a href="https://www.frontiersin.org/journals/neurorobotics/articles/10.3389/fnbot.2023.1301785/full#F4">Song 외, 그림 4</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
 추적이 끊겨 **현재 위치**를 다시 찾는 작업은 Relocalization이다. [stella_vslam](/blog/stella-vslam/)은 저장한 지도의 3D 점과 현재 영상의 2D 점을 대응시켜 PnP로 카메라 자세를 구한다.
 
 ## Optimization
@@ -65,4 +79,4 @@ summary: "영상에서 움직임을 구하는 VO, 3D 지도 구성, 재방문 �
 
 [cuVSLAM](/blog/cuvslam/)은 새 keyframe이 생길 때 주변 landmark를 보정하고, Loop Closure가 일어나면 전역 궤적을 다시 맞춘다. 로컬 최적화는 처음 지나는 구간에서도 계속 실행된다.
 
-[LiDAR SLAM](/blog/lidar-slam/) · [KITTI 02 Visual SLAM 구현 기록](/blog/kitti-visual-slam/) · [LiDAR와 카메라 융합](/blog/lidar-visual-slam/)
+[LiDAR SLAM](/blog/lidar-slam/) · [Visual SLAM 실습](/blog/visual-slam-development-environment/) · [KITTI 02 Visual SLAM 구현 기록](/blog/kitti-visual-slam/) · [LiDAR와 카메라 융합](/blog/lidar-visual-slam/)

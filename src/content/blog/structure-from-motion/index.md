@@ -3,21 +3,19 @@ title: "SfM (Structure from Motion)"
 slug: "structure-from-motion"
 date: "2026-12-02"
 createdAt: "2026-12-02T10:05:17+09:00"
-updated: "2026-12-20"
+updated: "2026-12-31"
 category: "Reconstruction"
 tags:
   - SfM
   - COLMAP
   - Camera Pose
   - Bundle Adjustment
-summary: "드론 사진 열 장이 두 개의 3D 모델로 나뉘었다. 산책로의 같은 지점을 찾는 과정부터 COLMAP 결과에서 공통 사진을 확인하기까지 따라간다."
+summary: "COLMAP으로 드론 사진 10장을 복원한 결과. 특징점 매칭, 삼각측량, Bundle Adjustment와 분리된 두 모델의 공통 관측."
 ---
 
-드론으로 공원 위를 지나며 사진을 찍었다고 하자. 폴더에는 산책로와 개울이 조금씩 다른 각도에서 찍힌 사진들만 있다. 이 사진들로 공원의 모양을 복원하려면, 우선 각 사진을 어디에서 어느 방향으로 찍었는지 알아야 한다.
+**Structure from Motion(SfM)**은 여러 사진에 공통으로 나타나는 특징점을 이용해 카메라의 위치와 회전, 특징점의 3D 좌표를 함께 추정한다. [Schönberger·Frahm, CVPR 2016][sfm-paper]
 
-**Structure from Motion**(SfM)은 여러 사진에 공통으로 찍힌 지점을 이용해 카메라의 위치와 방향, 그 지점의 3차원 좌표를 함께 구한다. 처음에는 나무 사이 빈 땅이나 길의 모서리처럼 구별하기 쉬운 곳에만 점이 생긴다. 이 점들을 모은 것이 희소 점군이다. [SfM의 증분 복원 과정][sfm-paper]
-
-[OpenDroneMap이 공개한 Aukerman 사진][aukerman] 중 연속된 열 장으로 복원을 돌렸다. 같은 공원을 찍었고 열 장 모두 복원에 쓰였다. 그런데 결과 폴더가 `sparse/0`과 `sparse/1` 두 개로 갈라졌다. 아래 두 사진도 저마다 다른 모델에 들어갔다.
+[OpenDroneMap의 Aukerman 드론 사진][aukerman] 10장을 COLMAP에 입력한 결과, 두 개의 희소 모델 `sparse/0`과 `sparse/1`이 생성됐다. 아래 사진은 각 모델에 등록된 영상이다.
 
 <figure class="post-figure">
 
@@ -26,9 +24,11 @@ summary: "드론 사진 열 장이 두 개의 3D 모델로 나뉘었다. 산책�
 <figcaption>실습에 사용한 드론 사진. 왼쪽 DSC00235는 모델 0, 오른쪽 DSC00242는 모델 1에 등록됐다. 두 사진을 축소해 나란히 배치했다. <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/images/DSC00235.JPG">OpenDroneMap, Aukerman 왼쪽 원본</a> · <a href="https://github.com/OpenDroneMap/odm_data_aukerman/blob/master/images/DSC00242.JPG">오른쪽 원본</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></figcaption>
 </figure>
 
-## 산책로의 같은 지점 찾기
+<div id="산책로의-같은-지점-찾기" class="post-heading-anchor" aria-hidden="true"></div>
 
-두 사진을 이어 주는 단서는 같은 자리에 있는 물체가 사진마다 조금씩 다른 위치에 보인다는 점이다. 아래 비교 사진에서 개울이 휘는 지점과 산책로를 따라 번호를 짚어 보면 드론이 옮겨 간 만큼 각 점이 화면에서 이동한 걸 볼 수 있다.
+## 특징점 매칭
+
+두 영상에서 같은 지점으로 확인된 대응점 7쌍을 표시했다. 산책로의 경계와 개울의 굴곡을 따라 같은 번호가 나타난다.
 
 <figure class="post-figure">
 
@@ -37,13 +37,15 @@ summary: "드론 사진 열 장이 두 개의 3D 모델로 나뉘었다. 산책�
 <figcaption>같은 번호가 대응되는 특징점이다. 검증을 통과한 대응 중 7쌍을 표시했다. OpenDroneMap, Aukerman 데이터셋. 원본 사진 축소 및 대응점 표기. <a href="https://raw.githubusercontent.com/OpenDroneMap/odm_data_aukerman/master/license.txt">CC0 1.0</a> · <a href="https://github.com/OpenDroneMap/odm_data_aukerman/tree/master/images">원본 사진</a></figcaption>
 </figure>
 
-사진에서 이렇게 다시 알아볼 만한 자리를 **특징점**이라고 부른다. SIFT는 특징점 주변의 밝기가 어느 방향으로 변하는지 수치로 요약한다. 한 사진에서 고른 점과 이 값이 가장 비슷한 점을 다른 사진에서 찾는다. 가장 비슷한 후보와 두 번째 후보의 차이가 작다면 어느 쪽인지 자신하기 어렵다.
+SIFT descriptor는 특징점 주변의 밝기 기울기 분포를 나타낸다. 두 영상에서 descriptor 간 거리가 가장 짧은 후보를 찾고, 두 번째 후보와의 거리 비율로 모호한 대응을 거른다.
 
 위의 두 장으로 따로 해 본 매칭 실험에서는 사진을 가로 1,400 px로 줄이고, 가장 가까운 두 후보까지의 거리 비를 0.75로 제한했다. 149쌍이 남았다. 잔디나 나뭇잎처럼 비슷한 무늬가 많은 곳에서는 아직 엉뚱한 짝이 섞일 수 있다.
 
-한쪽 사진의 한 점에서 카메라 밖으로 광선을 뻗어 보자. 그 광선을 다른 카메라의 영상에 그리면 대개 선 하나가 된다. 같은 지점이라면 그 선 근처에 있어야 한다. 이 **에피폴라 선**을 정하는 두 사진의 관계를 RANSAC 계열 방법으로 추정했다. 1.5 px를 기준으로 기하 검증을 거친 뒤 129쌍이 남았다. [COLMAP의 매칭과 기하 검증][colmap-match]
+한 영상의 특징점에 대응하는 다른 영상의 점은 에피폴라 선 위에 있어야 한다. RANSAC으로 두 영상의 기하 관계를 추정하고 허용 오차를 1.5 px로 설정한 결과, 149쌍 중 129쌍이 남았다. [COLMAP의 매칭과 기하 검증][colmap-match]
 
-## 두 광선이 만나는 곳
+<div id="두-광선이-만나는-곳" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 삼각측량
 
 두 사진에 같은 점이 잡히면 각 카메라에서 그 점을 향해 광선을 하나씩 그릴 수 있다. 두 광선이 만나는 곳을 구하는 과정이 삼각측량이다. 실제 측정에서는 광선이 조금씩 빗나가기 때문에 두 관측을 함께 설명하는 위치를 추정한다.
 
@@ -54,7 +56,7 @@ summary: "드론 사진 열 장이 두 개의 3D 모델로 나뉘었다. 산책�
 <figcaption>같은 특징점을 서로 다른 위치에서 보면 두 관측 광선으로 깊이를 제약할 수 있다.</figcaption>
 </figure>
 
-카메라 방향이 평행하고 두 이미지의 행을 맞춰 둔 경우로 단순화해 보자. 카메라 간격이 20 cm이고 초점거리가 800 px다. 같은 점이 두 이미지에서 가로로 80 px 떨어져 보인다면 그 깊이는 2 m다. [다시점 기하 강의][sfm-tutorial]
+정렬된 스테레오 영상에서 두 카메라의 간격이 20 cm, 초점거리가 800 px, 같은 특징점의 시차가 80 px이면 깊이는 2 m다. [다시점 기하 강의][sfm-tutorial]
 
 ```text
 깊이 Z = 초점거리 f × 카메라 간격 b / 시차 d
@@ -65,7 +67,16 @@ summary: "드론 사진 열 장이 두 개의 3D 모델로 나뉘었다. 산책�
 
 드론 사진에는 위 예시처럼 고정된 20 cm 간격이 주어지지 않는다. 카메라 내부 파라미터를 안다면 두 사진의 대응으로 상대 회전과 이동 방향을 먼저 구할 수 있다. 이동한 거리를 미터 단위로 정하려면 현장에서 잰 길이나 위치를 아는 기준점이 추가로 필요하다. 점과 카메라 사이의 거리를 모두 두 배로 늘려도 사진 속 위치는 그대로이기 때문이다. [COLMAP의 좌표 정합][colmap-align]
 
-## 세 번째 사진부터 달라지는 일
+<div id="세-번째-사진부터-달라지는-일" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 영상 등록과 Bundle Adjustment
+
+<figure class="post-figure">
+
+![증분 SfM에서 초기화와 영상 등록, 삼각측량, Bundle Adjustment를 반복하는 구조](./colmap.png)
+
+<figcaption>초록색은 사진 간 대응점 탐색과 기하 검증이다. 파란색 구간에서는 새 사진을 등록할 때마다 3D 점과 카메라 자세를 갱신한다. <a href="https://demuc.de/papers/schoenberger2016sfm.pdf#page=2">Schönberger·Frahm, 2016, 그림 2</a></figcaption>
+</figure>
 
 처음 두 사진으로 산책로에 3D 점을 만들었다면, 세 번째 사진에서는 이미 위치를 아는 점이 어디에 찍혔는지 찾을 수 있다. 3D 점과 새 사진의 픽셀을 이용해 카메라 위치와 방향을 푸는 방법이 PnP다. 사진이 등록되면 새로 겹치는 부분에도 점을 만든다. 한 점을 어느 사진의 어느 픽셀에서 봤는지 모은 기록을 **트랙**이라고 한다. [COLMAP 희소 복원][colmap-sparse]
 
@@ -80,14 +91,27 @@ summary: "드론 사진 열 장이 두 개의 3D 모델로 나뉘었다. 산책�
 
 그림은 원리를 보이기 위해 만든 합성 예제다. 원과 ×가 겹칠수록 한 장 안의 관측을 잘 설명한다. 처음 공원 사진 열 장의 결과를 볼 때는 여기에 한 가지를 더 확인해야 한다. **서로 다른 촬영 구간을 잇는 관측이 얼마나 남았을까?**
 
-## 열 장이 두 묶음으로 갈린 이유
+<figure class="post-figure">
+
+![베를린 젠다르멘마르크트 광장의 Bundler와 COLMAP 복원 결과](./berlin.jpg)
+
+<figcaption>같은 광장의 사진을 Bundler(왼쪽)와 COLMAP(오른쪽)으로 복원했다. 오른쪽의 빨간 표시는 복원에 등록된 카메라 위치다. <a href="https://demuc.de/papers/schoenberger2016sfm.pdf#page=8">Schönberger·Frahm, 2016, 그림 9</a></figcaption>
+</figure>
+
+<div id="열-장이-두-묶음으로-갈린-이유" class="post-heading-anchor" aria-hidden="true"></div>
+
+## 희소 모델 분리
 
 Aukerman 공개 드론 사진 `DSC00234.JPG`부터 `DSC00243.JPG`까지 10장을 1,600 × 1,200 px로 줄여 PyCOLMAP 4.2.1에서 시험했다. `SIMPLE_RADIAL` 카메라 하나를 공유하고 CPU에서 특징점을 추출해 전수 매칭과 증분 복원을 실행했다. 아래는 이 입력과 설정의 결과다. [공개 사진][aukerman] · [COLMAP 4.2.1][colmap-release]
 
-| 모델 | 등록 이미지 | 희소 3D 점 | 평균 트랙 길이 | 평균 재투영 오차 |
+<div class="post-compact-table">
+
+| 모델 | 사진 | 3D 점 | 평균 트랙 길이 | 평균 재투영 오차 |
 | --- | ---: | ---: | ---: | ---: |
-| `sparse/0` | 6장 | 598점 | 3.17 | 0.27 px |
-| `sparse/1` | 5장 | 217점 | 3.06 | 0.30 px |
+| 0 | 6장 | 598점 | 3.17 | 0.27 px |
+| 1 | 5장 | 217점 | 3.06 | 0.30 px |
+
+</div>
 
 등록된 이미지 수를 더하면 열한 장이다. 파일명을 대조해 보니 `DSC00239.JPG` 한 장이 양쪽에 들어 있었다.
 

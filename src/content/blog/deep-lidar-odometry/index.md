@@ -34,6 +34,13 @@ summary: "LO-Net·PWCLO-Net·DeLORA의 입력과 학습 방식. KITTI Raw 연속
 - 두 스캔에서 움직임 추정을 방해하는 영역의 영향을 마스크로 낮춘다.
 - 학습 중에는 기준 상대 자세를 사용하고, 추정 자세로 정렬한 뒤의 법선 일치도도 학습에 반영한다. [Li 외, LO-Net](https://arxiv.org/abs/1904.08242)
 
+<figure class="post-figure">
+
+![KITTI 포인트의 표면 법선을 색으로 표시한 세 가지 방법의 추정 결과](./normals.png)
+
+<figcaption>색은 법선의 방향을 나타낸다. 같은 표면에서 색이 얼마나 일정한지, 물체 경계에서 색이 얼마나 뚜렷하게 바뀌는지 비교할 수 있다. <a href="https://arxiv.org/pdf/1904.08242#page=8">Li 외, 2019, 그림 8</a></figcaption>
+</figure>
+
 [LO-Net 표 1](https://arxiv.org/pdf/1904.08242#page=7)에서 KITTI 00–06으로 학습한 모델의 07–10 평균 이동 오차는 1.75%였다. 별도의 Mapping 단계를 더하면 0.83%로 줄었다. 이 두 수치의 차이에는 지도 정합의 효과가 포함된다.
 
 ### PWCLO-Net
@@ -41,6 +48,13 @@ summary: "LO-Net·PWCLO-Net·DeLORA의 입력과 학습 방식. KITTI Raw 연속
 - 3D 포인트 클라우드를 여러 해상도로 샘플링해 특징을 추출한다.
 - 두 스캔에서 대응 가능성이 높은 이웃을 모아 매칭 특징을 만든다. 학습한 가중치로 자세 추정에 쓸 특징을 강조한다.
 - 거친 해상도에서 먼저 자세를 구한다. 그 변환으로 포인트를 옮긴 뒤 더 촘촘한 해상도에서 남은 이동과 회전을 보정한다. [Wang 외, PWCLO-Net](https://arxiv.org/abs/2012.00972)
+
+<figure class="post-figure">
+
+![실제 도로 영상과 PWCLO-Net이 자세 추정에 사용한 포인트별 가중치](./mask.jpg)
+
+<figcaption>아래의 큰 점 2,048개가 자세 추정에 쓰인 포인트다. 파란색에서 빨간색으로 갈수록 가중치가 크다. 왼쪽 차량과 도로변 구조물의 가중치가 다르다. <a href="https://arxiv.org/pdf/2012.00972#page=8">Wang 외, 2021, 그림 8</a></figcaption>
+</figure>
 
 [PWCLO-Net 표 5(a)](https://arxiv.org/pdf/2012.00972#page=8)의 KITTI 07–10 실험에서는 같은 네트워크에서 mask를 뺀 경우 평균 이동 오차가 1.490%, 전체 모델은 1.085%였다. Mask는 각 특징이 회전과 이동 추정에 기여하는 정도를 조절한다.
 
@@ -54,6 +68,13 @@ summary: "LO-Net·PWCLO-Net·DeLORA의 입력과 학습 방식. KITTI Raw 연속
 2. 방위각과 고도각으로 각 스캔을 64×720 격자에 투영한다. 셀마다 X·Y·Z와 거리, 총 네 채널을 저장한다.
 3. 두 영상을 채널 방향으로 결합하고 ResNet에서 특징을 추출한다.
 4. 이동 벡터와 회전 쿼터니언을 추정한다. 이동량에 앞서 구한 평균 거리를 곱해 m 단위로 복원한다.
+
+<figure class="post-figure">
+
+![DeLORA의 두 스캔 입력과 자세 추정, 학습 시 정합 오차 계산 경로](./delora.png)
+
+<figcaption>초록색 경로가 두 스캔에서 이동과 회전을 출력한다. 학습할 때는 이 변환으로 스캔을 정렬한 뒤 오른쪽의 대응점과 법선으로 손실을 계산한다. <a href="https://arxiv.org/pdf/2011.05418#page=3">Nubert 외, 2021, 그림 2</a></figcaption>
+</figure>
 
 ## DeLORA 논문 실험
 

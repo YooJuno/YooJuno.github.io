@@ -21,6 +21,13 @@ summary: "ICP의 대응점과 자세 갱신, KISS-ICP의 scan deskewing·adaptiv
 <dt>출력</dt><dd>첫 스캔 기준 LiDAR 위치(X, Y, Z)와 회전(롤, 피치, 요)</dd>
 </dl>
 
+<figure class="post-figure">
+
+![주행과 비행 등 서로 다른 센서 궤적에서 얻은 KISS-ICP 지도와 스캔](./scans.jpg)
+
+<figcaption>파란색은 누적한 지도, 노란색은 한 시점의 스캔이다. 저자들은 서로 다른 플랫폼의 주행·비행 기록에 같은 파라미터를 적용했다. <a href="https://arxiv.org/pdf/2209.15397#page=1">Vizzo 외, 2023, 그림 1</a></figcaption>
+</figure>
+
 ## ICP 정합
 
 [Vizzo 외, *KISS-ICP* (2023)][paper]는 별도 특징점 추출 없이 같은 파라미터로 서로 다른 LiDAR와 주행 환경에서 어느 정도의 정확도를 얻을 수 있는지 검증했다.

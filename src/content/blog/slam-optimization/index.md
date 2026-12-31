@@ -70,6 +70,13 @@ Bundle Adjustment와 Pose Graph는 추정할 변수와 잔차를 정의한다. �
 2. 추정값이 선형화 기준에서 크게 변한 변수를 골라 관련 관측을 다시 선형화한다.
 3. 영향을 받은 부분을 다시 분해하고, 바뀌지 않은 하위 트리를 연결한다.
 
+<figure class="post-figure post-figure--diagram">
+
+![x₁과 x₃ 사이에 관측을 추가하기 전과 후의 Bayes Tree. 오른쪽 초록색 하위 트리는 그대로 유지된다.](./isam2-bayes-tree.png)
+
+<figcaption>파란 점선으로 표시한 제약을 추가하면 빨간 점선 안의 노드만 다시 계산한다. 초록색 하위 트리는 그대로 연결한다. <a href="https://www.cs.cmu.edu/~kaess/pub/Kaess12ijrr.pdf#page=8">Kaess 외, 그림 6</a> 인용.</figcaption>
+</figure>
+
 ### 논문의 처리 시간
 
 저자들이 3D 시뮬레이션에서 측정한 업데이트당 평균 시간이다. iSAM2는 단일 스레드에서 10단계마다 재선형화 여부를 확인했다. [논문 표 1](https://www.cs.cmu.edu/~kaess/pub/Kaess12ijrr.pdf#page=14)
@@ -82,6 +89,13 @@ Bundle Adjustment와 Pose Graph는 추정할 변수와 잔차를 정의한다. �
 | Torus10000 | 10,000 | 86.4 ms | 35.2 ms |
 
 </div>
+
+<figure class="post-figure post-figure--diagram">
+
+![시뮬레이션 궤적의 최적화 전후 비교. 위는 Sphere2500, 아래는 Torus10000.](./isam2-sphere-torus.png)
+
+<figcaption>오도메트리를 누적한 궤적(왼쪽)과 iSAM2 보정 결과(오른쪽). 위는 구면, 아래는 고리 표면을 주행한 시뮬레이션이다. <a href="https://www.cs.cmu.edu/~kaess/pub/Kaess12ijrr.pdf#page=13">Kaess 외, 그림 13</a> 인용.</figcaption>
+</figure>
 
 Torus10000에서 iSAM2는 평균 35.2 ms, 최대 **487 ms**가 걸렸다. 재선형화 대상이 늘면 트리에서 다시 계산할 부분도 커진다. Sphere2500에서는 iSAM1의 평균 시간이 더 짧았다.
 

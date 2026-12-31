@@ -28,6 +28,13 @@ LiDAR가 한 번 스캔하는 동안 센서가 움직이면 같은 벽에서 얻
 
 *특징점 추출 재현 · KITTI Raw 0005, 프레임 15. 전체 123,103점에서 모서리 599점, 평면 1,203점을 선택했다. 그림은 센서 주변을 확대했다.*
 
+<figure class="post-figure">
+
+![LiDAR 입력에서 주기별 Odometry와 Mapping을 거쳐 자세를 출력하는 LOAM 구조](./odometry-mapping.png)
+
+<figcaption>원 논문의 Odometry는 10 Hz로 상대 자세를 추정한다. 1 Hz로 갱신하는 Mapping의 보정값을 결합해 최종 자세를 10 Hz로 출력한다. <a href="https://www.roboticsproceedings.org/rss10/p07.pdf#page=3">Zhang·Singh, 2014, 그림 3</a></figcaption>
+</figure>
+
 ## 특징점 추출
 
 스캔 라인을 따라 이웃한 포인트를 비교한다. 넓은 노면에서는 앞뒤 포인트의 좌표가 부드럽게 이어지고, 모서리에서는 변화가 크다. 가려진 물체의 경계에서도 거리가 급변하므로 불연속 구간을 따로 다룬다.
@@ -71,6 +78,13 @@ python features.py 2011_09_26_drive_0005_sync/velodyne_points/data/0000000015.bi
 4. 다음 지도 정합이 끝나기 전까지는 마지막 보정 결과에 최신 오도메트리 변화를 반영한다.
 
 이 과정은 현재 위치 주변의 지도에 스캔을 맞춘다. 한 바퀴 돌아 출발지에 도착했을 때 과거 키프레임을 찾아 궤적 전체를 고치는 [루프 클로저](/blog/loop-closure/)는 원본 LOAM에 포함되지 않는다.
+
+<figure class="post-figure">
+
+![실내 복도와 로비, 수목이 있는 도로와 과수원의 LiDAR 지도 및 현장 사진](./maps.jpg)
+
+<figcaption>왼쪽부터 복도, 로비, 가로수길, 과수원이다. 복도에서는 긴 벽이 이어지고, 과수원에서는 나무 사이가 비어 있어 개별 줄기의 위치가 드러난다. <a href="https://www.roboticsproceedings.org/rss10/p07.pdf#page=7">Zhang·Singh, 2014, 그림 10</a></figcaption>
+</figure>
 
 ## 원 논문의 누적 오차
 

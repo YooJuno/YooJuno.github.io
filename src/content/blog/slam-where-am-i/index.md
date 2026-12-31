@@ -26,9 +26,9 @@ summary: "단안 카메라의 ORB 특징점으로 자세를 추정하고 지도�
 
 ## 단안 카메라의 Scale Drift
 
-주행 중 한 바퀴를 돌아 출발한 곳을 다시 촬영했다. 처음과 마지막 영상에서 같은 건물의 창문을 찾았더라도 두 시점에 복원한 창문 사이의 거리가 다를 수 있다. 단안 [Visual SLAM](/blog/visual-slam/)에서는 처음 정한 축척이 이동하는 동안 조금씩 달라진다.
+단안 [Visual SLAM](/blog/visual-slam/)에서는 영상만으로 실제 거리의 축척을 결정할 수 없다. 주행 중 추정 축척이 변하면 같은 구간을 다시 촬영했을 때 두 지도에서 대응하는 3D 점 사이의 거리 비율이 달라진다.
 
-ORB-SLAM은 이 차이를 위치와 방향, 축척으로 나눠 추정한다. 추적 중에는 가까운 지도만 정밀하게 맞추고, 먼 두 구간이 연결되면 지도 전체를 가볍게 보정한다.
+ORB-SLAM은 재방문 구간 사이의 상대 변환을 위치, 회전, 축척을 포함한 Sim(3)로 추정한다. 이 제약을 Essential Graph에 추가해 지도 전체의 축척 오차를 보정한다.
 
 ## SLAM Pipeline
 
@@ -57,6 +57,13 @@ ORB-SLAM은 이 차이를 위치와 방향, 축척으로 나눠 추정한다. �
 
 새로운 시점을 놓치지 않도록 keyframe을 자주 추가한 뒤 중복을 제거한다. 한 keyframe의 지도점 중 90%를 다른 keyframe 세 개 이상에서 같은 해상도 이상으로 관측했다면 제거 대상으로 본다. [논문 VI절](https://arxiv.org/pdf/1502.00956#page=8)
 
+<figure class="post-figure post-figure--diagram">
+
+![ORB-SLAM의 KeyFrame과 MapPoint, Covisibility Graph, Spanning Tree, Essential Graph 비교](./graphs.png)
+
+<figcaption>(b)는 같은 3D 점을 관측한 keyframe의 연결이다. (d)는 (c)의 spanning tree와 루프에 강한 연결만 더해 최적화할 edge 수를 줄였다. <a href="https://arxiv.org/pdf/1502.00956#page=5">Mur-Artal 외, 2015, 그림 2</a></figcaption>
+</figure>
+
 ### Loop Closing
 
 - **검색** — 직접 연결된 이웃을 제외하고 DBoW2로 과거 keyframe을 찾는다. 세 번 연속으로 일관된 후보군을 검출해야 다음 단계로 넘어간다.
@@ -64,6 +71,13 @@ ORB-SLAM은 이 차이를 위치와 방향, 축척으로 나눠 추정한다. �
 - **보정** — 양쪽 지도의 중복 점을 합친다. Spanning Tree, 강한 Covisibility 연결, Loop Edge를 남긴 Essential Graph에서 자세와 축척을 보정한다.
 
 [Loop Closure](/blog/loop-closure/#visual-place-recognition) · [논문 VII절](https://arxiv.org/pdf/1502.00956#page=8)
+
+<figure class="post-figure post-figure--diagram">
+
+![New College 시퀀스에서 루프 제약을 적용하기 전후의 지도](./new-college.png)
+
+<figcaption>위쪽의 파란 선은 재방문으로 연결된 두 구간 사이의 간격이다. 아래쪽에서는 지도를 보정한 뒤 두 구간이 하나의 경로로 이어진다. <a href="https://arxiv.org/pdf/1502.00956#page=10">Mur-Artal 외, 2015, 그림 5</a></figcaption>
+</figure>
 
 ## KITTI 09
 
@@ -83,5 +97,12 @@ ORB-SLAM은 이 차이를 위치와 방향, 축척으로 나눠 추정한다. �
 Essential Graph는 연결 기준 `θmin = 100`으로 edge 1,979개를 남기고 10회 반복했다. 보정 전 오차가 큰 이 구간에서는 Full BA부터 실행했을 때 수렴이 느렸다. 그래프로 먼저 궤적을 맞춘 뒤 BA를 추가하면 1.14 m 더 줄었지만 최적화 시간은 12.92초 늘었다.
 
 이 수치는 한 번의 Loop 보정 비용이다. 매 프레임의 Tracking 속도는 별도로 측정해야 한다. 단안에서 상대적인 축척 오차를 고쳐도 실제 1 m에 대응하는 지도 단위는 외부 기준이 있어야 정해진다.
+
+<figure class="post-figure">
+
+![KITTI 일곱 개 시퀀스의 ORB-SLAM 추정 궤적과 기준 궤적 비교](./kitti-tracks.png)
+
+<figcaption>파란색은 단안 ORB-SLAM의 추정 궤적, 빨간색은 기준 궤적이다. 표에서 비교한 시퀀스 09는 아래쪽 세 번째 패널이다. <a href="https://arxiv.org/pdf/1502.00956#page=14">Mur-Artal 외, 2015, 그림 12</a></figcaption>
+</figure>
 
 [SLAM Optimization](/blog/slam-optimization/) · [stella_vslam](/blog/stella-vslam/) · [Structure from Motion](/blog/structure-from-motion/)

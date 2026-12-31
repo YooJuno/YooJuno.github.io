@@ -31,6 +31,13 @@ OpenVSLAM은 카메라의 투영 모델을 추적·매핑 코드와 분리하고
 - **equirectangular** — 360° 파노라마. 가로 위치를 방위각, 세로 위치를 고도각에 대응시킨다.
 - **radial_division** — 반경에 따른 왜곡을 division 모델로 보정한다.
 
+<figure class="post-figure">
+
+![교차로 주변 360° 영상을 가로세로 2대 1의 직사각형으로 펼친 파노라마](./equirectangular-crossing.png)
+
+<figcaption>Equirectangular 영상의 가로축은 360°다. 파노라마 양 끝에 보이는 횡단보도는 실제 공간에서 이어진다. <a href="https://www.mdpi.com/1424-8220/23/12/5560#sensors-23-05560-f015">Lin 외, 그림 15</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
 어안 스테레오 영상을 `StereoRectifier`로 정렬할 때는 원본의 `StereoRectifier.model`을 `fisheye`로, 정렬 후의 `Camera.model`을 `perspective`로 지정한다. [공식 카메라 설정](https://stella-cv.readthedocs.io/en/latest/parameters.html#camera) · [스테레오 정렬](https://stella-cv.readthedocs.io/en/latest/parameters.html#stereorectifier)
 
 ## 특징점과 지도
@@ -39,6 +46,13 @@ OpenVSLAM은 카메라의 투영 모델을 추적·매핑 코드와 분리하고
 2. **자세 추정** — 지도에 있는 3D 랜드마크를 현재 영상으로 투영한다. 예상 위치 주변에서 기술자가 유사한 특징점을 찾고, 관측 위치와 투영 위치의 차이를 줄인다.
 3. **키프레임 추가** — 새 시점에서 관측한 특징점을 이웃 키프레임과 연결한다. 단안에서는 시차를 이용해 3D 위치를 삼각측량한다.
 4. **로컬 최적화** — 여러 키프레임에서 같은 랜드마크를 관측한 기록을 이용해 카메라 자세와 랜드마크 위치를 함께 조정한다.
+
+<figure class="post-figure">
+
+![실내 회의 공간과 책상 사진 옆에 같은 구역에서 복원한 3D 지도점을 표시한 결과](./openvslam-room-landmarks.png)
+
+<figcaption>OpenVSLAM을 이용한 모바일 매핑 실험. 오른쪽 지도에서는 흰 벽보다 파티션과 책상 모서리를 따라 점들이 모인다. <a href="https://www.mdpi.com/2076-3417/12/7/3653#applsci-12-03653-f009">Song·Kook, 그림 9</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
 
 단안 영상만으로 만든 지도는 절대 축척이 정해지지 않는다. 실제 이동 거리를 m 단위로 구하려면 길이를 아는 기준이 필요하다. [ORB-SLAM 논문 리뷰](/blog/slam-where-am-i/) · [stella_vslam의 특징 추출 설정](https://github.com/stella-cv/stella_vslam/blob/main/src/stella_vslam/system.cc#L40-L56)
 

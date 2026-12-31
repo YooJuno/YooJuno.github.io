@@ -44,10 +44,24 @@ Argoverse 2에서 차량 한 대를 골라 XY 평면에 표시했다. 파란 선
 
 </div>
 
+<figure class="post-figure">
+
+![PointPillars가 XY 격자에 포인트를 모아 2D 특징 맵으로 변환하는 구조](./pillars.png)
+
+<figcaption>각 pillar 안의 포인트를 하나의 특징 벡터로 압축한다. 이 벡터를 원래 XY 위치에 배치한 pseudo-image가 2D CNN의 입력이다. <a href="https://arxiv.org/pdf/1812.05784#page=3">Lang 외, 2019, 그림 2</a></figcaption>
+</figure>
+
 **Encoder**가 포인트를 특징으로 바꾸면 **Detection Head**가 그 특징에서 박스를 예측한다. 같은 PointPillars encoder에도 서로 다른 head를 붙일 수 있다.
 
 - **Anchor-based** — 각 위치에 미리 정한 크기와 방향의 박스를 배치하고, 정답 박스까지의 차이를 학습한다.
 - **Center-based** — 물체 중심이 있는 위치를 먼저 찾고, 그 위치에서 크기와 방향을 예측한다. [CenterPoint](https://arxiv.org/abs/2006.11275)가 대표적인 모델이다.
+
+<figure class="post-figure post-figure--diagram">
+
+![방향이 다른 차량에 대한 고정 앵커와 중심점 표현 비교](./heads.png)
+
+<figcaption>파란색은 차량 박스다. 차량의 방향이 달라지면 왼쪽의 빨간 anchor와 겹치는 면적도 바뀐다. 오른쪽은 중심을 먼저 찾고 방향을 별도로 추정한다. <a href="https://arxiv.org/pdf/2006.11275#page=1">Yin 외, 2021, 그림 1</a></figcaption>
+</figure>
 
 ## CenterPoint 학습
 
@@ -74,6 +88,13 @@ Argoverse 2에서 차량 한 대를 골라 XY 평면에 표시했다. 파란 선
 </div>
 
 Center 방식의 mAP가 VoxelNet에서 3.8점, PointPillars에서 4.1점 높았다. [nuScenes 평가](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/eval/detection/README.md)는 같은 클래스의 예측과 GT를 XY 중심 거리로 매칭한다. mAP는 거리 기준 0.5, 1, 2, 4 m에서 구한 AP를 클래스별로 평균한다. NDS에는 크기, 방향, 속도 등의 오차도 들어간다.
+
+<figure class="post-figure">
+
+![CenterPoint의 1단계 중심 검출과 2단계 박스 보정 구조](./stages.png)
+
+<figcaption>CenterPoint의 2단계 구성. 첫 단계에서 중심과 박스를 예측하고, 두 번째 단계에서 중심과 옆면의 특징을 다시 읽어 박스와 점수를 보정한다. <a href="https://arxiv.org/pdf/2006.11275#page=4">Yin 외, 2021, 그림 2</a></figcaption>
+</figure>
 
 ## Argoverse 2 추론
 

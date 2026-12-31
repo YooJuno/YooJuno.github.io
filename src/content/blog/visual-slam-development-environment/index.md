@@ -1,31 +1,52 @@
 ---
-title: "Visual SLAM 빌드와 실행 환경"
+title: "Visual SLAM 실습"
 slug: "visual-slam-development-environment"
 date: "2025-03-01"
-updated: "2026-12-04"
+updated: "2026-12-31"
 category: "Perception"
 tags: [SLAM, OpenCV, ROS2]
-summary: "ORB-SLAM3의 EuRoC 예제부터 ROS 2 센서 입력까지 실행에 필요한 설정을 확인한다."
+summary: "ORB-SLAM3의 EuRoC 궤적 추정, stella_vslam 지도 재사용, ROS 2의 영상·IMU·TF 설정."
 ---
 
-Visual SLAM을 처음 띄울 때는 프로젝트에서 제공하는 데이터셋과 카메라 설정으로 시작하는 편이 빠르다. 그 상태에서 궤적이 나오면 카메라나 rosbag을 연결할 때 새로 맞춰야 할 항목을 좁힐 수 있다.
+**ORB-SLAM3**로 EuRoC 스테레오 영상의 카메라 궤적을 구한다. [stella_vslam](/blog/stella-vslam/)에서는 첫 영상으로 만든 지도를 불러와 두 번째 영상의 카메라 위치를 추정한다.
 
-## 1. 구현별 확인 항목
+<div id="1-구현별-확인-항목" class="post-heading-anchor" aria-hidden="true"></div>
 
-| 구현 | 실행 전에 확인할 항목 | 시작 자료 |
-| --- | --- | --- |
-| ORB-SLAM3 | 카메라와 IMU 조합, Vocabulary, OpenCV, Eigen, Pangolin | [공식 저장소](https://github.com/UZ-SLAMLab/ORB_SLAM3) |
-| stella_vslam | 카메라 모델, FBoW, core와 examples 및 viewer 버전 | [공식 설치 문서](https://stella-cv.readthedocs.io/en/latest/installation.html) |
-| RTAB-Map | core와 ROS wrapper 버전, 센서 토픽, 오도메트리, TF | [ROS 2 저장소](https://github.com/introlab/rtabmap_ros) |
-| Isaac ROS Visual SLAM | 플랫폼과 드라이버, ROS 배포판, 입력 토픽 | [공식 저장소](https://github.com/NVIDIA-ISAAC-ROS/isaac_ros_visual_slam) |
+## 개발 환경
 
-프로젝트가 수정한 g2o를 함께 제공하는 경우가 있다. 빌드를 재현하려면 체크아웃한 소스의 설치 문서에서 지정한 의존성 버전을 사용한다.
+<div class="post-compact-table">
 
-## 2. ORB-SLAM3와 EuRoC
+| 구현 | 설정 |
+| --- | --- |
+| [ORB-SLAM3](https://github.com/UZ-SLAMLab/ORB_SLAM3) | 센서 조합, Vocabulary, OpenCV, Eigen, Pangolin |
+| [stella_vslam](https://stella-cv.readthedocs.io/en/latest/installation.html) | 카메라 모델, FBoW, core와 viewer 버전 |
+| [RTAB-Map](https://github.com/introlab/rtabmap_ros) | core와 ROS wrapper 버전, 센서 토픽, TF |
+| [Isaac ROS Visual SLAM](https://github.com/NVIDIA-ISAAC-ROS/isaac_ros_visual_slam) | GPU, 드라이버, ROS 배포판, 입력 토픽 |
 
-공식 저장소의 의존성을 준비한 뒤 `build.sh`로 라이브러리와 예제를 빌드한다. 여기서 오류가 나면 포함된 외부 라이브러리와 ORB-SLAM3 본체 중 어느 단계에서 실패했는지 빌드 로그를 먼저 본다.
+</div>
 
-EuRoC의 `MH_01_easy`를 압축 해제한 다음 ORB-SLAM3 저장소 루트에서 실행한다. `/path/to/MH_01_easy`는 `mav0`가 들어 있는 실제 디렉터리로 바꾼다.
+ORB-SLAM3는 수정한 g2o를 저장소의 `Thirdparty` 디렉터리에 포함한다. 빌드에는 해당 버전을 사용한다.
+
+<div id="2-orb-slam3와-euroc" class="post-heading-anchor" aria-hidden="true"></div>
+
+## ORB-SLAM3와 EuRoC
+
+[ORB-SLAM3 저장소](https://github.com/UZ-SLAMLab/ORB_SLAM3)의 루트에서 `./build.sh`를 실행하면 `Examples/Stereo/stereo_euroc`가 생성된다.
+
+[EuRoC MAV](https://projects.asl.ethz.ch/datasets/euroc-mav/)의 `MH_01_easy` 시퀀스를 사용한다. 아래 명령에서 `/path/to/MH_01_easy`는 `mav0` 폴더의 상위 경로다.
+
+<figure class="post-figure post-figure--diagram">
+
+<div class="post-figure-pair">
+
+![EuRoC Machine Hall 시퀀스를 촬영한 ETH 기계실](./machine-hall.jpg)
+
+![기체에 고정된 스테레오 카메라 CAM0과 CAM1, IMU 및 기준 좌표계](./euroc-rig.png)
+
+</div>
+
+<figcaption>EuRoC Machine Hall과 촬영 장비의 좌표계. CAM0과 CAM1이 스테레오 영상 쌍을 기록한다. <a href="https://projects.asl.ethz.ch/datasets/euroc-mav/">ETH Zürich ASL, EuRoC MAV Dataset</a></figcaption>
+</figure>
 
 ```bash
 ./Examples/Stereo/stereo_euroc Vocabulary/ORBvoc.txt \
@@ -33,15 +54,30 @@ EuRoC의 `MH_01_easy`를 압축 해제한 다음 ORB-SLAM3 저장소 루트에�
   Examples/Stereo/EuRoC_TimeStamps/MH01.txt
 ```
 
-예제는 `MH01.txt`의 나노초 타임스탬프를 파일 이름으로 써서 `mav0/cam0/data`와 `mav0/cam1/data`에서 같은 시각의 PNG를 읽는다. 첫 프레임부터 읽지 못하면 두 디렉터리에 해당 이름의 PNG가 있는지부터 확인한다. 영상은 읽히는데 추적이 반복해서 끊기면 좌우 카메라 순서, 해상도와 YAML의 카메라 설정을 대조한다. IMU를 함께 쓰는 실행 파일에서는 카메라와 IMU의 시간 및 외부 캘리브레이션도 확인한다. [ORB-SLAM3 EuRoC 예제 소스](https://github.com/UZ-SLAMLab/ORB_SLAM3/blob/master/Examples/Stereo/stereo_euroc.cc).
+[stereo_euroc.cc](https://github.com/UZ-SLAMLab/ORB_SLAM3/blob/master/Examples/Stereo/stereo_euroc.cc)는 [MH01.txt](https://github.com/UZ-SLAMLab/ORB_SLAM3/blob/master/Examples/Stereo/EuRoC_TimeStamps/MH01.txt)의 각 시각에 해당하는 PNG 두 장을 읽는다.
 
-ATE로 궤적을 비교할 때는 같은 기준 궤적과 타임스탬프 연결, 좌표 정렬 규칙을 쓴다. 절대 스케일을 알 수 없는 단안 궤적은 계산할 때 스케일 보정을 적용했는지도 기록한다.
+- **첫 프레임** — `mav0/cam0/data`와 `mav0/cam1/data`에 모두 `1403636579763555584.png`가 있어야 한다.
+- **센서 구성** — 이 명령은 좌우 영상만 사용한다. IMU까지 결합하려면 Stereo-Inertial 예제와 해당 설정 파일을 쓴다.
+- **출력** — 실행 디렉터리의 `CameraTrajectory.txt`에 프레임 궤적, `KeyFrameTrajectory.txt`에 keyframe 궤적이 저장된다.
 
-## 3. stella_vslam Mapping과 Localization
+궤적 오차(ATE)를 비교할 때는 추정 궤적과 기준 궤적의 타임스탬프를 대응시키고 좌표계를 정렬한다. 스테레오는 실제 축척을 유지한 채 위치와 회전만 맞춘다. 단안 결과는 축척 보정 여부를 함께 기록한다.
+
+<figure class="post-figure post-figure--diagram">
+
+![ORB-SLAM3에서 센서 구성별로 EuRoC 각 시퀀스를 10회 실행한 궤적 오차](./euroc-ate.png)
+
+<figcaption>열은 시퀀스, 행은 반복 실행 번호다. 왼쪽 아래는 Stereo, 오른쪽 아래는 Stereo-Inertial 구성이다. V203에서 IMU를 함께 쓰면 10회 실행 사이의 오차 편차가 작아진다. <a href="https://arxiv.org/pdf/2007.11898#page=11">Campos 외, 2021, 그림 4</a></figcaption>
+</figure>
+
+<div id="3-stellavslam-mapping과-localization" class="post-heading-anchor" aria-hidden="true"></div>
+
+## stella_vslam 지도 저장과 재사용
 
 core 라이브러리, examples 실행 파일, 선택한 viewer의 버전을 맞춘다. 실행할 때 Vocabulary, 영상, 카메라 설정 파일의 경로를 지정한다.
 
-공식 영상 예제의 주요 옵션은 다음과 같다.
+[공식 예제](https://stella-cv.readthedocs.io/en/latest/simple_tutorial.html)는 첫 영상에서 `--map-db-out map.msg`로 지도를 저장한다. 두 번째 영상에서는 `--map-db-in map.msg --disable-mapping`으로 지도를 고정하고 카메라 자세만 추정한다.
+
+<div class="post-compact-table">
 
 | 옵션 | 의미 |
 | --- | --- |
@@ -52,9 +88,13 @@ core 라이브러리, examples 실행 파일, 선택한 viewer의 버전을 맞�
 | `--map-db-in` | 기존 맵 입력 |
 | `--disable-mapping` | 맵 갱신을 끄고 위치 추정 |
 
-설정 파일의 카메라 모델은 원본 영상에 맞춰 고른다. 예를 들어 360도 영상을 equirectangular 모델로 처리한다면 해상도도 비디오 파일과 맞춘다. [stella_vslam 공식 실습](https://stella-cv.readthedocs.io/en/latest/simple_tutorial.html).
+</div>
 
-## 4. RTAB-Map과 Isaac ROS
+360° 영상은 equirectangular 카메라 모델을 선택하고 설정 파일의 해상도를 원본 영상에 맞춘다.
+
+<div id="4-rtab-map과-isaac-ros" class="post-heading-anchor" aria-hidden="true"></div>
+
+## RTAB-Map과 Isaac ROS
 
 RTAB-Map은 먼저 ROS 배포판에서 제공하는 바이너리 패키지로 확인할 수 있다. 소스 빌드가 필요하면 core와 ROS wrapper가 지원하는 버전을 맞추고 워크스페이스에서 `rosdep`으로 의존성을 설치한다.
 
@@ -64,7 +104,9 @@ Isaac ROS는 설치할 릴리스의 ROS 배포판과 JetPack 버전을 먼저 �
 
 <div id="5-실행-전-체크리스트" class="post-heading-anchor" aria-hidden="true"></div>
 
-## 5. ROS 2에서 입력 확인
+<div id="5-ros-2에서-입력-확인" class="post-heading-anchor" aria-hidden="true"></div>
+
+## ROS 2 센서 입력
 
 녹화본으로 실행한다면 `ros2 bag info`로 영상과 `camera_info`, IMU 등 필요한 토픽이 들어 있는지 확인한다. 아래 영상 토픽과 프레임 이름은 예시이므로 실행 중인 환경에 맞춰 바꾼다.
 
@@ -76,4 +118,4 @@ ros2 run tf2_ros tf2_echo base_link camera_link
 
 토픽은 보이는데 프레임이 들어오지 않으면 이름과 타입, 발행자와 구독자의 QoS부터 비교한다. 프레임이 들어오고 궤적이 맞지 않는 경우에는 영상과 IMU의 타임스탬프, 카메라 캘리브레이션, 메시지에 적힌 프레임과 TF를 차례로 확인한다. 재생 시각을 ROS 시계로 쓸 때는 `ros2 bag play /path/to/bag --clock`으로 `/clock`을 발행하고 사용하는 노드에서 `use_sim_time`을 켠다. [rosbag2 재생 가이드](https://github.com/ros2/rosbag2/tree/jazzy/ros2bag), [ROS 2 tf2 도구](https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Tf2/Introduction-To-Tf2.html).
 
-나중에 같은 시험을 반복하려면 bag과 설정 파일, 사용한 코드 버전을 함께 기록한다. 프레임 구성과 결과를 기록한 예는 [Galileo rosbag 재생 실험](/blog/isaac-ros/#galileo-rosbag-재생-실험)에 있다.
+[Visual SLAM](/blog/visual-slam/) · [Galileo rosbag 재생 실험](/blog/isaac-ros/#galileo-rosbag-재생-실험)

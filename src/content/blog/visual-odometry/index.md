@@ -29,6 +29,13 @@ summary: "LIBVISO2의 특징점 대응, SVO의 패치 정렬, DSO의 밝기 오�
 - **Reprojection Error**　예상 위치와 실제로 관측한 위치 사이의 픽셀 좌표 차이.
 - **Photometric Error**　같은 지점을 관측한 두 영상에서 노출과 밝기 변화를 보정한 뒤 남은 밝기 차이.
 
+<figure class="post-figure">
+
+![두 시점의 좌우 카메라에 3D 점을 투영하고 이전 영상의 좌표로 다시 검증하는 과정](./stereo-reprojection.png)
+
+<figcaption>두 시점의 좌우 영상에 같은 3D 점을 투영한다. 투영 위치와 관측 위치의 차이가 재투영 오차다. <a href="https://www.mdpi.com/2072-4292/11/1/67#remotesensing-11-00067-f005">Yoon·Kim, 그림 5</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
 Feature-based와 Direct는 자세를 구할 때 어떤 오차를 줄이는지에 따른 구분이다. Learning-based는 신경망을 어디에 사용하는지에 따른 구분이다. DPVO는 대응점을 학습으로 찾고 자세는 재투영 오차를 줄여 구한다.
 
 ## Feature-based VO
@@ -67,6 +74,13 @@ Feature-based와 Direct는 자세를 구할 때 어떤 오차를 줄이는지에
 - **Photometric Calibration**　카메라 응답 곡선과 렌즈 주변부의 광량 저하를 보정한다. 노출 시간과 프레임별 밝기 변수를 반영해 같은 지점의 패치를 비교한다.
 - **Windowed Optimization**　여러 Keyframe의 자세, 각 점의 역깊이 `1/Z`, 카메라 내부 파라미터와 밝기 변수를 함께 갱신한다.
 - **Marginalization**　윈도에서 제외하는 변수의 정보를 남은 변수에 대한 사전 제약으로 넘긴다.
+
+<figure class="post-figure">
+
+![DSO에서 새 키프레임을 추가한 뒤 밝기 오차를 최소화하고 오래된 프레임과 점을 제외하는 순서](./dso-window.png)
+
+<figcaption>DSO의 키프레임 처리. 새 프레임을 추가하면 오른쪽 경로를 따라 자세와 깊이를 함께 갱신한다. <a href="https://www.mdpi.com/2218-6581/11/1/24#robotics-11-00024-f011">Macario Barros 외, 그림 11</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
 
 [논문 그림 16][dso]은 TUM monoVO에서 활성 프레임 수와 포인트 수를 각각 바꾸어 궤적 정렬 오차를 비교했다. 이 실험에서는 활성 프레임 7장이나 포인트 500개를 넘어선 뒤의 개선 폭이 작았다. 저자들은 더 조밀한 복원을 위해 실시간 기본값으로 **7장과 2,000점**을 사용했다.
 

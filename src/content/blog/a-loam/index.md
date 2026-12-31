@@ -50,6 +50,13 @@ summary: "A-LOAM의 특징점 선택과 Ceres 기반 스캔 정합. 직전 스�
 
 [스캔 정합][a-odom]에서 현재 점을 직전 스캔 좌표계로 옮긴 뒤, 가장 가까운 점과 인접 라인의 점으로 직선 또는 평면을 구성한다.
 
+<figure class="post-figure">
+
+![주황색 스캔 라인과 인접한 파란색 라인에서 직선과 평면을 정의하는 점을 찾는 과정.](./loam-edge-plane.png)
+
+<figcaption>가장 가까운 점 j를 기준으로 왼쪽은 두 점(j, l)으로 직선을, 오른쪽은 세 점(j, l, m)으로 평면을 정한다. <a href="https://www.roboticsproceedings.org/rss10/p07.pdf#page=4">Zhang·Singh, LOAM 그림 7</a> 인용.</figcaption>
+</figure>
+
 1. **대응점 검색** — 모서리는 점과 직선 사이 거리, 평면은 법선 방향 거리를 잔차로 사용.
 2. **자세 최적화** — [Ceres 자동 미분][a-cost]으로 잔차의 변화율 계산. Huber 손실로 큰 잔차의 영향 제한. `DENSE_QR`로 최대 4회 반복.
 3. **대응점 갱신** — 보정한 자세로 이웃을 다시 찾아 한 차례 더 최적화.
@@ -62,6 +69,13 @@ summary: "A-LOAM의 특징점 선택과 Ceres 기반 스캔 정합. 직전 스�
 센서가 시작 방향에서 왼쪽으로 90° 회전한 뒤 전방으로 1 m 이동했다면, 시작 좌표계에서는 Y가 1 m 늘어난다. X가 전방, Y가 왼쪽인 좌표계에서 상대 이동을 먼저 회전시키는 이유다.
 
 ## 지도 보정
+
+<figure class="post-figure post-figure--diagram">
+
+![지도의 마지막 자세와 이후 오도메트리로 구한 상대 변환을 잇는 시간축.](./loam-pose-transforms.png)
+
+<figcaption>파란 구간의 마지막 지도 자세에 주황색 구간에서 누적한 상대 변환을 곱해 현재 자세를 구한다. <a href="https://www.roboticsproceedings.org/rss10/p07.pdf#page=6">Zhang·Singh, LOAM 그림 9</a> 인용.</figcaption>
+</figure>
 
 [지도 정합][a-map]에서는 오도메트리 좌표계와 지도 좌표계 사이의 변환을 따로 유지한다.
 

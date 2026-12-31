@@ -66,6 +66,13 @@ KinectFusion은 공간을 3D 격자로 나누고 복셀마다 **Truncated Signed
 2. 해당 광선을 따라 측정한 표면이 복셀보다 멀면 양수, 가까우면 음수로 거리를 기록한다. 거리 크기는 정해진 범위로 제한하고 표면보다 한참 뒤에 가려진 복셀은 갱신에서 제외한다.
 3. 기존 값과 새 관측을 가중평균한다. 인접 복셀 사이에서 부호가 바뀌는 지점을 보간해 **TSDF 값이 0인 표면**을 찾는다.
 
+<figure class="post-figure">
+
+![같은 복도 두 곳과 안뜰을 확장형 지도와 고정 크기 격자로 각각 복원한 결과](./tsdf-volume-extent.png)
+
+<figcaption>왼쪽은 OwlFusion, 오른쪽은 고정 크기 격자로 복원한 결과다. 첫 번째 복도에서 격자 범위에 따라 남는 벽의 길이가 달라진다. <a href="https://www.mdpi.com/2504-446x/7/6/358#drones-07-00358-f005">Gou 외, 그림 5</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
+
 원 논문의 균일 격자에서는 같은 공간에서 복셀 한 변의 길이를 절반으로 줄이면 저장할 복셀 수가 8배가 된다.
 
 [Newcombe 외, ISMAR 2011](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/ismar2011.pdf#page=5)
@@ -76,6 +83,13 @@ ElasticFusion은 관측한 표면을 작은 원판인 **Surfel**로 표현한다
 
 - **관측 결합** — 현재 시점에서 보이는 활성 Surfel을 영상에 투영한다. 깊이 차이와 법선 방향 등을 기준으로 [대응하는 Surfel](https://github.com/mp3guy/ElasticFusion/blob/master/Core/Shaders/data.vert#L102-L146)을 찾아 관측을 반영한다. 새로 드러난 표면에는 Surfel을 추가한다.
 - **재방문 보정** — 최근 관측한 표면과 과거에 만든 비활성 표면이 겹치면 대응을 구한다. Deformation Graph의 노드별 변환을 최적화해 주변 Surfel의 위치와 법선을 함께 바꾼다.
+
+<figure class="post-figure">
+
+![같은 실내 RGB-D 장면을 네 가지 방식으로 복원한 3D 지도. 오른쪽 끝은 ElasticFusion이다.](./rgbd-dynamic-surfaces.png)
+
+<figcaption>같은 테이블을 복원한 결과. 오른쪽 끝 ElasticFusion 지도에는 촬영 중 움직인 물체의 일부가 테이블 가장자리에 남아 있다. <a href="https://www.mdpi.com/1424-8220/23/7/3529#sensors-23-03529-f007">Lu 외, 그림 7</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+</figure>
 
 ### ICL-NUIM 표면 오차
 

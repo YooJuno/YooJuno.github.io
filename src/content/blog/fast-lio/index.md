@@ -28,6 +28,13 @@ summary: "LiDAR 특징점과 IMU를 결합하는 반복 확장 칼만 필터. �
 2. **역방향 보정** — 스캔 끝에서 각 특징점의 측정 시각으로 거슬러 올라가 상대 자세를 계산한다. 모든 특징점을 스캔 종료 시각의 LiDAR 좌표계로 옮긴다.
 3. **특징 대응** — 예측 자세로 특징점을 지도에 투영한다. 평면 특징은 주변 평면까지의 거리, 모서리 특징은 주변 직선까지의 거리를 잔차로 사용한다.
 
+<figure class="post-figure">
+
+![왼쪽은 FAST-LIO 전체 처리 흐름, 오른쪽은 한 스캔 안에서 IMU와 특징점의 측정 시각을 맞추는 순서](./fast-lio-propagation.png)
+
+<figcaption>오른쪽 (b)의 주황색 화살표는 IMU 적분 방향이다. 파란 선은 서로 다른 시각의 특징점을 스캔 종료 시각으로 옮기는 과정을 나타낸다. <a href="https://arxiv.org/pdf/2010.08196#page=3">Xu·Zhang, 그림 2</a> 인용.</figcaption>
+</figure>
+
 회전 중인 센서에서 같은 벽을 측정해도 각 포인트의 좌표 기준이 조금씩 다르다. [Office1의 100 ms 구간](/blog/lio/#scan-deskewing)에서는 이 시간 동안 14.8° 회전했다.
 
 ## 반복 상태 갱신
@@ -67,6 +74,13 @@ summary: "LiDAR 특징점과 IMU를 결합하는 반복 확장 칼만 필터. �
 - **장비** — Livox Avia, DJI Manifold 2-C(Core i7-8550U, RAM 8 GB)
 - **처리 시간** — 50 Hz 설정에서 스캔당 평균 유효 특징점 270개, 평균 처리 시간 6.7 ms
 - **복귀 오차** — 총 32 m 비행 후 0.08 m. 출발점으로 돌아왔을 때의 차이로, 비행 도중의 최대 위치 오차는 이 측정에서 알 수 없다.
+
+<figure class="post-figure">
+
+![실내 포인트 클라우드 위에 표시한 녹색 비행 궤적과 두 방향에서 본 확대 화면](./fast-lio-flight.png)
+
+<figcaption>왼쪽 확대도에는 원형 비행 궤적이, 오른쪽에는 이착륙 때의 높이 변화가 보인다. <a href="https://arxiv.org/pdf/2010.08196#page=6">Xu·Zhang, 그림 3</a> 인용.</figcaption>
+</figure>
 
 후속 연구인 [FAST-LIO2](/blog/fast-lio2/)는 특징점 선별과 로컬 맵 관리 방식도 바꿨다.
 

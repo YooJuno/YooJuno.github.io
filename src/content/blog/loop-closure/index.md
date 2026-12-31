@@ -54,6 +54,13 @@ summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문
 - 푸리에 변환으로 회전에 따른 열 이동을 추정한다.
 - Log-Gabor 필터 응답을 이진화하고, 두 서명의 비트가 다른 비율인 해밍 거리로 후보를 비교한다. [Wang 외, LiDAR Iris](https://arxiv.org/abs/1912.03825)
 
+<figure class="post-figure post-figure--diagram">
+
+![방향이 다른 두 LiDAR 스캔의 평면 분포와 거리·방위각으로 펼친 Iris 영상](./iris-image.jpg)
+
+<figcaption>같은 교차로를 다른 방향에서 관측했다. 위에서 보이는 회전이 아래 LiDAR Iris 영상에서는 열 방향 이동으로 나타난다. <a href="https://arxiv.org/pdf/1912.03825#page=2">Wang 외, 2019, 그림 2</a></figcaption>
+</figure>
+
 [LiDAR Iris 논문 그림 10](https://arxiv.org/pdf/1912.03825#page=6)은 KITTI 00·05·08과 자체 기록 두 개에서 검색 성능을 평가했다. KITTI 08에는 반대 방향으로 재방문한 구간만 있다. 현재 스캔에 대해 과거 후보 하나를 찾는 Protocol A에서 M2DP는 이 구간의 루프를 찾지 못했다. 저자들은 방향이 바뀔 때 나타나는 열 이동을 보정한 LiDAR Iris가 다섯 기록 모두에서 높은 precision과 recall을 보였다고 보고했다.
 
 **평가 단위** — Protocol A는 가장 유사한 과거 위치가 실제 위치에서 4 m 미만인지 판정한다. Protocol B는 두 위치 사이 거리가 4 m 이하인 모든 쌍을 양성으로 놓는다. 후보 하나를 찾는 성능과 전체 쌍의 분류 성능은 구분해야 한다.

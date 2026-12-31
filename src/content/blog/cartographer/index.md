@@ -14,7 +14,7 @@ summary: "스캔을 공유하는 서브맵의 생성과 종료 조건. 과거 �
 
 [Wolfgang Hess · Damon Kohler · Holger Rapp · Daniel Andor, ICRA 2016][paper]
 
-[LiDAR SLAM](/blog/lidar-slam/)에서 재방문 위치를 찾으려면 과거 지도 위에서 현재 스캔을 옮기고 회전시키며 비교해야 한다. **Cartographer**의 원 논문은 이 탐색을 2D 서브맵 단위로 나누고, 높은 정합 점수를 얻기 어려운 영역을 미리 제외해 실시간으로 루프를 검출했다.
+**Cartographer**는 스캔을 짧은 구간별로 정합해 서브맵을 만들고, 스캔과 서브맵의 상대 자세를 이용해 전체 궤적을 보정하는 [LiDAR SLAM](/blog/lidar-slam/) 시스템이다. 원 논문은 2D 서브맵에서 루프 제약을 찾는 탐색 비용을 줄였다.
 
 <dl class="algorithm-io">
 <dt>분류</dt><dd>서브맵 기반 2D·3D LiDAR SLAM</dd>
@@ -27,10 +27,17 @@ summary: "스캔을 공유하는 서브맵의 생성과 종료 조건. 과거 �
 기본 2D 구성은 먼저 만든 활성 서브맵을 정합 기준으로 쓴다. 새 서브맵을 시작한 직후에도 직전 구간의 벽과 모서리를 이용할 수 있다.
 
 1. **자세 예측** — 최근 자세와 사용 가능한 IMU·오도메트리 관측으로 현재 스캔의 초기 자세를 구한다.
-2. **Ceres Scan Matcher** — 스캔 끝점이 서브맵에서 점유 확률이 높은 셀에 놓이도록 X·Y·요를 조정한다. 예측한 이동과 회전에서 멀어질 때의 비용도 함께 계산한다.
+2. **Ceres Scan Matcher** — 스캔 끝점이 서브맵에서 점유 확률이 높은 셀에 놓이도록 X, Y, yaw를 조정한다. 예측한 이동과 회전에서 멀어질 때의 비용도 함께 계산한다.
 3. **Motion Filter** — 직전 삽입 시점에서 경과 시간, 이동 거리, 회전각이 모두 작으면 이번 관측은 지도에 추가하지 않는다.
 
 [2D 정합 코드][local]에서 선택적으로 사용하는 **Real-Time Correlative Scan Matcher**는 Ceres를 실행하기 전에 초기 자세 주변을 격자로 탐색한다. [기본 설정][settings]에서는 꺼져 있다.
+
+<figure class="post-figure post-figure--diagram">
+
+![센서에서 뻗은 여섯 개의 광선과 점유 격자. 끝점이 있는 셀에는 ×가 표기돼 있다.](./cartographer-hits.png)
+
+<figcaption>광선이 끝난 셀(×)은 점유 확률을 높이고, 광선이 통과한 회색 셀은 낮춘다. <a href="https://research.google.com/pubs/archive/45466.pdf#page=2">Hess 외, 그림 2</a> 인용.</figcaption>
+</figure>
 
 ## 서브맵의 중첩 구간
 
@@ -54,6 +61,13 @@ A와 B는 91번째부터 180번째까지 같은 관측 90개를 공유한다. 18
 - **Fast Correlative Scan Matching** — 회전 후보별로 이동 범위를 나눈다. 거친 격자에서 계산한 점수 상한이 현재 최고 점수보다 낮은 영역은 더 세밀하게 검사할 필요가 없다. 이 탐색을 분기 한정법이라고 한다.
 - **Ceres Scan Matching** — 점수 기준을 통과한 후보 주변에서 위치와 회전을 연속 좌표로 다시 추정한다. [제약 생성 코드][constraint]
 - **포즈 그래프 최적화** — 스캔을 삽입할 때 얻은 상대 자세와 재방문 정합 결과를 함께 사용해 스캔 노드와 서브맵의 자세를 조정한다. [루프 클로저와 포즈 그래프](/blog/loop-closure/#cartographer)
+
+<figure class="post-figure">
+
+![같은 서브맵의 1, 4, 16, 64셀 크기 사전 계산 격자. 오른쪽 아래로 갈수록 벽의 폭이 넓어진다.](./cartographer-precomputed-grids.png)
+
+<figcaption>왼쪽 위부터 한 변이 1·4·16·64셀인 영역의 최댓값을 저장했다. 점수 상한을 구하는 범위가 넓을수록 벽이 두껍게 보인다. <a href="https://research.google.com/pubs/archive/45466.pdf#page=5">Hess 외, 그림 3</a> 인용.</figcaption>
+</figure>
 
 보정으로 A가 회전하면 그 안의 벽과 기둥도 같은 각도로 회전한다. A를 만들 때 이미 벽이 휘었다면 서브맵 배치를 바꿔도 그 휨은 남는다.
 
@@ -80,7 +94,7 @@ Freiburg 병원에서는 성긴 격자와 낮은 정합 점수 기준을 사용�
 
 ## 2D와 3D
 
-- **2D** — X·Y·요 추정. 기본 격자 해상도는 5 cm다. IMU를 쓰지 않는 구성도 가능하다.
+- **2D** — X, Y, yaw 추정. 기본 격자 해상도는 5 cm다. IMU를 쓰지 않는 구성도 가능하다.
 - **3D** — X·Y·Z·롤·피치·요 추정. IMU로 중력 방향을 구하고, 해상도가 다른 두 3D 격자에 각각 포인트 클라우드를 정합한다. [Cartographer 알고리즘 문서][guide]
 
 [Cartographer ROS의 점유 격자 노드][ros]는 서브맵과 각 서브맵의 전역 자세를 읽어 2D 지도를 만든다. [Nav2](/blog/nav2-navigation-study/#3-costmap과-충돌-영역)에서 이 지도를 정적 레이어로 쓰려면 지도 좌표계와 로봇의 위치 추정 좌표계를 일치시켜야 한다.

@@ -27,6 +27,13 @@ summary: "F-LOAM의 로컬 지도 정합과 두 단계 스캔 왜곡 보정. 직
 
 ### 창고 주행
 
+<figure class="post-figure">
+
+![왼쪽의 자율운반차와 가운데 창고 포인트 클라우드 지도. 점선은 지도 속 설비와 현장 사진을 연결한다.](./floam-agv.jpg)
+
+<figcaption>VLP-16을 장착한 운반차가 창고를 주행하며 만든 지도다. 가운데 빨간 선은 운반차가 이동한 경로다. <a href="https://arxiv.org/pdf/2107.00822#page=6">Wang 외, 그림 5</a> 인용.</figcaption>
+</figure>
+
 저자들은 F-LOAM에서 스캔 왜곡 보정 방식만 바꿔 계산 시간과 위치 오차를 비교했다. [논문 IV-C, 표 I][paper]
 
 <div class="post-compact-table">
@@ -44,6 +51,13 @@ summary: "F-LOAM의 로컬 지도 정합과 두 단계 스캔 왜곡 보정. 직
 ### KITTI 주행
 
 KITTI 11개 시퀀스, 23,201프레임, 총 22 km에서 평균 이동 오차는 **0.80%**, 평균 회전 오차는 **0.0048°/m**였다. 두 값은 주행 구간별 상대 자세 오차를 이동 거리로 나눠 집계했다. [논문 그림 3과 식 14][paper]
+
+<figure class="post-figure">
+
+![KITTI 시퀀스 00–04와 06–10의 F-LOAM 추정 궤적과 기준 궤적 비교.](./floam-kitti.png)
+
+<figcaption>초록색은 추정 궤적, 빨간색은 기준 궤적이다. (c)의 시퀀스 02와 (h)의 시퀀스 08에서 두 선이 벌어진다. <a href="https://arxiv.org/pdf/2107.00822#page=4">Wang 외, 그림 2</a> 인용.</figcaption>
+</figure>
 
 ## 로컬 지도와 초기 자세
 

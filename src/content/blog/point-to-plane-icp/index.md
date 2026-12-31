@@ -28,6 +28,13 @@ summary: "대응점의 법선으로 구하는 거리 오차. 벽 한 면에서 �
 
 벽이 X = 5 m에 있고 법선이 (1, 0, 0)이라면 X = 5.1 m인 점의 잔차는 0.1 m다. 점을 벽과 평행하게 1 m 옮겨도 잔차는 같다. 두 스캔에서 레이저가 벽의 서로 다른 지점을 찍어도 벽의 위치를 맞출 수 있다.
 
+<figure class="post-figure post-figure--diagram">
+
+![변환한 표면 P의 점에서 기준 표면 Q의 각 접평면까지 측정한 수직 거리](./tangent-planes.png)
+
+<figcaption>아래 그림에서 각 선분은 기준 표면 Q의 접평면이다. P의 각 점에서 이 평면에 수직인 성분만 잔차로 계산한다. <a href="https://graphics.stanford.edu/courses/cs164-10-spring/Handouts/paper_chenmedioni.pdf#page=3">Chen·Medioni, 1991, 그림 2</a></figcaption>
+</figure>
+
 ## 법선 추정
 
 1. 기준 포인트 q의 이웃을 찾고 좌표의 평균을 뺀다.
@@ -61,6 +68,13 @@ Jδ ≈ −r
 - **대응점**　한쪽 표면의 제어점에서 법선 방향으로 직선을 긋고, 다른 표면과의 교점에 접평면을 구성했다.
 - **회전 추정**　모차르트 흉상을 Y축으로 −15° 회전한 실험에서 추정값은 −15.06°였다. 두 번째 물체는 실제 −20°, 추정 −19.75°였다.
 - **평가 범위**　회전량을 알고 있는 물체 두 개의 실험이다. 주행 중 이동 거리나 누적 오차는 평가하지 않았다.
+
+<figure class="post-figure post-figure--diagram">
+
+![모차르트 흉상의 정합 영상과 픽셀별 오차, 오차 히스토그램](./mozart-fit.jpg)
+
+<figcaption>왼쪽은 정합 후 첫 번째 거리 영상, 오른쪽은 두 영상의 깊이 차이다. 아래 히스토그램은 두 표면이 겹치는 영역의 오차 분포다. <a href="https://graphics.stanford.edu/courses/cs164-10-spring/Handouts/paper_chenmedioni.pdf#page=5">Chen·Medioni, 1991, 그림 4</a></figcaption>
+</figure>
 
 ## Argoverse 2 정합 결과
 

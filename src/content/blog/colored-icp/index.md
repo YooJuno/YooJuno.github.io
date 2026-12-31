@@ -26,6 +26,19 @@ summary: "평면 위의 미끄러짐을 줄이는 색상 잔차. Open3D의 다�
 
 삼각형의 한 변을 가로지르면 밝기가 달라진다. 이때 변을 가로지르는 이동을 측정할 수 있다. 한 변과 평행한 이동까지 구하려면 다른 방향의 변도 보여야 한다.
 
+<figure class="post-figure">
+
+<div class="post-figure-pair">
+
+![Point-to-Plane ICP로 맞춘 평면에서 초록색 삼각형의 변이 두 겹으로 보이는 결과](./plane-only.png)
+
+![Colored ICP로 맞춘 뒤 두 스캔의 삼각형이 겹친 결과](./plane-color.png)
+
+</div>
+
+<figcaption>① Point-to-Plane ICP에서는 삼각형의 꼭짓점이 두 곳에 남는다. ② Colored ICP에서는 밝기 변화가 큰 세 변을 따라 두 스캔이 겹친다. <a href="https://www.open3d.org/docs/latest/tutorial/pipelines/colored_pointcloud_registration.html">Open3D, Colored point cloud registration</a></figcaption>
+</figure>
+
 ## 대응점과 밝기
 
 1. **3D 대응**　현재 포인트를 기준 좌표계로 옮긴 위치 x에서 가장 가까운 기준 포인트 q를 찾는다.
@@ -41,6 +54,13 @@ E   = λ Σ r_g² + (1 − λ) Σ r_c²
 ```
 
 `I(x)`는 현재 포인트가 가진 밝기다. [Open3D의 C++ 구현](https://github.com/isl-org/Open3D/blob/main/cpp/open3d/pipelines/registration/ColoredICP.cpp)은 RGB 세 채널의 산술평균을 쓴다. 두 색의 평균 밝기가 같으면 색조가 달라도 이 잔차에는 차이가 나타나지 않는다.
+
+<figure class="post-figure">
+
+![동일한 실내 스캔을 CZK와 Colored ICP로 정합한 결과와 각 표면 복원 결과](./projection.jpg)
+
+<figcaption>위쪽 빨간 사각형에서 두 스캔의 경계가 어긋나면 아래쪽 복원 결과에 표면이 중복된다. 오른쪽은 색과 기하 오차를 함께 최소화한 결과다. <a href="https://vladlen.info/papers/colored-point-cloud-registration.pdf#page=5">Park 외, 2017, 그림 1</a></figcaption>
+</figure>
 
 ## 논문의 초기 자세 실험
 
@@ -66,6 +86,13 @@ Open3D의 `DemoColoredICPPointClouds` 예제는 큰 복셀로 한 번 정렬한 
 </div>
 
 각 단계에서 최대 대응 거리는 복셀 크기와 같다. 위 수치는 실내 예제 설정이다. 실외 LiDAR는 물체가 멀어질수록 포인트 간격이 넓어져, 같은 반경 안에서 법선을 구할 이웃이 부족해질 수 있다.
+
+<figure class="post-figure">
+
+![건물 전면과 도로를 여러 위치에서 촬영한 컬러 LiDAR 정합 결과](./cathedral.jpg)
+
+<figcaption>Cathedral 데이터의 컬러 LiDAR 스캔 7개를 정합한 결과. 도로와 건물 외벽이 여러 스캔에 걸쳐 이어진다. <a href="https://vladlen.info/papers/colored-point-cloud-registration.pdf#page=7">Park 외, 2017, 그림 3</a></figcaption>
+</figure>
 
 ## LiDAR와 카메라
 
