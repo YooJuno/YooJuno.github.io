@@ -74,7 +74,7 @@ collections:
       - label: 카테고리
         name: category
         widget: select
-        options: [Perception, Reconstruction, Planning, Control, 시스템 통합, 프로그래밍, 웹·보안, 개발 환경·배포, 트레이딩]
+        options: [Perception, Reconstruction, Planning, Control, 시스템 통합, 프로그래밍, 웹·보안, 개발 환경·배포]
         default: Perception
       - label: 태그
         name: tags

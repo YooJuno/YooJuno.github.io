@@ -11,18 +11,16 @@ tags:
   - FugSeg
   - ROS2
   - Perception
-summary: "GSeg3D·FugSeg의 원리와 LiDAR Studio·ROS 2 적용."
+summary: "GSeg3D의 3D 격자와 FugSeg의 극좌표 격자 비교. LiDAR Studio의 입력 좌표계와 ROS 2 설정."
 ---
 
-LiDAR ground segmentation은 포인트 클라우드에서 **지면에 해당하는 점과 그 외의 점을 구분하는 작업**이다. 평평한 실내에서는 높이 기준만으로 시작할 수 있지만, 경사로·연석·잔디·반사체가 있는 환경에서는 지면의 국소 형상과 연결 관계가 필요하다.
-
-**GSeg3D·FugSeg의 논문과 공개 구현**, LiDAR Studio의 실제 연결 코드를 기준으로 원리·파라미터·좌표계를 정리한다. 논문의 성능 수치와 앱 화면의 관찰 결과는 구분한다.
+**GSeg3D**는 3D 격자에서 국소 평면과 이웃 셀의 연결성을 검사한다. **FugSeg**는 포인트를 극좌표 격자에 배치하고 거리와 각도 측정 오차를 반영해 지면의 경사를 추정한다.
 
 **LiDAR 시리즈**
 
-- **GSeg3D와 FugSeg 지면 분할 비교** — 현재 글
+- [Ground Segmentation](/blog/ground-segmentation/) — 지면 모델과 Patchwork·Patchwork++ 비교
 - [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)
-- [3D Object Detection — CenterPoint](/blog/lidar-object-detection/)
+- [CenterPoint 3D 객체 검출](/blog/lidar-object-detection/)
 
 ## 1. 지면과 주행 가능 영역
 
@@ -68,6 +66,13 @@ Patchwork 계열은 극좌표 영역 분할·국소 평면 추정의 대표적�
 Lodhi·Hertzberg의 **GSeg3D**는 3D 격자와 국소 기하, 지면 영역 확장을 결합한다. 지면으로 잘못 포함되는 비지면을 줄이는 precision 중심 설계가 특징이다. 학회판은 ICRCV 2025, 확인한 arXiv 원고는 2026년 공개본이다. [논문](https://arxiv.org/abs/2603.04208), [학회 DOI](https://doi.org/10.1109/ICRCV67407.2025.11349133)
 
 ![GSeg3D의 두 단계 후보 정제와 FugSeg의 극좌표 격자, 지면 라벨링, 높이 보간 처리 흐름 비교](./segmentation-pipelines.svg)
+
+<figure class="post-figure post-figure--diagram">
+
+![GSeg3D가 보라색 지면과 높이별 구조물로 분리한 LiDAR 스캔](./gseg-cloud.jpg)
+
+<figcaption>자홍색이 GSeg3D에서 추정한 지면이다. 나머지 포인트의 색은 구조물의 높이를 나타낸다. <a href="https://arxiv.org/pdf/2603.04208#page=1">Lodhi·Hertzberg, 2025, 그림 1</a></figcaption>
+</figure>
 
 ### 3.2 3D 격자와 국소 기하
 
@@ -219,6 +224,13 @@ SGL은 같은 구간을 전방과 역방향에서 훑으며 지면을 찾는다.
 실험 PC에는 i7-9700K와 GPU가 있지만, 해당 비학습 알고리즘의 보고 시간은 CPU 단일 스레드 실행 기준이다. **ROS 통신·점군 변환·deskew·costmap까지 포함한 시간은 아니다.** GSeg3D의 다른 논문 수치와 나란히 두고 동일 조건의 배수 비교를 하지 않는다.
 
 공개 저장소는 현재 KITTI/SemanticKITTI 설정 중심이다. 논문의 여러 LiDAR 평가가 곧바로 센서별 완성된 ROS 2 드라이버·설정 제공을 뜻하지는 않는다. [적용 범위 안내](https://github.com/Leo-YuLi/FugSeg/blob/623f860cce70ffe0e3f673cd246254938ce8babe/README.md)
+
+<figure class="post-figure post-figure--diagram">
+
+![정차한 트램의 하부를 지면으로 분류한 FugSeg 결과와 실제 도로 영상](./vehicle-chassis.jpg)
+
+<figcaption>위 사진에서 타원으로 표시한 트램 하부가 아래 스캔에서는 지면과 같은 초록색으로 분류됐다. 승강장 바닥과 차량 하부가 인접한 구간에서 발생한 오분류다. <a href="https://arxiv.org/pdf/2605.08952#page=12">Li·Schwieger, 2026, 그림 13</a></figcaption>
+</figure>
 
 ## 5. 비교와 선택 기준
 

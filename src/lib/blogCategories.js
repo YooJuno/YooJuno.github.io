@@ -7,7 +7,6 @@ export const BLOG_CATEGORIES = [
   '프로그래밍',
   '웹·보안',
   '개발 환경·배포',
-  '트레이딩',
 ]
 
 export const normalizeBlogCategory = value => {

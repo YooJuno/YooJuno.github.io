@@ -16,6 +16,7 @@ LiDAR Studio의 Euclidean 3D·Projected XY 구현을 기준으로 거리 조건,
 
 **LiDAR 시리즈**
 
+- [Ground Segmentation](/blog/ground-segmentation/)
 - [GSeg3D와 FugSeg 지면 분할 비교](/blog/lidar-ground-segmentation/)
 - **포인트 클라우드 클러스터링** — 현재 글
 - [CenterPoint 3D 객체 검출](/blog/lidar-object-detection/)
