@@ -1,5 +1,5 @@
 ---
-title: "Colored ICP"
+title: "Colored ICP (Iterative Closest Point)"
 slug: "colored-icp"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:57:15+09:00"

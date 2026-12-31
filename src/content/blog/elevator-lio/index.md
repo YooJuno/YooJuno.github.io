@@ -1,5 +1,5 @@
 ---
-title: "Elevator-LIO 논문 리뷰"
+title: "Elevator-LIO (LiDAR–Inertial Odometry for Elevators)"
 slug: "elevator-lio"
 date: "2026-11-20"
 createdAt: "2026-11-20T14:29:19+09:00"

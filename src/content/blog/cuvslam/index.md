@@ -1,5 +1,5 @@
 ---
-title: "cuVSLAM"
+title: "cuVSLAM (CUDA-Accelerated Visual Simultaneous Localization and Mapping)"
 slug: "cuvslam"
 date: "2026-12-31"
 createdAt: "2026-12-31T17:07:20+09:00"

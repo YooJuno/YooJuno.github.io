@@ -1,5 +1,5 @@
 ---
-title: "GICP (Generalized ICP)"
+title: "GICP (Generalized Iterative Closest Point)"
 slug: "gicp"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:56:00+09:00"

@@ -1,5 +1,5 @@
 ---
-title: "EKF Sensor Fusion"
+title: "EKF (Extended Kalman Filter)"
 slug: "ekf-sensor-fusion"
 date: "2026-11-12"
 createdAt: "2026-11-12T06:21:09+09:00"

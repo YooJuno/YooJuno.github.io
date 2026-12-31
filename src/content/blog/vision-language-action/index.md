@@ -1,5 +1,5 @@
 ---
-title: "Vision-Language-Action"
+title: "VLA (Vision-Language-Action)"
 slug: "vision-language-action"
 date: "2026-12-03"
 createdAt: "2026-12-03T11:40:09+09:00"

@@ -1,5 +1,5 @@
 ---
-title: "Visual Odometry (VO)"
+title: "VO (Visual Odometry)"
 slug: "visual-odometry"
 date: "2026-12-31"
 createdAt: "2026-12-31T17:13:12+09:00"

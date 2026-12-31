@@ -1,5 +1,5 @@
 ---
-title: "ORB-SLAM 논문 리뷰"
+title: "ORB-SLAM (Oriented FAST and Rotated BRIEF, Simultaneous Localization and Mapping)"
 slug: "slam-where-am-i"
 date: "2024-08-30"
 updated: "2026-12-31"

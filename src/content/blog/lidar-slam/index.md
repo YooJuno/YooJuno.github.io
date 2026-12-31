@@ -1,5 +1,5 @@
 ---
-title: "LiDAR SLAM"
+title: "LiDAR SLAM (Simultaneous Localization and Mapping)"
 slug: "lidar-slam"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:48:00+09:00"

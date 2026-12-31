@@ -1,5 +1,5 @@
 ---
-title: "Visual SLAM"
+title: "VSLAM (Visual Simultaneous Localization and Mapping)"
 slug: "visual-slam"
 date: "2026-11-29"
 updated: "2026-12-31"

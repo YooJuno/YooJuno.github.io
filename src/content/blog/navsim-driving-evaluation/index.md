@@ -1,5 +1,5 @@
 ---
-title: "NAVSIM"
+title: "NAVSIM (Non-Reactive Autonomous Vehicle Simulation)"
 slug: "navsim-driving-evaluation"
 date: "2026-12-13"
 createdAt: "2026-12-13T22:31:29+09:00"

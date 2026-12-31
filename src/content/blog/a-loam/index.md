@@ -1,5 +1,5 @@
 ---
-title: "A-LOAM"
+title: "A-LOAM (Advanced Implementation of LiDAR Odometry and Mapping)"
 slug: "a-loam"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:57:00+09:00"
