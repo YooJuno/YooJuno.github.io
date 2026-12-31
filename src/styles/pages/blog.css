@@ -490,6 +490,14 @@
     font-size: 18px;
   }
 
+  .post-compact-table :is(th, td) {
+    min-width: 0;
+    padding: 10px 6px;
+    line-height: 1.55;
+    overflow-wrap: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
   .post-content pre {
     padding: 16px;
   }
