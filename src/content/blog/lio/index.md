@@ -28,24 +28,24 @@ summary: "FAST-LIO·FAST-LIO2·Point-LIO·LIO-SAM의 관측 단위와 상태 추
 
 | 방법 | LiDAR 관측 | 상태 갱신 |
 | --- | --- | --- |
-| [FAST-LIO][fast-lio] | 기하 특징점 | 반복 EKF |
-| [FAST-LIO2][fast-lio2] | 점과 로컬 평면 | 반복 EKF |
-| [Point-LIO][point-lio] | 측정 시각별 포인트 | 포인트 단위 EKF |
-| [LIO-SAM][lio-sam] | 모서리·평면 특징 | 팩터 그래프 |
+| [FAST-LIO](/blog/fast-lio/) | 모서리·평면 특징 | 반복 EKF |
+| [FAST-LIO2](/blog/fast-lio2/) | 포인트와 로컬 평면 | 반복 EKF |
+| [Point-LIO](/blog/point-lio/) | 측정 시각별 포인트 | 포인트 단위 EKF |
+| [LIO-SAM](/blog/lio-sam/) | 키프레임의 모서리·평면 특징 | 팩터 그래프 |
 
 </div>
 
-EKF는 확장 칼만 필터다. 반복 EKF는 한 번의 관측에서 추정 상태를 갱신하며 관측식을 다시 선형화한다.
+EKF는 확장 칼만 필터다. 반복 EKF는 같은 관측으로 자세를 조금씩 고칠 때마다 보정된 자세에서 관측식을 다시 선형화한다. 팩터 그래프는 여러 시점의 상태를 연결하고 각 측정과 일치하도록 함께 조정한다.
 
 ### 로컬 맵과 루프 클로저
 
 - [FAST-LIO2][fast-lio2-code]는 센서 주변의 포인트를 증분 k-d 트리(ikd-Tree)에 저장한다. 새 스캔을 정합한 뒤 포인트를 추가하고 로컬 맵 범위를 벗어난 영역을 제거한다.
-- [LIO-SAM][lio-sam-code]은 여러 IMU 샘플을 사전적분해 LiDAR 정합 결과와 결합한다. 지도 최적화에는 키프레임 간 상대 자세를 사용한다. 재방문이 확인되면 과거 키프레임과 현재 키프레임 사이에 루프 제약을 추가해 궤적을 다시 최적화한다.
+- [LIO-SAM][lio-sam-code]은 여러 IMU 샘플을 사전적분해 LiDAR 정합 결과와 결합한다. 지도 최적화에는 키프레임 간 상대 자세를 사용한다. [재방문을 확인하면](/blog/loop-closure/) 과거 키프레임과 현재 키프레임 사이에 루프 제약을 추가해 궤적을 다시 최적화한다.
 - [KISS-ICP](/blog/kiss-icp/)는 직전 LiDAR 상대 변환으로 다음 자세를 예측한다. LIO에서는 스캔 사이의 IMU 측정값을 적분해 회전과 속도 변화를 반영한다.
 
 ## Office1 측정 구간
 
-[Elevator-LIO Dataset · Office1][office1]에서 센서가 빠르게 회전한 구간을 선택했다. 측정 항목은 자이로 기반 회전 보정과 연속 두 스캔의 정합이다.
+[Elevator-LIO Dataset · Office1][office1]에서 센서가 빠르게 회전한 구간을 선택했다. 이 구간에서는 자이로 기반 회전 보정과 연속 두 스캔의 정합을 따로 측정했다. 같은 데이터셋에서 승강기와 로봇의 수직 운동을 분리하는 방법은 [Elevator-LIO](/blog/elevator-lio/)에 정리했다.
 
 | 항목 | 측정값 |
 | --- | ---: |
@@ -98,6 +98,8 @@ p_end = inv(T_end) · T_i · p_i
 - **초기값**　자이로로 구한 상대 회전, 이동 0 m.
 - **평가**　같은 대응점 2,097쌍에서 수직 거리 절댓값의 중앙값 **3.0 cm → 1.3 cm**.
 
+이 값은 두 스캔이 관측한 평면의 정합 오차다. 센서 위치의 절대 오차나 위 네 추정기의 주행 정확도는 이 실험으로 판단할 수 없다.
+
 ![Office1의 같은 평면을 관측한 연속 두 스캔. 정합 후 두 포인트 클라우드 사이의 간격이 줄어든다.](./office1-registration.png)
 
 *자이로 초기값 적용 후(왼쪽)와 평면 정합 후(오른쪽). 두 스캔이 함께 관측한 평면 한 곳을 확대했다.*
@@ -127,16 +129,12 @@ p_end = inv(T_end) · T_i · p_i
 - **기준 시각**　패킷 또는 스캔의 시작·종료 시각, 각 점의 상대 시각, IMU 시계의 오프셋 확인. 148°/s로 회전할 때 10 ms 동안 자세 차이는 약 1.48°.
 - **외부 보정**　LiDAR에서 IMU로 가는 변환의 방향, 축 정의, 두 센서 원점 사이 거리 확인. [FAST-LIO 입력 설정][fast-lio-input] · [LI-Init][li-init]
 
-[fast-lio]: https://arxiv.org/abs/2010.08196
-[point-lio]: https://github.com/hku-mars/Point-LIO
 [fast-lio2-code]: https://github.com/hku-mars/FAST_LIO
 [lio-sam-code]: https://github.com/TixiaoShan/LIO-SAM
-[fast-lio2]: https://arxiv.org/html/2107.06829#S4
 [fast-lio2-model]: https://arxiv.org/html/2107.06829#S4.SS1
 [fast-lio2-deskew]: https://arxiv.org/html/2107.06829#S4.SS1.SSS2
 [fast-lio2-update]: https://arxiv.org/html/2107.06829#S4.SS2
 [fast-lio2-demo]: https://youtu.be/2OvjGnxszf8
-[lio-sam]: https://arxiv.org/html/2007.00258#S3
 [lio-sam-imu]: https://arxiv.org/html/2007.00258#S3.SS2
 [lion]: https://arxiv.org/html/2102.03443#Ch0.S3.SS2
 [office1]: https://huggingface.co/datasets/xiaofan0100/Elevator-LIO-Dataset/blob/main/Office1.bag

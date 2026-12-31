@@ -13,7 +13,7 @@ tags:
 summary: "엘리베이터의 수직 운동을 분리하는 LiDAR–IMU 추정 모델과 정차 보정. 논문 실험과 공개 데이터 20개 시퀀스의 매핑 결과."
 ---
 
-**Elevator-LIO**는 승강기 안에서 로봇이 움직인 거리와 승강기 자체가 이동한 높이를 분리해 추정한다.
+**Elevator-LIO**는 승강기 안에서 로봇이 움직인 거리와 승강기 자체가 이동한 높이를 분리해 추정하는 [LiDAR–Inertial Odometry](/blog/lio/) 방식이다. [Zhang 외, arXiv 2026](https://arxiv.org/abs/2605.24495)
 
 <dl class="algorithm-io">
 <dt>분류</dt><dd>LiDAR·IMU 융합 오도메트리 · 층간 이동</dd>
@@ -21,16 +21,14 @@ summary: "엘리베이터의 수직 운동을 분리하는 LiDAR–IMU 추정 �
 <dt>출력</dt><dd>로봇의 위치와 자세, 승강기의 수직 운동 추정값</dd>
 </dl>
 
-**Yifan Zhang 외 · arXiv:2605.24495 · 2026년 5월** [논문](https://arxiv.org/abs/2605.24495) · [공개 구현](https://github.com/xiaofan4122/Elevator-LIO/tree/4868796)
-
-로봇이 엘리베이터에서 내린 뒤 도착한 층에서 어떻게 위치를 잡고 이동을 이어 갈지 궁금했다. 공개 구현을 실행해 층이 바뀌는 동안 추정 위치와 지도가 어떻게 달라지는지 확인했다.
-
 ## 문제 설정
 
 - 로봇이 엘리베이터 안에서 정지해 있으면 LiDAR로 관측한 벽과 바닥의 위치는 거의 일정하다. IMU는 엘리베이터가 출발하거나 제동할 때 수직 가속도를 감지한다.
 - 엘리베이터 내부 구조를 건물에 고정된 점군으로 간주하면 LiDAR 정합과 IMU 예측의 기준이 달라진다. 논문은 **엘리베이터 기준 로봇 운동**과 **건물 기준 엘리베이터 운동**을 분리해 추정한다.
 
 ## Campus2 층간 매핑
+
+[공개 구현 4868796](https://github.com/xiaofan4122/Elevator-LIO/tree/4868796)으로 Campus2를 처리해 층이 바뀌는 동안 추정 위치와 지도의 변화를 확인했다.
 
 <div data-blog-embed="campus2-maps"></div>
 
@@ -127,12 +125,28 @@ z_e⁺    = z_e + v_e · Δt + ½ a_e · Δt²
 
 ## 논문 실험과 한계
 
+[논문 표 III](https://arxiv.org/html/2605.24495v1#S6)에서 Livox MID-360과 내장 IMU로 기록한 20개 시퀀스 중 세 구간의 **종점 높이 오차(m)**를 비교했다. 부호는 기준 높이보다 위쪽이면 양수, 아래쪽이면 음수다.
+
+<div class="post-compact-table">
+
+| 시퀀스 | 정차 보정 제외 | 지도 초기화 | 전체 방식 |
+| --- | ---: | ---: | ---: |
+| Office1 | +0.386 | +0.096 | +0.002 |
+| Campus2 | −0.781 | −0.246 | +0.002 |
+| Campus3 | −1.124 | −0.662 | −0.499 |
+
+</div>
+
+Campus2에서 층이 바뀔 때마다 이전 지도를 초기화하면 정차 보정 후에도 종점이 24.6 cm 낮았다. 기존 지도를 유지하면 같은 층을 다시 지날 때 과거 관측과 정합할 수 있어 오차가 2 mm로 줄었다. Campus3에서는 두 보정을 모두 적용해도 49.9 cm 차이가 남았다.
+
 - **종료 높이 오차** · 실제 환경 20개 시퀀스 중 17개에서 1 cm 미만. 같은 층 재방문이나 계단 경로를 기준으로 종점의 높이를 비교했다. 전체 주행 구간의 절대 오차를 계산할 기준 궤적은 제공되지 않는다.
 - **자동 감지** · 엘리베이터 탑승 79회 중 76회 성공. 진입 감지에 실패한 구간에서는 모드를 수동 전환해 추정기를 평가했다. [논문 실험 및 표 III](https://arxiv.org/html/2605.24495v1#S6)
 - **감지 조건** · 좁은 복도에서는 진입 오탐이 생길 수 있고, 거울 반사는 진입 감지를 방해할 수 있다. 등속 구간이 짧으면 자동 정차 판별도 실패할 수 있다. 외부 전환 신호는 <code>/LIO/set_elevator_flag</code>로 입력한다. [구현 안내](https://github.com/xiaofan4122/Elevator-LIO/blob/4868796/README_en.md#L199-L233)
 - **스캔 왜곡** · 공개 구현은 탑승 중 스캔의 모션 왜곡 보정(deskew)을 생략한다. 센서가 빠르게 회전하면 스캔 내부의 왜곡이 정합에 남을 수 있다. [LiDAR 처리 경로](https://github.com/xiaofan4122/Elevator-LIO/blob/4868796/src/node/LidarPipeline.cpp#L522-L545)
 
 ## 공개 데이터셋
+
+<div class="post-compact-table">
 
 | 환경 | 시퀀스 | 녹화 시간 합계 |
 | --- | ---: | ---: |
@@ -141,6 +155,8 @@ z_e⁺    = z_e + v_e · Δt + ½ a_e · Δt²
 | 기숙사 · Dormitory | 4 | 12분 59초 |
 | 쇼핑몰 · Mall | 2 | 5분 53초 |
 | 전체 | 20 | 69분 45초 |
+
+</div>
 
 - 모든 시퀀스에는 Livox MID-360의 점군과 내장 IMU 데이터가 기록돼 있다. 산업용 카메라 영상은 <code>Office3</code>와 <code>Mall2</code>에만 포함된다. [데이터셋과 센서 구성](https://huggingface.co/datasets/xiaofan0100/Elevator-LIO-Dataset)
 - 네 시퀀스(<code>Campus1</code>, <code>Campus3</code>, <code>Campus4</code>, <code>Mall1</code>)에는 외부 모드 전환 신호도 기록돼 있다. 반사와 다중 경로로 자동 진입 감지가 어려웠던 구간이 포함된다. [전환 신호가 포함된 시퀀스](https://github.com/xiaofan4122/Elevator-LIO/blob/4868796/DATASET.md#L79-L85)
@@ -172,6 +188,8 @@ z_e⁺    = z_e + v_e · Δt + ½ a_e · Δt²
 
 ![20개 시퀀스의 점군 맵 평면도. 점 색은 각 맵의 상대 높이, 흰 선은 거리 눈금.](./dataset-maps.jpg)
 
+<div class="post-compact-table">
+
 | 시퀀스 | LiDAR 스캔 | 자세 출력 | ikd-tree 맵 점 수 |
 | --- | ---: | ---: | ---: |
 | Office1 | 4,706 | 4,651 | 273,857 |
@@ -194,6 +212,8 @@ z_e⁺    = z_e + v_e · Δt + ½ a_e · Δt²
 | Dormitory4 | 17,174 | 17,119 | 348,612 |
 | Mall1 | 2,066 | 2,051 | 502,110 |
 | Mall2 | 7,196 | 7,141 | 332,884 |
+
+</div>
 
 </details>
 

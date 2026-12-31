@@ -10,7 +10,7 @@ tags:
   - Cartographer
   - SLAM Toolbox
   - Mapping
-summary: "LiDAR 오도메트리와 로컬 맵, 재방문 제약을 이용한 지도 보정. SLAM Toolbox와 Cartographer의 지도 구성 및 Nav2 연동."
+summary: "스캔 정합과 Local Map 갱신, 재방문 검증과 Pose Graph Optimization. Hesai XT32 기록에서 확인한 잘못된 Loop Closure."
 ---
 
 **LiDAR SLAM**은 연속된 LiDAR 스캔으로 센서의 위치를 추정하면서 주변 지도를 갱신한다. 같은 장소를 다시 관측하면 떨어져 있던 두 시점의 위치 관계를 이용해 누적 오차를 줄일 수 있다.
@@ -21,63 +21,56 @@ summary: "LiDAR 오도메트리와 로컬 맵, 재방문 제약을 이용한 지
 <dt>출력</dt><dd>지도 좌표계의 센서 궤적과 2D 점유 격자 또는 3D 지도</dd>
 </dl>
 
+<div id="오도메트리" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Odometry
+
+첫 스캔의 좌표계를 원점으로 잡는다. 현재 포인트 클라우드를 직전 스캔에 맞추는 변환이 `ΔTₖ`이면 시작점 기준 자세는 `Tₖ = Tₖ₋₁ ΔTₖ`다. 2D에서는 X, Y, Yaw를, 3D에서는 X, Y, Z, Roll, Pitch, Yaw를 추정한다.
+
+<div id="정합과-운동-추정" class="post-heading-anchor" aria-hidden="true"></div>
+
+<div class="post-compact-table">
+
+| 분류 | 대표 구현 | 추정에 쓰는 정보 |
+| --- | --- | --- |
+| Scan Matching | [KISS-ICP](/blog/kiss-icp/) | 현재 스캔과 Local Map의 대응점 |
+| Feature-based | [LOAM](/blog/loam/) | 모서리와 평면까지의 거리 |
+| [LiDAR–Inertial](/blog/lio/) | [FAST-LIO2](/blog/fast-lio2/) | IMU 예측과 LiDAR의 Point-to-Plane 잔차 |
+| [Learning-based](/blog/deep-lidar-odometry/) | [DeLORA](/blog/deep-lidar-odometry/#delora) | 두 스캔을 투영한 거리 영상 |
+
+</div>
+
+[ICP](/blog/icp/), [GICP](/blog/gicp/), [NDT](/blog/ndt/)는 상대 변환을 계산하는 정합 알고리즘이다. KISS-ICP는 Point-to-Point ICP에 운동 예측, 대응 거리 조절, Local Map 관리를 더해 연속된 스캔의 자세를 추정한다.
+
+<div id="로컬-맵" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Mapping
+
+KISS-ICP는 첫 스캔으로 Local Map을 만든다. 다음 스캔을 지도에 정합하고, 구한 자세로 포인트를 옮겨 지도에 추가한다. 순서를 바꿔 먼저 추가하면 현재 스캔이 자기 자신과 대응할 수 있다. Voxel 안의 포인트 수를 제한하고 센서에서 멀어진 영역을 지운다.
+
+전역 지도를 보정하려면 과거 관측과 그때의 자세도 필요하다. 시스템마다 이 둘을 보관하는 단위가 다르다.
+
+<div id="lego-loam" class="post-heading-anchor" aria-hidden="true"></div>
+<div id="slam-toolbox" class="post-heading-anchor" aria-hidden="true"></div>
+<div id="cartographer" class="post-heading-anchor" aria-hidden="true"></div>
+
+- **Keyframe Map** — [LeGO-LOAM](/blog/lego-loam/)은 keyframe에 모서리와 평면 특징을 저장한다. 주변 keyframe을 현재 지도 좌표계로 옮겨 정합에 쓴다.
+- **Occupancy Grid** — [SLAM Toolbox](/blog/slam-toolbox/)는 2D scan과 자세를 그래프에 보관한다. 보정된 자세로 scan을 다시 배치해 점유 격자를 갱신한다.
+- **Submap** — [Cartographer](/blog/cartographer/)는 여러 scan을 겹치는 작은 지도로 묶는다. 완성된 Submap의 내부 격자는 그대로 두고 지도 안의 위치와 방향을 조정한다.
+
+<div id="루프-클로저" class="post-heading-anchor" aria-hidden="true"></div>
+
+## Loop Closure
+
+[Loop Closure](/blog/loop-closure/)에서는 과거 관측을 찾고, 현재 스캔과의 상대 자세를 검증한다. 장소 검색에는 Scan Context나 LiDAR Iris를, 정합에는 ICP나 NDT를 쓸 수 있다. Cartographer는 과거 Submap에서 Fast Correlative Scan Matching으로 후보를 찾고 Ceres Scan Matching으로 자세를 다듬는다.
+
+### XT32 재방문 정합
+
 ![같은 통로를 여러 번 주행한 Hesai XT32 지도. 빨간색 키프레임들이 부채꼴로 벌어져 있다.](./xt32-full-map.png)
 
 *Hesai XT32 · 약 28분, 스캔 16,638개, 키프레임 2,191개. 같은 통로를 여러 번 지났지만 지도에는 길이 여러 갈래로 그려졌다. [DDDMR 주행 기록](/blog/dddmr-navigation/#xt32-지도-왜곡)*
 
-## 오도메트리
-
-첫 스캔의 좌표계를 원점으로 잡는다. 두 번째 스캔부터 센서가 얼마나 이동하고 회전했는지 구한다.
-
-- **2D** — X, Y, 요
-- **3D** — X, Y, Z, 롤, 피치, 요
-
-현재 스캔을 직전 좌표계로 옮기는 변환을 `ΔTₖ`라고 하면 시작점 기준의 자세는 `Tₖ = Tₖ₋₁ ΔTₖ`다. 매번 방향을 조금씩 잘못 추정하면 긴 직선 구간 끝에서 횡방향 오차가 커진다. 방향이 1° 어긋난 채 100 m를 가면 옆으로 약 1.75 m 벗어난다.
-
-### 정합과 운동 추정
-
-- **[ICP](/blog/icp/) · [NDT](/blog/ndt/)** — 두 관측의 상대 자세를 구한다. ICP는 대응점을, NDT는 격자별 분포를 사용한다.
-- **[KISS-ICP](/blog/kiss-icp/)** — 직전 운동으로 초기 자세를 예측하고 현재 스캔을 로컬 맵에 정합한다.
-- **[LOAM](/blog/loam/)** — 모서리와 평면 특징으로 연속 스캔을 맞춘 뒤 지도에 정합해 자세를 보정한다.
-- **[LIO](/blog/lio/)** — IMU로 스캔 사이의 움직임을 예측하고 LiDAR 관측으로 보정한다.
-- **[Deep LiDAR Odometry](/blog/deep-lidar-odometry/)** — 연속 스캔에서 두 시점 사이의 움직임을 신경망으로 추정한다.
-
-## 로컬 맵
-
-1. 첫 스캔을 좌표 변환 없이 넣는다.
-2. 다음 스캔을 정합해 현재 자세 `Tₖ`를 구한다.
-3. 현재 포인트를 `Tₖ`로 변환해 지도에 추가한다. 정합 전에 현재 스캔을 넣으면 자기 자신과 대응할 수 있다.
-4. 복셀별로 포인트 수를 제한하고, 정합에 쓸 범위만 남긴다.
-
-이동하는 로컬 맵은 주변 지형을 다음 정합에 쓰기 위한 자료다. 지나온 구간의 지도를 나중에 다시 보정하려면 키프레임이나 서브맵과 그 사이의 위치 관계도 보관해야 한다.
-
-### LeGO-LOAM
-
-[LeGO-LOAM](/blog/loam/#lego-loam)은 지면과 모서리로 자세를 추정하고, 주변 키프레임의 특징 지도를 정합에 사용한다. 루프 기능을 켜면 현재 스캔과 과거 키프레임의 상대 자세를 ICP로 검증한 뒤 iSAM2로 궤적을 보정한다.
-
-## SLAM Toolbox
-
-[SLAM Toolbox](https://github.com/SteveMacenski/slam_toolbox)는 2D 레이저 스캔과 오도메트리로 평면 지도를 만든다.
-
-1. `/scan`의 측정 시각에 맞춰 `odom → base_link`와 센서 장착 위치를 읽는다.
-2. 오도메트리 자세에서 시작해 주변 레이저 스캔과 겹치는 위치와 요를 찾는다.
-3. 선택한 스캔의 자세를 그래프 노드로 저장한다. 재방문 후보를 검증하면 떨어진 두 노드 사이에 제약을 추가한다.
-4. 그래프를 최적화하고 보정된 스캔으로 `/map`을 갱신한다. `map → odom` 변환에는 전역 위치 보정을 반영한다.
-
-**저장 형식** — AMCL로 주행할 때는 점유 격자 이미지와 YAML을 쓴다. 다음 날 같은 지도에 이어서 매핑하려면 스캔과 제약이 남아 있는 포즈 그래프를 직렬화해 둔다.
-
-## Cartographer
-
-[Cartographer](https://google-cartographer-ros.readthedocs.io/en/latest/algo_walkthrough.html)는 여러 스캔을 작은 지도인 **서브맵**으로 묶는다. 2D와 3D 구성 모두 로컬 정합과 전역 최적화를 분리한다.
-
-- **로컬 정합** — 예측 자세를 기준으로 현재 스캔이 활성 서브맵과 잘 맞는 위치를 찾는다. 3D 구성에서는 IMU로 중력 방향을 추정한다.
-- **서브맵 생성** — 연속한 두 서브맵에 일부 스캔을 함께 넣는다. 먼저 시작한 서브맵이 완성되면 내부의 격자 갱신을 끝내고 다음 서브맵을 이어서 만든다.
-- **루프 검출** — 과거 서브맵과 스캔이 다시 겹치는 위치를 탐색한다. 후보를 검증하면 스캔 노드와 서브맵 사이의 상대 자세를 제약으로 추가한다.
-- **전역 보정** — 노드와 서브맵의 자세를 함께 최적화한다. 완성한 서브맵 내부의 격자를 유지한 채 지도 안에서 서브맵의 배치를 바꿀 수 있다.
-
-## 루프 클로저
-
-앞의 XT32 기록에서 141초 부근에 서로 다른 통로가 연결됐다. 과거와 현재 포인트 클라우드를 이미 같은 지도 좌표계에 놓고, 두 키프레임의 위치 차이를 ICP 초기값으로 한 번 더 적용한 구간이다.
+이 기록의 141초 부근에 서로 다른 통로가 연결됐다. 과거와 현재 포인트 클라우드를 이미 같은 지도 좌표계에 놓고, 두 키프레임의 위치 차이를 ICP 초기값으로 한 번 더 적용한 구간이다.
 
 ![동일한 포인트 클라우드에서 초기 변환만 바꾸어 비교한 XT32 재방문 정합. 중앙은 기존 초기값, 오른쪽은 단위 변환이다.](./xt32-first-loop.png)
 
@@ -86,10 +79,19 @@ summary: "LiDAR 오도메트리와 로컬 맵, 재방문 제약을 이용한 지
 - 기존 초기값 — **20.136 m** 보정, 정합 점수 0.275, 채택
 - 단위 변환 — **0.369 m** 보정, 정합 점수 0.795, 기각
 
-이 구현의 채택 기준은 0.5였다. 초기값이 잘못된 쪽이 오히려 더 낮은 점수를 받았다. 비슷한 통로가 반복되면 정합 점수에 더해 변환 방향과 보정량을 확인해야 한다. [XT32 실험 조건](/blog/dddmr-navigation/#icp-초기값-비교) · [장소 검색과 포즈 그래프 최적화](/blog/loop-closure/)
+이 구현의 채택 기준은 0.5였다. 초기값이 잘못된 쪽이 오히려 더 낮은 점수를 받았다. 비슷한 통로가 반복되면 정합 점수에 더해 변환 방향과 보정량을 확인해야 한다. [XT32 실험 조건](/blog/dddmr-navigation/#icp-초기값-비교)
 
-## 지도 기반 주행
+## Optimization
+
+[Pose Graph Optimization](/blog/slam-optimization/)은 연속된 자세 사이의 Odometry 제약과 재방문 때 측정한 Loop 제약을 함께 만족하도록 궤적을 조정한다. 잘못된 Loop 제약도 강한 가중치로 들어가면 여러 구간을 함께 휘게 만든다.
+
+- **Cartographer** — Ceres Solver로 scan node와 Submap의 자세를 함께 최적화한다.
+- **[LIO-SAM](/blog/lio-sam/)** — LiDAR와 IMU 등의 관측을 factor로 표현하고 iSAM2로 새 관측의 영향을 받은 부분을 갱신한다. Loop Closure가 없어도 실행된다.
+
+### 지도 기반 주행
 
 - **위치 추정** — [AMCL](/blog/nav2-navigation-study/#23-amcl)은 기존 2D 지도 위의 여러 위치 가설을 레이저 관측과 비교한다. SLAM Toolbox의 위치 추정 모드도 사용할 수 있다. `map → odom`은 한 곳에서만 발행한다.
 - **경로 계획** — [Nav2](/blog/nav2-navigation-study/)는 저장된 지도와 새로운 장애물 관측을 비용지도에 반영해 목표까지의 경로를 구한다.
 - **경로 추종** — [RPP·DWB·MPPI](/blog/nav2-controllers/)는 현재 위치와 경로, 로컬 비용지도를 이용해 속도 명령을 계산한다.
+
+[Visual SLAM의 네 단계](/blog/visual-slam/)

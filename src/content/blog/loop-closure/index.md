@@ -7,6 +7,8 @@ category: "Perception"
 tags:
   - SLAM
   - LiDAR
+  - Visual SLAM
+  - DBoW2
   - Scan Context
   - Pose Graph
 summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문 오차와 Cartographer의 서브맵 정합, 포즈 그래프 최적화."
@@ -16,7 +18,7 @@ summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문
 
 <dl class="algorithm-io">
 <dt>분류</dt><dd>SLAM · 재방문 검출과 상대 자세 추정</dd>
-<dt>입력</dt><dd>현재 스캔, 과거 키프레임 또는 서브맵, 추정 궤적</dd>
+<dt>입력</dt><dd>현재 영상 또는 스캔, 과거 keyframe 또는 submap, 추정 궤적</dd>
 <dt>출력</dt><dd>검증된 두 시점의 상대 변환과 신뢰도</dd>
 </dl>
 
@@ -30,6 +32,13 @@ summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문
 
 최근 몇 초간의 스캔은 서로 겹치는 구간이 많다. 재방문 검색에서는 시간적으로 가까운 키프레임을 제외하고, 나머지 중에서 현재 관측과 비슷한 후보를 고른다.
 
+### Visual Place Recognition
+
+- **[DBoW2](https://github.com/dorian3d/DBoW2)** — 영상의 ORB descriptor를 트리 형태의 사전에서 가장 가까운 visual word로 양자화한다. 같은 단어를 포함하는 과거 keyframe을 역색인으로 찾고 Bag of Words 벡터를 비교한다. [Gálvez-López · Tardós, 2012](https://doi.org/10.1109/TRO.2012.2197158)
+- **[NetVLAD](https://arxiv.org/abs/1511.07247)** — CNN이 추출한 각 위치의 특징을 여러 군집에 가중 배정한다. 군집 중심에서 벗어난 잔차를 군집별로 합쳐 영상 한 장을 대표하는 벡터로 만든다. 이 벡터가 가까운 영상부터 검증한다.
+
+[ORB-SLAM](/blog/slam-where-am-i/#loop-closing)은 DBoW2가 찾은 후보를 이웃 keyframe과 함께 비교한다. 유사한 후보군이 세 번 연속 등장하면 양쪽의 3D 점으로 Sim(3)을 구한다. 검색 단계는 장소를 좁히고, 이 변환이 지도에 추가할 상대 자세와 축척을 결정한다.
+
 ### Scan Context
 
 1. LiDAR 주변을 거리별 동심원과 방위각 구간으로 분할한다.
@@ -37,7 +46,7 @@ summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문
 3. 각 행을 하나의 값으로 요약한 **ring key**로 과거 스캔을 검색한다. 같은 자리에서 회전하면 주로 열의 위치가 달라진다.
 4. 후보의 열을 원형으로 이동하며 열별 코사인 유사도를 비교한다. 가장 잘 맞는 이동량을 요 각도 초기값으로 쓴다.
 
-예를 들어 360°를 60열로 나눈 경우 한 열은 6°다. 세 열 차이라면 회전 차이의 크기는 약 18°다. [Scan Context 구현](https://github.com/gisbi-kim/scancontext_tro)
+예를 들어 360°를 60열로 나눈 경우 한 열은 6°다. 세 열 차이라면 회전 차이의 크기는 약 18°다. [Kim · Kim, IROS 2018](https://ieeexplore.ieee.org/document/8593953) · [Scan Context 구현](https://github.com/gisbi-kim/scancontext_tro)
 
 ### LiDAR Iris
 
@@ -45,11 +54,15 @@ summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문
 - 푸리에 변환으로 회전에 따른 열 이동을 추정한다.
 - Log-Gabor 필터 응답을 이진화하고, 두 서명의 비트가 다른 비율인 해밍 거리로 후보를 비교한다. [Wang 외, LiDAR Iris](https://arxiv.org/abs/1912.03825)
 
+[LiDAR Iris 논문 그림 10](https://arxiv.org/pdf/1912.03825#page=6)은 KITTI 00·05·08과 자체 기록 두 개에서 검색 성능을 평가했다. KITTI 08에는 반대 방향으로 재방문한 구간만 있다. 현재 스캔에 대해 과거 후보 하나를 찾는 Protocol A에서 M2DP는 이 구간의 루프를 찾지 못했다. 저자들은 방향이 바뀔 때 나타나는 열 이동을 보정한 LiDAR Iris가 다섯 기록 모두에서 높은 precision과 recall을 보였다고 보고했다.
+
+**평가 단위** — Protocol A는 가장 유사한 과거 위치가 실제 위치에서 4 m 미만인지 판정한다. Protocol B는 두 위치 사이 거리가 4 m 이하인 모든 쌍을 양성으로 놓는다. 후보 하나를 찾는 성능과 전체 쌍의 분류 성능은 구분해야 한다.
+
 반복되는 지하 주차장 기둥처럼 서로 다른 위치에서 비슷한 패턴이 나타날 수 있다. 검색 점수만으로는 두 스캔 사이의 이동량을 알 수 없다.
 
 ## 상대 자세 검증
 
-과거 후보 주변의 포인트 클라우드를 기준으로 두고 현재 스캔을 정합한다. 초기값에는 오도메트리로 구한 상대 자세와 장소 검색에서 얻은 회전 추정치를 활용할 수 있다.
+LiDAR에서는 과거 후보 주변의 포인트 클라우드를 기준으로 두고 현재 스캔을 정합한다. 초기값에는 오도메트리로 구한 상대 자세와 장소 검색에서 얻은 회전 추정치를 활용할 수 있다.
 
 - **[ICP](/blog/icp/)** — 대응점 간 거리 또는 점과 평면 사이의 거리를 줄여 회전과 이동을 추정한다.
 - **[NDT](/blog/ndt/)** — 과거 스캔을 격자별 정규분포로 표현하고, 현재 포인트가 그 분포에 잘 맞는 자세를 찾는다.
@@ -67,7 +80,7 @@ summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문
 
 첫 자세를 고정하고 측정의 불확실성에 따라 가중한 잔차 제곱합을 최소화한다. 보정된 자세로 키프레임이나 서브맵을 다시 배치하면 지도가 달라진다.
 
-**iSAM2**는 새 제약이 들어올 때 베이즈 트리에서 영향을 받는 부분을 갱신한다. 오도메트리나 다른 센서 제약만 들어와도 동작한다. [Kaess 외, iSAM2](https://www.cs.cmu.edu/~kaess/pub/Kaess12ijrr.html)
+[SLAM Optimization](/blog/slam-optimization/)에서 다루는 **iSAM2**는 새 제약이 들어올 때 베이즈 트리에서 영향을 받는 부분을 갱신한다. 오도메트리나 다른 센서 제약만 들어와도 동작한다. [Kaess 외, iSAM2](https://www.cs.cmu.edu/~kaess/pub/Kaess12ijrr.html)
 
 ## SLAM별 구성
 
@@ -76,17 +89,17 @@ summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문
 1. **로컬 정합** — 현재 스캔을 활성 서브맵에 맞추고 관측을 누적한다.
 2. **Fast Correlative Scan Matching** — 노드와 다른 서브맵 사이에서 위치와 각도를 탐색한다. 거친 격자에서 얻은 점수 상한이 낮은 구간은 분기 한정법으로 제외한다.
 3. **Ceres Scan Matching** — 통과한 후보의 위치와 회전을 연속 좌표에서 정밀하게 조정한다.
-4. **전역 최적화** — 새 제약을 넣고 노드와 서브맵의 자세를 함께 보정한다. [Cartographer 알고리즘](https://google-cartographer-ros.readthedocs.io/en/latest/algo_walkthrough.html)
+4. **전역 최적화** — 새 제약을 넣고 노드와 서브맵의 자세를 함께 보정한다. [Cartographer](/blog/cartographer/)
 
 ### LOAM 계열과 HDL Graph SLAM
 
 - **[LOAM](/blog/loam/)** — 원 논문은 연속 스캔의 특징 정합과 지도 정합을 다룬다. 명시적인 루프 검출은 없다.
-- **[LeGO-LOAM](/blog/loam/#lego-loam)** — 루프 기능을 켜면 추정 위치 근처의 과거 키프레임을 찾고 ICP로 검증한 뒤 iSAM2에 반영한다. 누적 오차가 검색 반경보다 크면 후보를 놓친다.
+- **[LeGO-LOAM](/blog/lego-loam/)** — 루프 기능을 켜면 추정 위치 근처의 과거 키프레임을 찾고 ICP로 검증한 뒤 iSAM2에 반영한다. 누적 오차가 검색 반경보다 크면 후보를 놓친다.
 - **[HDL Graph SLAM](https://github.com/koide3/hdl_graph_slam)** — NDT 기반 오도메트리와 루프 검출을 사용하며 GPS, IMU, 바닥 평면 제약도 그래프에 추가할 수 있다.
 
 ## KITTI 02 결과
 
-앞의 주행에서는 RTAB-Map의 영상 단어 검색으로 후보를 찾았다. 동일한 스테레오 오도메트리에서 재방문 상대 자세에 LiDAR ICP를 적용한 경우와 적용하지 않은 경우를 비교했다.
+첫 사진의 KITTI 02 주행에서는 RTAB-Map의 영상 단어 검색으로 후보를 찾았다. 동일한 스테레오 오도메트리에서 재방문 상대 자세에 LiDAR ICP를 적용한 경우와 적용하지 않은 경우를 비교했다.
 
 ![KITTI 02에서 공통 스테레오 오도메트리와 그래프 최적화 후 두 궤적을 기준 경로에 정렬한 결과](./kitti02-trajectory.png)
 

@@ -23,7 +23,7 @@ summary: "ICP의 대응점과 자세 갱신, KISS-ICP의 scan deskewing·adaptiv
 
 ## ICP 정합
 
-ICP는 **Iterative Closest Point**의 약자다. 서로 다른 위치에서 찍은 두 점군을 같은 좌표계에 맞추는 방법이다. 예를 들어 LiDAR가 기둥 앞에서 오른쪽으로 움직이면 같은 기둥도 다음 스캔에서는 센서 기준으로 왼쪽에 찍힌다. ICP는 두 관측이 겹치도록 현재 스캔을 얼마나 이동하고 회전해야 하는지 계산한다. [논문 II][paper]
+[Vizzo 외, *KISS-ICP* (2023)][paper]는 별도 특징점 추출 없이 같은 파라미터로 서로 다른 LiDAR와 주행 환경에서 어느 정도의 정확도를 얻을 수 있는지 검증했다.
 
 1. 현재 추정한 자세로 스캔 점을 옮긴다.
 2. 옮긴 점마다 참조 점군에서 가장 가까운 점을 찾아 대응 쌍을 만든다.
@@ -36,12 +36,16 @@ ICP는 **Iterative Closest Point**의 약자다. 서로 다른 위치에서 찍�
 
 KISS는 논문에서 **Keep It Small and Simple**을 뜻한다. KISS-ICP는 point-to-point ICP를 중심에 두고, 자세 예측과 scan deskewing, voxel downsampling, adaptive correspondence threshold, robust kernel을 결합한다. 연속된 3D LiDAR 스캔을 받아 센서의 **6자유도 오도메트리**를 낸다. 출력에는 3차원 위치와 회전이 들어간다. [Vizzo 외, IEEE RA-L 2023][paper]
 
-| 단계 | 처리 | 다음 단계로 넘기는 값 |
+<div class="post-compact-table">
+
+| 단계 | 처리 | 출력 |
 | --- | --- | --- |
 | 전처리 | 점별 시각으로 스캔 왜곡을 보정하고 거리 범위를 적용 | 같은 시각을 기준으로 한 점군 |
 | 복셀 샘플링 | 참조 갱신용과 정합 입력용 점군을 서로 다른 해상도로 구성 | 두 해상도의 점군 |
 | 스캔 정합 | 직전 이동량으로 예측한 자세에서 point-to-point ICP 반복 | 보정된 센서 자세 |
 | 갱신 | 보정된 자세로 참조 점군을 갱신하고 예측 오차를 누적 | 다음 스캔의 참조 점군과 대응 거리 |
+
+</div>
 
 ## 로컬 맵 갱신
 
@@ -53,7 +57,7 @@ KISS는 논문에서 **Keep It Small and Simple**을 뜻한다. KISS-ICP는 poin
 
 ## Office1 주행
 
-공개 Office1 기록의 첫 20초에서 Livox LiDAR 패킷 다섯 개씩을 묶어 200개 스캔을 만들었다. XYZ 점과 점별 시각으로 KISS-ICP v1.3.0을 실행했다. scan deskewing을 켰고, 거리 범위는 0.5~30 m, 기준 복셀은 0.30 m로 설정했다.
+이 글의 실행 예제는 공개 Office1 기록으로 직접 만들었다. 첫 20초에서 Livox LiDAR 패킷 다섯 개씩을 묶어 200개 스캔을 만들었다. XYZ 점과 점별 시각으로 KISS-ICP v1.3.0을 실행했다. scan deskewing을 켰고, 거리 범위는 0.5~30 m, 기준 복셀은 0.30 m로 설정했다.
 
 <details>
 <summary>KISS-ICP 실행 GIF 보기</summary>
@@ -119,7 +123,11 @@ e = ‖Δt‖ + 2R·sin(θ/2)
 
 ## 논문의 KITTI 비교
 
-저자들은 KITTI raw의 대응 시퀀스에서 동일 계열 파이프라인에 scan deskewing 방식을 달리 적용했다. 오차는 경로의 여러 구간에서 구한 **상대 오차의 평균**이다. [논문 표 V][paper]
+**오도메트리 성능**　저자들이 스캔 왜곡이 보정된 KITTI 데이터로 측정한 평균 상대 이동 오차는 시퀀스 00–10에서 **0.50%**, 11–21에서 **0.61%**였다. [논문 표 II][paper]
+
+**스캔 왜곡 보정**　KITTI raw에서 한 스캔 안의 움직임을 보정하는 방식만 바꾼 실험이다. [논문 표 V][paper]
+
+<div class="post-compact-table">
 
 | Scan Deskewing | 평균 상대 이동 오차 | 평균 처리율 |
 | --- | ---: | ---: |
@@ -127,7 +135,9 @@ e = ‖Δt‖ + 2R·sin(θ/2)
 | IMU에서 추정한 운동으로 보정 | 0.51% | 38 Hz |
 | 직전 이동 기반 등속 모델로 보정 | 0.49% | 38 Hz |
 
-저자들의 실험 환경에서는 등속 모델로 스캔을 보정했을 때 평균 상대 이동 오차가 줄었고, 처리율은 51 Hz에서 38 Hz로 낮아졌다. 급회전이 많거나 스캔 간격이 불규칙한 기록을 쓸 때는 같은 bag에서 보정 켜기와 끄기를 비교하고, 급회전 직후 벽 모양과 자세 변화가 함께 개선되는지 본다.
+</div>
+
+이 실험에서 IMU의 역할은 스캔 왜곡 보정에 한정된다. 자세와 속도, IMU 바이어스를 함께 추정하는 [LIO](/blog/lio/)와의 성능 차이는 이 표로 판단할 수 없다.
 
 [논문][paper] · [DOI][doi] · [공식 구현 및 시연 영상][repository]
 

@@ -3,6 +3,7 @@ title: "CenterPoint 3D 객체 검출"
 slug: "lidar-object-detection"
 date: "2026-11-15"
 createdAt: "2026-11-15T16:42:28+09:00"
+updated: "2026-12-31"
 category: "Perception"
 tags:
   - LiDAR
@@ -11,29 +12,35 @@ tags:
 summary: "Pillar·CenterPoint의 원리와 모델 입력·검출 결과 해석."
 ---
 
-3D Object Detection은 **점군에서 물체의 클래스와 위치·크기·방향을 예측하는 작업**이다. LiDAR Studio는 CenterPoint 계열의 사전 학습 모델을 ONNX Runtime으로 실행한다. 기하 군집화와는 별도 경로다.
+**CenterPoint**는 BEV에서 객체 중심을 찾고 해당 위치의 특징으로 3D 박스를 복원한다. LiDAR Studio에서는 사전 학습된 ONNX 모델을 실행한다.
 
-기준은 LiDAR Studio [`4107c96`](https://github.com/YooJuno/lidar_studio/tree/4107c96b558ec73ccb3b418c1d66f57c43472769)의 모델 정의·전후처리·화면 연결 코드다. 원논문의 일반 구조와 앱에서 사용하는 모델 구성을 구분한다.
+<dl class="algorithm-io">
+<dt>분류</dt><dd>LiDAR 기반 3D Object Detection · Center-based</dd>
+<dt>입력</dt><dd>차량 기준으로 정렬한 LiDAR 포인트 클라우드 한 프레임</dd>
+<dt>출력</dt><dd>중심 좌표, 길이·폭·높이, yaw, score, 클래스</dd>
+</dl>
 
-**LiDAR 시리즈**
-
-- [Ground Segmentation — GSeg3D·FugSeg](/blog/lidar-ground-segmentation/)
-- [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)
-- **3D 객체 검출 — CenterPoint** — 현재 글
+[LiDAR-based 3D Object Detection](/blog/lidar-based-3d-object-detection/)에서는 Argoverse 2의 실제 차량으로 학습 타깃과 Heatmap을 비교했다. 여기서는 [LiDAR Studio `4107c96`](https://github.com/YooJuno/lidar_studio/tree/4107c96b558ec73ccb3b418c1d66f57c43472769)의 모델별 입력과 후처리를 살펴본다.
 
 ## 1. 검출 결과의 의미
 
-| 작업 | 출력 | 예시 |
+<div class="post-compact-table">
+
+| 작업 | 결과 | 예시 |
 | --- | --- | --- |
-| 지면 분리 | 점별 지면·비지면 판정 | 바닥과 바닥 위의 점 분리 |
-| 클러스터링 | 인접 점 집합·기하 박스 | 서로 떨어진 점 묶음 구분 |
+| [지면 분리](/blog/lidar-ground-segmentation/) | 점별 지면·비지면 판정 | 바닥과 바닥 위의 점 분리 |
+| [클러스터링](/blog/lidar-point-cloud-clustering/) | 인접 점 집합·기하 박스 | 서로 떨어진 점 묶음 구분 |
 | 객체 검출 | 클래스·점수·3D 박스 | Car로 예측한 위치·치수·방향 |
 | 객체 추적 | 시간에 걸친 ID·상태 추정 | 이전 프레임의 차량과 현재 검출 연결 |
+
+</div>
 
 앱의 검출 어댑터는 다음 형식의 박스를 읽는다.
 
 ```text
-[center_x, center_y, center_z, length, width, height, yaw, score, class]
+[center_x, center_y, center_z,
+ length, width, height,
+ yaw, score, class]
 ```
 
 좌표·치수는 m, yaw는 radian이다. 회전 박스의 `center_z`는 중심 높이이며 바닥 높이가 아니다. 학습 모델이 예측한 치수는 클러스터의 관측 점만 감싼 박스와 다를 수 있다.
@@ -90,6 +97,8 @@ CenterPoint는 클래스별 중심 heatmap과 중심 보정량·높이·크기·
 
 아래는 실행 시간이나 정확도 순위가 아니라 **고정한 소스의 입력 구성**이다.
 
+<div class="post-compact-table">
+
 | 항목 | CenterPoint tiny / Autoware v4.1 | AWML ShortRange / ConvNeXt 2.0 |
 | --- | --- | --- |
 | 모델 ID | `tiny` | `short_range` |
@@ -98,8 +107,10 @@ CenterPoint는 클래스별 중심 heatmap과 중심 보정량·높이·크기·
 | pillar XY 폭 | 0.32 m | 0.16 m |
 | 입력 XY 격자 | 480 × 480 | 640 × 640 |
 | 최대 pillar 수 | 40,000 | 64,000 |
-| head downsample | 2 | 4 |
-| 앱 기본 표시 점수 | 0.35 | 0.50 |
+| Head stride | 2 | 4 |
+| 기본 score | 0.35 | 0.50 |
+
+</div>
 
 지원 클래스는 두 모델 모두 Car·Truck·Bus·Bicycle·Person이다. 모델의 클래스 인덱스와 앱 내부 enum·UI 비트마스크는 순서가 다를 수 있어 명시적인 매핑을 거친다.
 
@@ -117,7 +128,8 @@ ShortRange의 촘촘한 입력 격자가 모든 센서·거리에서 더 높은 
 heatmap logits → sigmoid 점수 → 중심 후보
   → 격자 위치 + offset → 실제 XY
   → 높이·치수·회전 복원
-  → 유효성 검사 → 중복 억제(NMS) → 클래스·점수·박스
+  → 유효성 검사 → 중복 억제(NMS)
+  → 클래스·점수·박스
 ```
 
 | 출력 | 복원 방식 |
@@ -185,7 +197,7 @@ NMS(Non-Maximum Suppression)는 같은 물체 주변의 중복 후보를 줄이�
 검출 품질에는 **정답 클래스·3D 박스**가 필요하다. ROI 이름·클래스 힌트·모델 예측을 검토 없이 정답으로 사용하지 않는다. LiDAR Studio에서 추출한 미라벨 점군과 검출 학습용 주석도 구분한다.
 
 ```text
-IoU_3D = 두 박스의 교집합 부피 / 합집합 부피
+IoU_3D = 교집합 부피 / 합집합 부피
 Precision = TP / (TP + FP)
 Recall    = TP / (TP + FN)
 ```
@@ -196,7 +208,7 @@ TP 판정에는 클래스·거리 또는 IoU 기준과 일대일 매칭 규칙�
 | --- | --- |
 | 검출 | 클래스별 precision·recall·AP와 박스 위치·크기·방향 오차 |
 | 장면 | 거리·가림·소형 물체·낯선 구조·센서별 누락과 오검출 |
-| 추적 | ID 전환·단절·재연결·예측 유지 오류; 검출 평가와 분리 |
+| 추적 | ID 전환·단절·재연결·예측 유지 오류 |
 | 처리 | 전처리·추론·후처리·통신 지연과 결과가 사용되는 시점의 데이터 나이 |
 
 학습·튜닝·최종 평가 데이터는 시퀀스·장소 단위로 분리해 인접 프레임이 섞이는 누수를 줄인다. 모델 준비 직후의 초기화 시간과 충분히 실행한 뒤의 처리 시간도 나눠 측정한다. 이 절은 적용 시 검증 기준이며, 본문 화면만으로 산출한 성능 수치는 없다.
