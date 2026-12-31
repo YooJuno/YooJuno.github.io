@@ -1,5 +1,5 @@
 ---
-title: "NeRF (Neural Radiance Field)"
+title: "Neural Radiance Fields"
 slug: "nerf"
 date: "2026-12-02"
 createdAt: "2026-12-02T10:17:34+09:00"

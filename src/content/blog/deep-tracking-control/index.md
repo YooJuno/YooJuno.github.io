@@ -1,5 +1,5 @@
 ---
-title: "DTC (Deep Tracking Control)"
+title: "Deep Tracking Control"
 slug: "deep-tracking-control"
 date: "2026-11-30"
 createdAt: "2026-11-30T16:52:58+09:00"
