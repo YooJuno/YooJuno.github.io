@@ -7,18 +7,21 @@ category: "Perception"
 tags:
   - LiDAR
   - 3D Detection
+  - VoxelNet
   - PointPillars
+  - PointRCNN
+  - PV-RCNN
   - CenterPoint
-  - Argoverse 2
-summary: "Argoverse 2에서 차량 한 대에 찍힌 193개 포인트와 CenterPoint의 예측을 비교했다. 입력 표현, 학습 타깃, Heatmap에서 3D Box를 복원하는 과정."
+  - DSVT
+summary: "포인트 클라우드에서 클래스와 3D 박스를 추정하는 과정. VoxelNet, PointPillars, PointRCNN, PV-RCNN, CenterPoint의 특징 추출과 박스 예측 방식 비교."
 ---
 
-**LiDAR-based 3D Object Detection**은 LiDAR가 관측한 표면에서 물체의 종류와 공간상 위치, 크기, 방향을 추정하는 작업이다.
+**LiDAR-based 3D Object Detection**은 포인트 클라우드에서 물체의 종류를 판별하고 위치, 크기, 방향을 3D 박스로 추정한다.
 
 <dl class="algorithm-io">
 <dt>분류</dt><dd>3D Perception · Object Detection</dd>
-<dt>입력</dt><dd>LiDAR 포인트 클라우드. 지도 학습에는 객체별 클래스와 3D Box 추가</dd>
-<dt>출력</dt><dd>객체별 클래스, score, 중심 (X, Y, Z), 길이·폭·높이, yaw</dd>
+<dt>입력</dt><dd>LiDAR 포인트의 X, Y, Z 좌표. 모델에 따라 반사 강도, 측정 시각 등 추가</dd>
+<dt>출력</dt><dd>객체별 클래스, 신뢰도, 중심(X, Y, Z), 길이·폭·높이, 방향(yaw)</dd>
 </dl>
 
 ## 관측점과 차량 중심
@@ -29,32 +32,40 @@ Argoverse 2에서 차량 한 대를 골라 XY 평면에 표시했다. 파란 선
 
 포인트의 평균 X는 35.72 m, 차량 중심의 X는 37.46 m다. **XY 평면에서 두 점의 거리는 1.74 m**다. 차량에 속한 포인트를 정확히 골라도 평균을 내면 관측한 면 쪽으로 치우친다.
 
-이 차량의 중심은 포인트가 드문 곳에 있다. CenterPoint는 주변의 포인트 배치와 차량 중심 사이의 관계를 학습한다.
+*출처 — [Argoverse 2 Sensor, Wilson 외](https://arxiv.org/abs/2301.00493) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). 차량 한 대의 포인트와 정답 박스를 XY 평면에 투영했다.*
+
+## 검출 과정
+
+1. **입력 정렬** — 포인트를 검출 모델의 좌표계로 변환하고 유효 거리와 높이 범위를 적용한다. 여러 스캔을 쓰는 모델은 이전 스캔을 현재 시점에 맞춰 자차 움직임을 보정한다.
+2. **Feature Encoding** — 개별 포인트의 이웃이나 격자 안에서 높이, 반사 강도, 상대 위치 등의 특징을 추출한다.
+3. **Backbone** — 주변 특징을 결합해 바퀴나 차체처럼 부분적으로 관측된 구조와 물체 전체의 공간 관계를 학습한다.
+4. **Detection Head** — 객체의 클래스와 박스 파라미터를 예측한다. 초기 후보를 만든 뒤 영역별 특징으로 박스를 다시 보정하는 모델도 있다.
+5. **Box Decoding** — 예측한 값을 미터 단위 위치·크기와 회전각으로 복원한다. 모델에 따라 신뢰도 임계값과 NMS로 중복 후보를 걸러낸다.
+
+[Ground Segmentation](/blog/ground-segmentation/)과 [Point Cloud Clustering](/blog/lidar-point-cloud-clustering/)을 먼저 실행해야 하는지는 입력 규격에 달려 있다. 아래 검출 모델들은 지면이 포함된 포인트 클라우드에서 직접 객체를 찾는다.
+
+### 학습과 평가
+
+- **학습** — 정답 박스(GT)를 모델의 출력 형식에 맞춰 학습 타깃으로 변환한다. 분류 오차와 위치·크기·방향 오차를 계산해 가중치를 갱신한다.
+- **추론** — 학습된 가중치와 새로운 스캔으로 박스를 예측한다. GT 박스는 평가 단계에서만 대조한다.
+- **평가** — 클래스별로 예측과 GT를 대응시킨다. [KITTI](https://www.cvlibs.net/datasets/kitti/eval_object.php?obj_benchmark=3d)는 3D IoU, [nuScenes](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/eval/detection/README.md)는 XY 중심 거리를 매칭 기준으로 쓴다.
 
 ## 입력 표현
 
 <div class="post-compact-table">
 
-| 분류 | 대표 모델 | 특징 추출 단위 |
+| 입력 단위 | 특징을 모으는 범위 | 대표 모델 |
 | --- | --- | --- |
-| Point | [PointRCNN](https://arxiv.org/abs/1812.04244) | 개별 포인트와 주변 포인트 |
-| Voxel | [VoxelNet](https://arxiv.org/abs/1711.06396) | X, Y, Z를 나눈 3D 격자 |
-| Pillar | [PointPillars](https://arxiv.org/abs/1812.05784) | XY 격자마다 높이 방향으로 모은 포인트 |
-| Point–Voxel | [PV-RCNN](https://arxiv.org/abs/1912.13192) | 여러 해상도의 voxel 특징을 모은 keypoint |
+| Voxel | X, Y, Z로 나눈 3D 격자 | [VoxelNet](#voxelnet) |
+| Pillar | 같은 XY 셀의 전체 높이 | [PointPillars](#pointpillars) |
+| Point | 각 포인트와 주변 이웃 | [PointRCNN](#pointrcnn) |
+| Point–Voxel | 3D 격자의 특징과 원본에서 샘플링한 keypoint | [PV-RCNN](#pv-rcnn) |
 
 </div>
 
-<figure class="post-figure">
+## 박스 예측 방식
 
-![PointPillars가 XY 격자에 포인트를 모아 2D 특징 맵으로 변환하는 구조](./pillars.png)
-
-<figcaption>각 pillar 안의 포인트를 하나의 특징 벡터로 압축한다. 이 벡터를 원래 XY 위치에 배치한 pseudo-image가 2D CNN의 입력이다. <a href="https://arxiv.org/pdf/1812.05784#page=3">Lang 외, 2019, 그림 2</a></figcaption>
-</figure>
-
-**Encoder**가 포인트를 특징으로 바꾸면 **Detection Head**가 그 특징에서 박스를 예측한다. 같은 PointPillars encoder에도 서로 다른 head를 붙일 수 있다.
-
-- **Anchor-based** — 각 위치에 미리 정한 크기와 방향의 박스를 배치하고, 정답 박스까지의 차이를 학습한다.
-- **Center-based** — 물체 중심이 있는 위치를 먼저 찾고, 그 위치에서 크기와 방향을 예측한다. [CenterPoint](https://arxiv.org/abs/2006.11275)가 대표적인 모델이다.
+**Anchor-based** 방식은 미리 정한 박스에서 얼마나 이동하고 회전해야 하는지 예측한다. **Center-based** 방식은 물체 중심이 있을 확률이 높은 위치를 찾고 그 위치에서 박스 속성을 읽는다.
 
 <figure class="post-figure post-figure--diagram">
 
@@ -63,18 +74,92 @@ Argoverse 2에서 차량 한 대를 골라 XY 평면에 표시했다. 파란 선
 <figcaption>파란색은 차량 박스다. 차량의 방향이 달라지면 왼쪽의 빨간 anchor와 겹치는 면적도 바뀐다. 오른쪽은 중심을 먼저 찾고 방향을 별도로 추정한다. <a href="https://arxiv.org/pdf/2006.11275#page=1">Yin 외, 2021, 그림 1</a></figcaption>
 </figure>
 
-## CenterPoint 학습
+입력 표현과 박스 예측 방식은 별도로 선택할 수 있다. 예를 들어 PointPillars의 encoder 뒤에 anchor head 또는 center head를 붙일 수 있다.
 
-[Yin 외, CVPR 2021, §4](https://arxiv.org/pdf/2006.11275#page=3)에서는 위에서 내려다본 평면인 BEV(Bird’s-Eye View)에 클래스별 중심을 표시한다. 차량 중심에 포인트가 하나도 없어도 그 위치가 학습 타깃이다.
+## 모델별 구조
 
-1. **좌표 정렬** — 포인트와 GT 박스를 같은 좌표계에 둔다. 학습 샘플을 회전할 때는 박스 중심과 yaw에도 같은 회전을 적용한다.
-2. **Center Heatmap** — GT 중심을 출력 격자에 투영한다. 해당 클래스의 중심 셀에 값 1을 두고 주변에 Gaussian을 그린다. 중심에 가까운 셀의 오답에는 더 작은 가중치를 준다.
-3. **Box Regression** — 중심 셀에서 셀 내부의 XY offset, 중심 높이 Z, 크기의 로그값, yaw의 sin과 cos을 학습한다. 방향을 두 값으로 표현하면 −179°와 179°가 서로 가깝다.
-4. **Loss** — Heatmap에는 변형된 Focal Loss, GT 중심 셀에서 읽은 박스 속성에는 L1 Loss를 적용해 가중치를 갱신한다.
+### VoxelNet
 
-### Detection Head 비교
+[Zhou·Tuzel, CVPR 2018](https://arxiv.org/abs/1711.06396) · **Voxel + 3D CNN**
 
-같은 encoder에서 head를 바꾼 논문의 one-stage 실험이다. [nuScenes validation, Table 6](https://arxiv.org/pdf/2006.11275#page=6)
+Voxel 안의 포인트마다 좌표, 반사 강도, voxel 내부의 평균 좌표에 대한 상대 위치를 입력한다. Voxel Feature Encoding(VFE)은 포인트별 특징과 voxel 전체의 최댓값을 결합한다. 3D 합성곱으로 인접한 voxel의 특징을 모은 뒤 Region Proposal Network가 anchor별 점수와 박스 보정량을 예측한다.
+
+<figure class="post-figure">
+
+![VoxelNet의 3D 격자 분할, 포인트 샘플링, VFE와 3D 특징 텐서](./voxelnet.png)
+
+<figcaption>아래쪽은 한 voxel에 속한 포인트가 특징 벡터 하나로 압축되는 과정이다. 위쪽은 3D 특징에서 박스 후보를 생성하는 경로다. <a href="https://arxiv.org/pdf/1711.06396#page=2">Zhou·Tuzel, 2018, 그림 2</a></figcaption>
+</figure>
+
+### PointPillars
+
+[Lang 외, CVPR 2019](https://arxiv.org/abs/1812.05784) · **Pillar + 2D CNN**
+
+XY 셀 안의 포인트를 높이 방향으로 나누지 않고 하나의 pillar에 모은다. Z 좌표는 포인트 특징에 포함한다. 각 pillar를 벡터 하나로 압축한 뒤 2D 합성곱으로 처리해 3D 격자 연산을 줄인다.
+
+<figure class="post-figure">
+
+![PointPillars가 XY 격자에 포인트를 모아 2D 특징 맵으로 변환하는 구조](./pillars.png)
+
+<figcaption>각 pillar 안의 포인트를 하나의 특징 벡터로 압축한다. 이 벡터를 원래 XY 위치에 배치한 pseudo-image가 2D CNN의 입력이다. <a href="https://arxiv.org/pdf/1812.05784#page=3">Lang 외, 2019, 그림 2</a></figcaption>
+</figure>
+
+### PointRCNN
+
+[Shi 외, CVPR 2019](https://arxiv.org/abs/1812.04244) · **Point + 2단계 검출**
+
+각 포인트가 객체에 속하는지 추정하고 foreground 포인트에서 3D 박스 후보를 생성한다. 두 번째 단계는 후보 주변 포인트를 박스 중심과 방향에 맞춘 좌표계로 옮겨 위치, 크기, 회전을 다시 추정한다.
+
+<figure class="post-figure">
+
+![PointRCNN의 포인트 단위 foreground 분류와 3D 박스 후보 보정](./pointrcnn.png)
+
+<figcaption>위 단계의 주황색 박스가 아래 단계의 입력이다. 각 후보 안의 포인트를 같은 방향으로 정렬한 뒤 박스 오차를 예측한다. <a href="https://arxiv.org/pdf/1812.04244#page=3">Shi 외, 2019, 그림 2</a></figcaption>
+</figure>
+
+### PV-RCNN
+
+[Shi 외, CVPR 2020](https://arxiv.org/abs/1912.13192) · **Point–Voxel + RoI-grid Pooling**
+
+3D sparse convolution으로 여러 해상도의 voxel 특징을 계산한다. 원본 스캔에서 샘플링한 keypoint에 이 특징을 모은 뒤, 각 후보 박스 내부의 3D 격자 위치에서 주변 keypoint 특징을 읽어 박스를 보정한다.
+
+<figure class="post-figure">
+
+![PV-RCNN의 voxel 특징 추출과 keypoint 집계, RoI-grid pooling](./pvrcnn.png)
+
+<figcaption>위 경로는 voxel에서 박스 후보를 생성한다. 아래 경로는 같은 3D 특징을 keypoint에 모아 후보별 보정에 사용한다. <a href="https://arxiv.org/pdf/1912.13192#page=4">Shi 외, 2020, 그림 2</a></figcaption>
+</figure>
+
+<div id="centerpoint-학습" class="post-heading-anchor" aria-hidden="true"></div>
+
+### CenterPoint
+
+[Yin 외, CVPR 2021](https://arxiv.org/abs/2006.11275) · **BEV + Center Heatmap**
+
+포인트 특징을 위에서 내려다본 평면(BEV)에 배치하고 클래스별 중심 heatmap을 예측한다. 국소 최댓값을 찾은 뒤 해당 셀의 offset, 높이, 크기, 방향을 읽어 3D 박스를 복원한다.
+
+<div id="argoverse-2-추론" class="post-heading-anchor" aria-hidden="true"></div>
+<div id="box-decoding" class="post-heading-anchor" aria-hidden="true"></div>
+<div id="재현" class="post-heading-anchor" aria-hidden="true"></div>
+
+Argoverse 2에서 앞서 살펴본 차량의 포인트 평균은 GT 중심과 1.74 m 떨어져 있었다. 같은 프레임에서 CenterPoint tiny가 예측한 중심 오차는 0.16 m였고, 길이는 0.37 m 짧았다. [Heatmap과 박스 복원 결과](/blog/lidar-object-detection/#argoverse-2-추론) · [재현 코드](/blog/lidar-object-detection/#재현)
+
+### DSVT
+
+[Wang 외, CVPR 2023](https://arxiv.org/abs/2301.06051) · **Sparse Voxel Transformer**
+
+DSVT는 검출기의 backbone으로 사용한다. 각 window 안에서 포인트가 있는 voxel을 비슷한 크기의 집합으로 나누고 집합 안에서 self-attention을 계산한다. 다음 층에서 분할 기준 축을 바꾸면 앞 층에서 서로 다른 집합에 있던 voxel도 정보를 교환할 수 있다.
+
+<figure class="post-figure post-figure--diagram">
+
+![DSVT의 같은 window를 X축과 Y축 기준으로 각각 묶은 sparse voxel 집합](./dsvt.png)
+
+<figcaption>왼쪽과 오른쪽의 활성 voxel 위치는 같다. 분할 축을 바꾸면 같은 색으로 묶여 attention을 계산하는 이웃이 달라진다. <a href="https://arxiv.org/pdf/2301.06051#page=2">Wang 외, 2023, 그림 2</a></figcaption>
+</figure>
+
+## Detection Head 비교
+
+Yin 외는 VoxelNet과 PointPillars에서 각각 encoder를 고정하고 anchor head를 center head로 바꿨다. 아래 값은 2단계 보정을 생략한 [nuScenes 검증 세트 결과(표 6)](https://arxiv.org/pdf/2006.11275#page=6)
 
 <div class="post-compact-table">
 
@@ -88,75 +173,3 @@ Argoverse 2에서 차량 한 대를 골라 XY 평면에 표시했다. 파란 선
 </div>
 
 Center 방식의 mAP가 VoxelNet에서 3.8점, PointPillars에서 4.1점 높았다. [nuScenes 평가](https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/eval/detection/README.md)는 같은 클래스의 예측과 GT를 XY 중심 거리로 매칭한다. mAP는 거리 기준 0.5, 1, 2, 4 m에서 구한 AP를 클래스별로 평균한다. NDS에는 크기, 방향, 속도 등의 오차도 들어간다.
-
-<figure class="post-figure">
-
-![CenterPoint의 1단계 중심 검출과 2단계 박스 보정 구조](./stages.png)
-
-<figcaption>CenterPoint의 2단계 구성. 첫 단계에서 중심과 박스를 예측하고, 두 번째 단계에서 중심과 옆면의 특징을 다시 읽어 박스와 점수를 보정한다. <a href="https://arxiv.org/pdf/2006.11275#page=4">Yin 외, 2021, 그림 2</a></figcaption>
-</figure>
-
-## Argoverse 2 추론
-
-첫 그림과 같은 프레임을 [Autoware CenterPoint tiny v4.1](https://huggingface.co/AutowareFoundation/lidar_centerpoint/blob/494c8171def40bd36cc2feb323e0a5acbfab132b/README.md)로 추론했다. 이 모델은 Argoverse 2와 TIER IV 데이터로 사전 학습됐다. 추가 학습 없이 현재 스캔 전체를 입력했다.
-
-- **입력** — 포인트 98,384개. X, Y, Z와 단일 스캔의 시간차 0을 사용했다.
-- **Pillar** — XY를 0.32 m 간격으로 나눈 480 × 480 격자 중 6,818개에 포인트가 들어왔다.
-- **Heatmap** — 출력은 240 × 240, 한 셀은 0.64 m다. Car 채널에서 아래 차량의 score는 0.80이었다.
-- **후처리** — score 기준 0.35와 방향 유효성 검사, NMS를 거쳐 전체 클래스에서 박스 47개가 남았다.
-
-![CenterPoint tiny가 출력한 Car Heatmap과 예측 박스. 파란 GT 박스에 비해 검은 점선의 오른쪽 끝이 짧다.](./heatmap.png)
-
-붉은색은 모델이 출력한 Car score, ×는 offset을 적용한 예측 중심이다. 추론이 끝난 뒤 GT를 읽고 첫 그림의 차량과 XY 중심이 가장 가까운 Car 박스를 골랐다.
-
-### Box Decoding
-
-두 중심은 같은 셀 `(176, 126)`에 있다. 어느 지점에 박스를 그릴지는 **셀 안의 offset**이 결정한다.
-
-<div class="post-compact-table">
-
-| 위치 | X | Y |
-| --- | ---: | ---: |
-| GT 중심의 격자 좌표 | 176.4231 | 126.4531 |
-| GT offset | 0.4231 | 0.4531 |
-| 예측 offset | 0.1738 | 0.4473 |
-
-</div>
-
-X 방향의 차이는 0.2493셀이다. 0.64 m를 곱하면 약 0.16 m다. 이 녹화에서 검출 좌표계의 원점은 차량 좌표계보다 전방으로 1.35018 m 떨어져 있다. 격자 시작점 −76.8 m와 이 차이를 반영해 차량 좌표로 변환했다.
-
-```text
-X = (176 + 0.1738) × 0.64 − 76.8
-    + 1.35018
-  = 37.30 m
-Y = (126 + 0.4473) × 0.64 − 76.8
-  = 4.13 m
-```
-
-<div class="post-compact-table">
-
-| 차량 좌표계 (m) | GT | CenterPoint tiny |
-| --- | ---: | ---: |
-| 중심 X | 37.46 | 37.30 |
-| 중심 Y | 4.13 | 4.13 |
-| 중심 Z | 0.43 | 0.47 |
-| 길이 | 4.67 | 4.30 |
-| 폭 | 1.89 | 1.86 |
-| 높이 | 1.74 | 1.72 |
-
-</div>
-
-이 차량의 **XY 중심 오차는 0.16 m**였다. 반면 차량 길이는 0.37 m 짧게 잡혔다. 그림 왼쪽의 두 박스는 거의 겹치지만 포인트가 드문 오른쪽에서 경계가 벌어진다. 한 대의 중심 오차로는 박스 전체의 정확도나 다른 차량의 검출률을 판단할 수 없다.
-
-## 재현
-
-[Argoverse 2 Sensor](https://www.argoverse.org/av2.html) validation의 `04994d08-156c-3018-9717-ba0e29be8153` 로그, `315971486059794000` ns 스캔을 사용했다. 두 그림은 [Wilson 외](https://arxiv.org/abs/2301.00493)의 데이터를 가공해 그렸다. [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-
-[재현 코드](/content/downloads/blog/lidar-based-3d-object-detection/av2_center.py)에 원본 로그 디렉터리와 [tiny 가중치](https://huggingface.co/AutowareFoundation/lidar_centerpoint/tree/494c8171def40bd36cc2feb323e0a5acbfab132b/tiny) 디렉터리를 전달한다. [LiDAR Studio의 Python 모듈](https://github.com/YooJuno/lidar_studio/tree/bdd4498cbdd1335f971c86410caa4372ecbb028d/python)과 ONNX Runtime CPU를 사용한다.
-
-```bash
-export PYTHONPATH=/path/to/lidar_studio/python
-python av2_center.py "$LOG_DIR" "$MODEL_DIR"
-```
-
-모델별 입력 채널과 좌표계, 중복 박스 제거 기준은 [CenterPoint 3D 객체 검출](/blog/lidar-object-detection/)에 정리했다.

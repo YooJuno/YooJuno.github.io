@@ -9,7 +9,8 @@ tags:
   - LiDAR
   - 3D Detection
   - CenterPoint
-summary: "Pillar·CenterPoint의 원리와 모델 입력·검출 결과 해석."
+  - Argoverse 2
+summary: "Center Heatmap의 학습 타깃과 Box Decoding. Argoverse 2의 차량 한 대에서 CenterPoint tiny의 예측을 정답 박스와 비교했다."
 ---
 
 **CenterPoint**는 BEV에서 객체 중심을 찾고 해당 위치의 특징으로 3D 박스를 복원한다. LiDAR Studio에서는 사전 학습된 ONNX 모델을 실행한다.
@@ -20,7 +21,7 @@ summary: "Pillar·CenterPoint의 원리와 모델 입력·검출 결과 해석."
 <dt>출력</dt><dd>중심 좌표, 길이·폭·높이, yaw, score, 클래스</dd>
 </dl>
 
-[LiDAR-based 3D Object Detection](/blog/lidar-based-3d-object-detection/)에서는 Argoverse 2의 실제 차량으로 학습 타깃과 Heatmap을 비교했다. 여기서는 [LiDAR Studio `4107c96`](https://github.com/YooJuno/lidar_studio/tree/4107c96b558ec73ccb3b418c1d66f57c43472769)의 모델별 입력과 후처리를 살펴본다.
+[검출 모델 비교](/blog/lidar-based-3d-object-detection/#모델별-구조) · [Argoverse 2 추론](#argoverse-2-추론) · [LiDAR Studio 소스](https://github.com/YooJuno/lidar_studio/tree/4107c96b558ec73ccb3b418c1d66f57c43472769)
 
 ## 1. 검출 결과의 의미
 
@@ -45,7 +46,7 @@ summary: "Pillar·CenterPoint의 원리와 모델 입력·검출 결과 해석."
 
 좌표·치수는 m, yaw는 radian이다. 회전 박스의 `center_z`는 중심 높이이며 바닥 높이가 아니다. 학습 모델이 예측한 치수는 클러스터의 관측 점만 감싼 박스와 다를 수 있다.
 
-**박스가 있다는 사실은 정답이라는 뜻이 아니다.** 부분 관측·학습 데이터의 편향·센서 차이로 위치·크기·클래스가 모두 틀릴 수 있다. [Box Decoding](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/detection.cpp).
+[Box Decoding](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/src/algorithms/detection.cpp).
 
 ## 2. Pillar와 CenterPoint
 
@@ -63,9 +64,21 @@ PointPillars 논문의 핵심은 이러한 **점군 인코딩**이다. 반면 Ce
 
 ### 2.2 중심과 박스 속성
 
-CenterPoint는 클래스별 중심 heatmap과 중심 보정량·높이·크기·회전 등의 속성을 예측한다. 격자의 중심 후보를 실제 좌표로 복원하면 회전된 3D 박스를 얻는다. 원논문은 2단계 정제와 속도 기반 추적도 다루지만, **이 앱의 단일 스캔 검출·별도 추적기에 그 구성을 전부 적용했다고 볼 수는 없다.** [CenterPoint, CVPR 2021](https://arxiv.org/abs/2006.11275).
+[Yin 외, CVPR 2021, §4](https://arxiv.org/pdf/2006.11275#page=3)에서는 위에서 내려다본 평면인 BEV(Bird’s-Eye View)에 클래스별 중심을 표시한다. 차량 중심에 포인트가 하나도 없어도 그 위치가 학습 타깃이다.
 
-즉, 논문 이름만 같다고 입력 특징·backbone·학습 데이터·추적 방법까지 같아지는 것은 아니다. 적용할 때는 실제 모델 카드와 전후처리를 함께 확인한다.
+1. **좌표 정렬** — 포인트와 GT 박스를 같은 좌표계에 둔다. 학습 샘플을 회전할 때는 박스 중심과 yaw에도 같은 회전을 적용한다.
+2. **Center Heatmap** — GT 중심을 출력 격자에 투영한다. 해당 클래스의 중심 셀에 값 1을 두고 주변에 Gaussian을 그린다. 중심에 가까운 셀의 오답에는 더 작은 가중치를 준다.
+3. **Box Regression** — 중심 셀에서 셀 내부의 XY offset, 중심 높이 Z, 크기의 로그값, yaw의 sin과 cos을 학습한다. 방향을 두 값으로 표현하면 −179°와 179°가 서로 가깝다.
+4. **Loss** — Heatmap에는 변형된 Focal Loss, GT 중심 셀에서 읽은 박스 속성에는 L1 Loss를 적용해 가중치를 갱신한다.
+
+원 논문은 첫 단계의 박스를 다시 평가하는 2단계 모델도 제안했다. 아래 그림에서 두 번째 단계는 BEV 특징을 재사용한다.
+
+<figure class="post-figure">
+
+![CenterPoint의 1단계 중심 검출과 2단계 박스 보정 구조](./stages.png)
+
+<figcaption>CenterPoint의 2단계 구성. 첫 단계에서 중심과 박스를 예측하고, 두 번째 단계에서 중심과 옆면의 특징을 다시 읽어 박스와 점수를 보정한다. <a href="https://arxiv.org/pdf/2006.11275#page=4">Yin 외, 2021, 그림 2</a></figcaption>
+</figure>
 
 ## 3. 모델 입력과 좌표계
 
@@ -142,6 +155,69 @@ heatmap logits → sigmoid 점수 → 중심 후보
 NMS(Non-Maximum Suppression)는 같은 물체 주변의 중복 후보를 줄이는 후처리다. 앱은 중심 거리와 **회전 BEV 박스의 IoU**를 이용하며 클래스별 예외도 포함한다. 이 IoU는 높이까지 포함하는 3D IoU와 다르다. 세부 상수·판정 순서는 고정한 `suppress` 구현을 기준으로 확인한다.
 
 모델의 후보 생성, NMS, UI 점수 필터는 서로 다른 단계다. 결과가 없을 때 UI 임계값만 내려도 후보 생성이나 NMS에서 이미 제외된 박스를 복구할 수는 없다. [Decoding·NMS 코드](https://github.com/YooJuno/lidar_studio/blob/4107c96b558ec73ccb3b418c1d66f57c43472769/python/lidar_detection/centerpoint.py).
+
+### Argoverse 2 추론
+
+Argoverse 2의 [차량 포인트 193개가 관측된 프레임](/blog/lidar-based-3d-object-detection/#관측점과-차량-중심)을 [Autoware CenterPoint tiny v4.1](https://huggingface.co/AutowareFoundation/lidar_centerpoint/blob/494c8171def40bd36cc2feb323e0a5acbfab132b/README.md)로 추론했다. 이 모델은 Argoverse 2와 TIER IV 데이터로 사전 학습됐다. 추가 학습 없이 현재 스캔 전체를 입력했다.
+
+- **입력** — 포인트 98,384개. X, Y, Z와 단일 스캔의 시간차 0을 사용했다.
+- **Pillar** — XY를 0.32 m 간격으로 나눈 480 × 480 격자 중 6,818개에 포인트가 들어왔다.
+- **Heatmap** — 출력은 240 × 240, 한 셀은 0.64 m다. Car 채널에서 아래 차량의 score는 0.80이었다.
+- **후처리** — score 기준 0.35와 방향 유효성 검사, NMS를 거쳐 전체 클래스에서 박스 47개가 남았다.
+
+![CenterPoint tiny가 출력한 Car Heatmap과 예측 박스. 파란 GT 박스에 비해 검은 점선의 오른쪽 끝이 짧다.](./heatmap.png)
+
+붉은색은 모델이 출력한 Car score, ×는 offset을 적용한 예측 중심이다. 추론이 끝난 뒤 GT를 읽고 해당 차량의 정답 박스와 XY 중심이 가장 가까운 Car 박스를 골랐다.
+
+### Box Decoding
+
+두 중심은 같은 셀 `(176, 126)`에 있다. 어느 지점에 박스를 그릴지는 **셀 안의 offset**이 결정한다.
+
+<div class="post-compact-table">
+
+| 위치 | X | Y |
+| --- | ---: | ---: |
+| GT 중심의 격자 좌표 | 176.4231 | 126.4531 |
+| GT offset | 0.4231 | 0.4531 |
+| 예측 offset | 0.1738 | 0.4473 |
+
+</div>
+
+X 방향의 차이는 0.2493셀이다. 0.64 m를 곱하면 약 0.16 m다. 이 녹화에서 검출 좌표계의 원점은 차량 좌표계보다 전방으로 1.35018 m 떨어져 있다. 격자 시작점 −76.8 m와 이 차이를 반영해 차량 좌표로 변환했다.
+
+```text
+X = (176 + 0.1738) × 0.64 − 76.8
+    + 1.35018
+  = 37.30 m
+Y = (126 + 0.4473) × 0.64 − 76.8
+  = 4.13 m
+```
+
+<div class="post-compact-table">
+
+| 차량 좌표계 (m) | GT | CenterPoint tiny |
+| --- | ---: | ---: |
+| 중심 X | 37.46 | 37.30 |
+| 중심 Y | 4.13 | 4.13 |
+| 중심 Z | 0.43 | 0.47 |
+| 길이 | 4.67 | 4.30 |
+| 폭 | 1.89 | 1.86 |
+| 높이 | 1.74 | 1.72 |
+
+</div>
+
+이 차량의 **XY 중심 오차는 0.16 m**였다. 반면 차량 길이는 0.37 m 짧게 잡혔다. 그림 왼쪽의 두 박스는 거의 겹치지만 포인트가 드문 오른쪽에서 경계가 벌어진다. 한 대의 중심 오차로는 박스 전체의 정확도나 다른 차량의 검출률을 판단할 수 없다.
+
+### 재현
+
+[Argoverse 2 Sensor](https://www.argoverse.org/av2.html) validation의 `04994d08-156c-3018-9717-ba0e29be8153` 로그, `315971486059794000` ns 스캔을 사용했다. Heatmap과 박스 비교 그림은 [Wilson 외](https://arxiv.org/abs/2301.00493)의 데이터를 가공해 그렸다. [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+[재현 코드](/content/downloads/blog/lidar-based-3d-object-detection/av2_center.py)에 원본 로그 디렉터리와 [tiny 가중치](https://huggingface.co/AutowareFoundation/lidar_centerpoint/tree/494c8171def40bd36cc2feb323e0a5acbfab132b/tiny) 디렉터리를 전달한다. [LiDAR Studio의 Python 모듈](https://github.com/YooJuno/lidar_studio/tree/bdd4498cbdd1335f971c86410caa4372ecbb028d/python)과 ONNX Runtime CPU를 사용한다.
+
+```bash
+export PYTHONPATH=/path/to/lidar_studio/python
+python av2_center.py "$LOG_DIR" "$MODEL_DIR"
+```
 
 ## 6. 실제 화면과 점수 필터
 
