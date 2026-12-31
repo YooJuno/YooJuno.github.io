@@ -1,5 +1,5 @@
 ---
-title: "Point-to-Plane ICP (Iterative Closest Point)"
+title: "Point-to-Plane ICP"
 slug: "point-to-plane-icp"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:55:00+09:00"

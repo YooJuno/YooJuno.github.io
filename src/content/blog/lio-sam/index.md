@@ -1,5 +1,5 @@
 ---
-title: "LIO-SAM (LiDAR–Inertial Odometry via Smoothing and Mapping)"
+title: "LIO-SAM"
 slug: "lio-sam"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:54:00+09:00"

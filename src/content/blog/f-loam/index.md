@@ -1,5 +1,5 @@
 ---
-title: "F-LOAM (Fast LiDAR Odometry and Mapping)"
+title: "F-LOAM"
 slug: "f-loam"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:58:00+09:00"

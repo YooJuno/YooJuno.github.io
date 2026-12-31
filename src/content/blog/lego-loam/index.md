@@ -1,5 +1,5 @@
 ---
-title: "LeGO-LOAM (Lightweight and Ground-Optimized LiDAR Odometry and Mapping)"
+title: "LeGO-LOAM"
 slug: "lego-loam"
 date: "2026-11-20"
 createdAt: "2026-11-20T22:52:37+09:00"

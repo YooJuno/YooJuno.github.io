@@ -1,5 +1,5 @@
 ---
-title: "Point-LIO (Point-wise LiDAR–Inertial Odometry)"
+title: "Point-LIO"
 slug: "point-lio"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:53:00+09:00"

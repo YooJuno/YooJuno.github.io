@@ -1,5 +1,5 @@
 ---
-title: "FAST-LIO2 (Fast Direct LiDAR–Inertial Odometry)"
+title: "FAST-LIO2"
 slug: "fast-lio2"
 date: "2026-12-31"
 createdAt: "2026-12-31T16:52:00+09:00"

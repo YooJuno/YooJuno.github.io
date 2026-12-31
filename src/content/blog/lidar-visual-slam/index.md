@@ -1,5 +1,5 @@
 ---
-title: "LV-SLAM (LiDAR–Visual Simultaneous Localization and Mapping)"
+title: "LiDAR–Visual SLAM"
 slug: "lidar-visual-slam"
 date: "2026-11-30"
 createdAt: "2026-11-30T16:09:07+09:00"
