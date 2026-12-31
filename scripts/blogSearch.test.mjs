@@ -36,3 +36,12 @@ test('metadata remains searchable without the body index', () => {
   assert.deepEqual(searchPosts(metadata, '카메라'), [posts[1]])
   assert.deepEqual(searchPosts(metadata, '지면분할'), [posts[4]])
 })
+
+test('Pose Graph and its Korean spellings work in tags and body text', () => {
+  const guide = { ...posts[2], tags: ['Pose Graph'] }
+  const guideIndex = indexPosts([guide, posts[1]], { practice: '포즈 그래프 최적화' })
+  for (const query of ['Pose Graph', 'pose-graph', '포즈그래프', '포즈 그래프', '포드그래프']) {
+    assert.deepEqual(searchPosts(guideIndex, query), [guide, posts[1]])
+  }
+  assert.deepEqual(searchPosts(guideIndex, '포드그래프 최적화'), [posts[1]])
+})

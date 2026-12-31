@@ -82,7 +82,7 @@ summary: "영상에서 움직임을 구하는 VO, 3D 지도 구성, 재방문 �
 [SLAM Optimization](/blog/slam-optimization/)에서 조정하는 변수는 관측의 종류와 범위에 따라 달라진다.
 
 - **Bundle Adjustment** — 여러 영상에 관측된 점의 reprojection error를 줄이도록 카메라 자세와 3D 점을 함께 보정한다. [DROID-SLAM](https://arxiv.org/abs/2108.10869)은 픽셀 단위의 대응과 신뢰도를 추정해 Dense Bundle Adjustment로 자세와 깊이를 갱신한다.
-- **Pose Graph Optimization** — keyframe 사이의 상대 자세 제약으로 궤적을 보정한다. ORB-SLAM은 중복된 연결을 줄인 Essential Graph를 이용한다.
+- **[Pose Graph Optimization](/blog/slam-optimization/#pose-graph)** — 각 keyframe의 카메라 자세가 노드다. 두 영상에서 구한 상대 자세를 제약으로 삼아 궤적을 보정한다. 단안 ORB-SLAM은 Essential Graph에서 위치와 회전, 축척을 함께 조정한다.
 
 <figure class="post-figure">
 

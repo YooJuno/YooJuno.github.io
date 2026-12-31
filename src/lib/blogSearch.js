@@ -12,6 +12,7 @@ const normalize = value => value.normalize('NFKC').toLowerCase()
   .replace(/포인트\s*클라우드|점군|point[\s_-]*cloud/g, 'pointcloud')
   .replace(/오도메트리/g, 'odometry')
   .replace(/루프\s*클로저/g, 'loop closure')
+  .replace(/포[즈드]\s*그래프|pose[\s_-]*graph/g, 'pose graph')
   .replace(/[\s_‐‑‒–—-]+/gu, ' ').trim()
 
 const compact = value => normalize(value).replaceAll(' ', '')

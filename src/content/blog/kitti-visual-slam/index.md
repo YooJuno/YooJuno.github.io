@@ -66,7 +66,7 @@ C++17로 스테레오·RGB-D [Visual SLAM](/blog/visual-slam/)을 구현했다. 
 
 ### Keyframe Selection
 
-KITTI에서는 마지막 키프레임에서 3 m 이동, 9° 회전, 0.9초 경과 중 하나를 충족하면 새 키프레임을 저장한다. 각 키프레임은 자세, 유효 깊이에서 복원한 3D landmark와 descriptor, 영상 전체 ORB signature를 갖는다. Pose Graph에서는 키프레임 자세가 노드이고, 키프레임 사이의 상대 변환이 edge다.
+KITTI에서는 마지막 키프레임에서 3 m 이동, 9° 회전, 0.9초 경과 중 하나를 충족하면 새 키프레임을 저장한다. 각 키프레임은 자세, 유효 깊이에서 복원한 3D landmark와 descriptor, 영상 전체 ORB signature를 갖는다. [Pose Graph](/blog/slam-optimization/#pose-graph)에서는 키프레임 자세가 노드이고, 키프레임 사이의 상대 변환이 edge다.
 
 ### Loop Detection and Verification
 

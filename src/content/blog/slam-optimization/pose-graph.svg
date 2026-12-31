@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="324" viewBox="0 0 540 324" role="img" aria-labelledby="title desc">
+  <title id="title">GTSAM Pose2SLAMExample의 다섯 자세와 상대 자세 제약</title>
+  <desc id="desc">X1, X2, X3 순서로 오른쪽을 따라 이동한 뒤 위로 X4, 왼쪽으로 X5까지 이동한다. X5에서 아래쪽 X2를 잇는 점선은 두 자세 사이의 상대 이동 2 m와 회전 90도를 측정한 Loop Closure다.</desc>
+  <rect width="540" height="324" fill="white"/>
+  <!-- One metre per 104 units. The local +x axis is the heading of each pose. -->
+  <g fill="none" stroke-width="3.5">
+    <path d="M58 260H474V52H266" stroke="#355f86"/>
+    <path d="M266 52V260" stroke="#b64319" stroke-dasharray="9 7"/>
+    <path d="M26 65H72" stroke="#355f86"/>
+    <path d="M26 104H72" stroke="#b64319" stroke-dasharray="9 7"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="20">
+    <text x="84" y="72" fill="#355f86">Odometry</text>
+    <text x="84" y="111" fill="#a43b15">Loop Closure</text>
+    <text x="369" y="162" text-anchor="middle" font-size="23" fill="#a43b15">2 m, +90°</text>
+    <text x="162" y="238" text-anchor="middle" fill="#355f86">2 m, 0°</text>
+  </g>
+  <defs>
+    <g id="pose">
+      <path d="M23 0L-15 15V-15Z" fill="#162f47" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle r="3.4" fill="white"/>
+    </g>
+  </defs>
+  <use href="#pose" transform="translate(58 260)"/>
+  <use href="#pose" transform="translate(266 260)"/>
+  <use href="#pose" transform="translate(474 260) rotate(-90)"/>
+  <use href="#pose" transform="translate(474 52) rotate(180)"/>
+  <use href="#pose" transform="translate(266 52) rotate(90)"/>
+  <g fill="#162f47" font-family="Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">
+    <text x="58" y="304">X₁</text>
+    <text x="266" y="304">X₂</text>
+    <text x="474" y="304">X₃</text>
+    <text x="474" y="26">X₄</text>
+    <text x="266" y="26">X₅</text>
+  </g>
+</svg>

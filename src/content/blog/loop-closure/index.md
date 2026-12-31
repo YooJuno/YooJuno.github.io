@@ -26,7 +26,7 @@ summary: "재방문 후보 검색과 상대 자세 검증. KITTI 02의 재방문
 
 *KITTI 02 · 프레임 935와 4205. 약 339초 간격으로 같은 도로를 통과했다.*
 
-두 위치 사이의 실제 거리는 **4.11 m**였다. 영상으로 장소를 찾고 LiDAR로 정합한 결과는 **0.31 m**. 이 제약을 그대로 적용하면 그래프는 두 위치를 실제보다 가깝게 당긴다. [프레임별 측정값](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/paired_loop_errors.csv)
+영상 검색으로 같은 도로를 찾았지만 LiDAR 스캔 정합으로 구한 두 위치의 간격은 **0.31 m**였다. KITTI 기준 궤적에서는 **4.11 m**다. [정합 결과와 Pose Graph 보정값](#포즈-그래프-최적화)
 
 ## 장소 인식
 
@@ -78,16 +78,23 @@ LiDAR에서는 과거 후보 주변의 포인트 클라우드를 기준으로 �
 
 ## 포즈 그래프 최적화
 
-그래프의 노드는 각 시점의 자세다. 연속한 두 자세를 오도메트리로 잇고, 검증을 통과한 재방문 쌍에 루프 제약을 추가한다.
+[Pose Graph](/blog/slam-optimization/#pose-graph)에서 **Node**는 한 시점의 위치와 방향, **Edge**는 두 시점 사이에서 측정한 이동과 회전이다. 프레임 935와 4205는 중간 키프레임을 거쳐 Odometry로 연결돼 있다. 두 프레임의 스캔을 직접 정합해 얻은 제약이 Loop Edge다.
 
-- `Xᵢ, Xⱼ` — 각 센서 좌표계에서 지도 좌표계로의 변환
-- `Zᵢⱼ` — 정합으로 측정한 j에서 i로의 변환
-- `Xᵢ⁻¹ Xⱼ` — 현재 궤적으로 계산한 같은 방향의 변환
-- `rᵢⱼ = Log(Zᵢⱼ⁻¹ Xᵢ⁻¹ Xⱼ)` — 측정과 궤적 사이의 이동·회전 잔차
+<div class="post-compact-table">
 
-첫 자세를 고정하고 측정의 불확실성에 따라 가중한 잔차 제곱합을 최소화한다. 보정된 자세로 키프레임이나 서브맵을 다시 배치하면 지도가 달라진다.
+| KITTI 02 · 935 ↔ 4205 | 두 위치 사이의 거리 |
+| --- | ---: |
+| [Loop Edge의 측정값](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/fusion/loops.csv#L2) | 0.31 m |
+| [최적화 후 노드 간 거리](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/fusion/robot_poses.txt) | 0.35 m |
+| [KITTI 기준 궤적](https://github.com/YooJuno/lidar-visual-slam/blob/main/results/kitti02/paired_loop_errors.csv#L2) | 4.11 m |
 
-[SLAM Optimization](/blog/slam-optimization/)에서 다루는 **iSAM2**는 새 제약이 들어올 때 베이즈 트리에서 영향을 받는 부분을 갱신한다. 오도메트리나 다른 센서 제약만 들어와도 동작한다. [Kaess 외, iSAM2](https://www.cs.cmu.edu/~kaess/pub/Kaess12ijrr.html)
+</div>
+
+정합으로 측정한 상대 이동은 **0.31 m**였다. 최적화 후 저장한 [노드 936과 4206](https://github.com/YooJuno/lidar-visual-slam/blob/main/cpp/replay.cpp#L272-L290)의 X, Y, Z 좌표로 거리를 계산하면 **0.35 m**다. 이 구현에서 노드 ID는 프레임 번호에 1을 더한 값이다.
+
+최적화 결과는 정합값과 약 4 cm 차이지만 기준 궤적보다 **약 3.8 m** 짧다. 같은 도로를 찾고도 두 위치 사이의 거리를 과소평가한 사례다. [KITTI 기준 궤적](https://github.com/YooJuno/lidar-visual-slam/blob/main/scripts/report.py#L169-L174)은 사후 평가에만 사용했다.
+
+[Pose Graph Optimization](/blog/slam-optimization/#pose-graph-optimization)은 각 측정의 불확실성에 따라 잔차에 가중치를 주고 여러 자세를 함께 조정한다. 잘못된 Edge에 큰 가중치를 주면 그 양쪽의 궤적까지 틀어진다. [iSAM2](/blog/slam-optimization/#isam2)는 새 제약이 영향을 주는 부분만 다시 계산한다.
 
 ## SLAM별 구성
 

@@ -9,7 +9,7 @@ tags:
   - Bundle Adjustment
   - Pose Graph
   - iSAM2
-summary: "Bundle Adjustment와 Pose Graph의 관측값과 잔차. Gauss–Newton, Levenberg–Marquardt의 자세 갱신과 iSAM2의 증분 계산."
+summary: "Pose Graph의 Node와 Edge, Odometry와 Loop Closure 제약. 다섯 자세의 보정 예제와 Bundle Adjustment, iSAM2."
 ---
 
 **SLAM Optimization**은 여러 시점의 관측과 추정값 사이의 오차를 줄이도록 센서 자세와 지도 좌표를 조정하는 과정이다.
@@ -20,9 +20,42 @@ summary: "Bundle Adjustment와 Pose Graph의 관측값과 잔차. Gauss–Newton
 <dt>출력</dt><dd>보정된 자세와 궤적. Bundle Adjustment에서는 3D Landmark 좌표도 갱신</dd>
 </dl>
 
+## Pose Graph
+
+**Pose Graph**(포즈 그래프)는 시점별로 추정한 로봇의 위치와 방향을 노드로 두고, 두 시점 사이에서 측정한 이동과 회전을 선으로 연결한 그래프다.
+
+- **Node**　한 시점의 위치와 방향(Pose). 2D에서는 X, Y, yaw로, 3D에서는 X, Y, Z, roll, pitch, yaw로 표현한다.
+- **Edge**　두 노드 사이의 제약. 한 노드를 기준으로 측정한 다른 노드의 상대 자세와 그 불확실성을 담는다.
+
+<figure class="post-figure post-figure--diagram">
+
+![오른쪽을 보는 X₁, X₂에서 위를 보는 X₃, 왼쪽을 보는 X₄, 아래를 보는 X₅까지 연결된 그래프. X₅와 X₂ 사이에 점선으로 루프 제약이 추가된다.](./pose-graph.svg)
+
+<figcaption>흰 점은 위치, 삼각형의 뾰족한 끝은 전방을 나타낸다. <a href="https://github.com/borglab/gtsam/blob/4.2/examples/Pose2SLAMExample.cpp#L73-L99">GTSAM의 2D 예제</a>에서 다섯 상대 자세 제약을 모두 만족하는 배치다.</figcaption>
+</figure>
+
+- **실선 · Odometry**　연속된 시점의 자세를 잇는다. X₂에서 2 m 전진하고 왼쪽으로 90° 회전하면 X₃가 된다.
+- **점선 · [Loop Closure](/blog/loop-closure/)**　재방문한 두 시점의 상대 자세를 나타낸다. X₅에서 보면 X₂는 전방 2 m에 있고, 방향은 왼쪽으로 90° 돌아 있다.
+
+점선이 추가되면 실선을 따라 X₅ → X₄ → X₃ → X₂로 누적한 상대 변환과 X₅ → X₂를 직접 측정한 값을 비교할 수 있다.
+
 ## 관측값과 잔차
 
-같은 건물을 두 번 촬영했다. 두 영상에서 창문 모서리의 픽셀 좌표까지 알고 있으면 **Bundle Adjustment**에 쓸 수 있다. 두 카메라 사이의 회전과 이동만 남겼다면 **Pose Graph**에 상대 자세 제약을 추가할 수 있다.
+센서로 측정한 값과 현재 추정한 자세에서 예측한 값의 차이를 **잔차**라고 한다. Pose Graph에서는 상대 이동과 회전으로, Bundle Adjustment에서는 영상의 픽셀 단위로 잔차를 계산한다.
+
+### Pose Graph Optimization
+
+[GTSAM 코드의 초기값](https://github.com/borglab/gtsam/blob/4.2/examples/Pose2SLAMExample.cpp#L95-L99)에서 X₅의 yaw는 −90°, X₂는 약 −11.5°다. 두 노드에서 계산한 상대 회전은 78.5°로, 점선에 기록한 90°와 **11.5° 차이**가 난다.
+
+X₂의 yaw를 0°로 고치면 점선의 회전 오차는 사라진다. 이때 X₂에 연결된 실선 두 개의 잔차도 달라진다. Pose Graph Optimization에서는 **Edge의 측정값은 그대로 두고 여러 노드의 위치와 방향을 함께 조정**해 전체 오차를 줄인다.
+
+- **측정값** `Zᵢⱼ`　Odometry나 스캔 정합으로 얻은 i 기준 j의 상대 자세.
+- **예측값** `Xᵢ⁻¹ Xⱼ`　지도 좌표계에서 추정한 두 자세로 계산한 i 기준 j의 상대 자세.
+- **잔차** `rᵢⱼ = Log(Zᵢⱼ⁻¹ Xᵢ⁻¹ Xⱼ)`　측정값에서 예측값까지의 변환을 이동과 회전 성분으로 표현한 벡터.
+
+상대 자세만 측정하면 궤적 전체를 옮기거나 돌려도 잔차가 같다. 보통 첫 자세를 고정하거나, GTSAM 예제처럼 시작 위치와 방향에 대한 사전 정보(Prior)를 추가해 좌표계의 기준을 정한다. [GTSAM PoseSLAM](https://gtsam.org/tutorials/intro.html#sec_Pose2SLAM)
+
+[LiDAR SLAM](/blog/lidar-slam/#optimization)에서는 보정된 자세에 각 키프레임의 포인트 클라우드를 다시 배치해 지도를 갱신한다. [KITTI 02의 정합 측정값과 보정 결과](/blog/loop-closure/#포즈-그래프-최적화)
 
 ### Bundle Adjustment
 
@@ -34,23 +67,15 @@ summary: "Bundle Adjustment와 Pose Graph의 관측값과 잔차. Gauss–Newton
 
 같은 3D 점을 세 영상에서 관측했다면 점을 한 번 옮길 때 세 영상의 잔차가 모두 달라진다. [ORB-SLAM](/blog/slam-where-am-i/)의 Local Bundle Adjustment는 주변 Keyframe과 Map Point를 함께 조정하고, 같은 점을 관측한 다른 Keyframe의 자세는 고정한다. [논문 VI-D절](https://arxiv.org/pdf/1502.00956)
 
-### Pose Graph Optimization
-
-[LiDAR SLAM](/blog/lidar-slam/)에서 두 스캔을 정합해 얻은 상대 자세도 같은 형식의 제약으로 쓸 수 있다.
-
-- **변수**　센서 좌표계를 지도 좌표계로 옮기는 각 시점의 자세 Xᵢ, Xⱼ.
-- **관측**　Odometry 또는 [Loop Closure](/blog/loop-closure/)로 측정한 j에서 i로의 상대 변환 Zᵢⱼ.
-- **잔차**　`rᵢⱼ = Log(Zᵢⱼ⁻¹ Xᵢ⁻¹ Xⱼ)`. 측정값과 궤적에서 계산한 상대 변환의 차이를 이동·회전 벡터로 표현.
-
-상대 관측만 있으면 궤적 전체를 같은 방향으로 옮기거나 돌려도 잔차가 그대로다. 보통 첫 자세를 고정해 기준 좌표계를 정한다. 단안 영상만 쓰는 Bundle Adjustment에는 축척을 정할 조건도 필요하다.
+단안 영상만으로는 카메라 사이의 거리와 3D 점까지의 깊이를 같은 비율로 늘려도 픽셀 좌표가 같다. 실제 크기를 복원하려면 길이를 알고 있는 기준이 필요하다.
 
 ## 비선형 최소제곱
 
-Bundle Adjustment와 Pose Graph는 추정할 변수와 잔차를 정의한다. 두 문제 모두 Gauss–Newton이나 Levenberg–Marquardt로 풀 수 있다.
+Pose Graph Optimization과 Bundle Adjustment는 모두 Gauss–Newton이나 Levenberg–Marquardt로 풀 수 있다.
 
 각 잔차를 관측 공분산의 역행렬 Ωₖ로 가중해 `∑ₖ rₖᵀ Ωₖ rₖ`를 최소화할 수 있다. 관측을 더 정확하다고 가정할수록 해당 잔차에 큰 가중치가 걸린다.
 
-[Loop Closure의 KITTI 02 사례](/blog/loop-closure/)에서 실제 **4.11 m** 떨어진 두 위치의 정합 결과는 **0.31 m**였다. 이 상대 변환에 과도한 가중치를 주면 정합 잔차가 줄면서도 두 위치의 추정 거리는 실제보다 짧아진다.
+[KITTI 02](/blog/loop-closure/#포즈-그래프-최적화)에서 프레임 935와 4205의 정합 결과는 **0.31 m**였다. 잘못된 측정에 큰 가중치를 주면 잔차가 작아져도 추정 궤적은 기준 궤적에서 멀어질 수 있다.
 
 ### Gauss–Newton
 

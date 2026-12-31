@@ -90,7 +90,9 @@ KISS-ICP는 첫 스캔으로 Local Map을 만든다. 다음 스캔을 지도에 
 
 ## Optimization
 
-[Pose Graph Optimization](/blog/slam-optimization/)은 연속된 자세 사이의 Odometry 제약과 재방문 때 측정한 Loop 제약을 함께 만족하도록 궤적을 조정한다. 잘못된 Loop 제약도 강한 가중치로 들어가면 여러 구간을 함께 휘게 만든다.
+[Pose Graph](/blog/slam-optimization/#pose-graph)에서 키프레임마다 LiDAR의 위치와 방향을 노드로 둔다. 연속 스캔의 Odometry와 재방문 때 얻은 상대 자세가 노드 사이의 제약이다.
+
+[Pose Graph Optimization](/blog/slam-optimization/#pose-graph-optimization)으로 여러 키프레임의 자세가 바뀌면 각 스캔을 새 위치와 방향에 맞춰 다시 배치한다. 위 XT32 사례처럼 서로 다른 통로를 연결하면 같은 통로의 벽이 지도에서 여러 갈래로 벌어질 수 있다.
 
 - **Cartographer** — Ceres Solver로 scan node와 Submap의 자세를 함께 최적화한다.
 - **[LIO-SAM](/blog/lio-sam/)** — LiDAR와 IMU 등의 관측을 factor로 표현하고 iSAM2로 새 관측의 영향을 받은 부분을 갱신한다. Loop Closure가 없어도 실행된다.
