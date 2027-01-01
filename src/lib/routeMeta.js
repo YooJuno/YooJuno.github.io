@@ -41,7 +41,7 @@ export const ROUTE_META = {
   },
   '/web-service/guitar-studio': {
     title: 'JUNO Studio',
-    description: '기타·베이스 튜너, 코드별 스케일 지판, 재즈 차트·반주와 메트로놈을 모은 웹 연습실.',
+    description: '기타·베이스 튜닝, 코드·스케일 지판, 재즈 반주, 기타 솔로 타브와 메트로놈을 모은 웹 연습실.',
   },
   '/web-service/moim': {
     title: '모임 · moim',
